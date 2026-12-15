@@ -607,3 +607,16 @@
 - 合并：update_youtube.py 首跑 85 个，重放后 85 个（新增/更新 8）
 - push 后校验：今日 7 条 AI 全在页面且均有 aiSummary；67 个噪声 videoId（66 历史 + 今日 1，去重后）零回归；页面 85 视频 / ai 共 62 条
 - 流程稳定，无新踩坑
+
+## 2026-12-07 21:07
+- 状态：成功（[OK]，push 两次成功，最终 commit b9af9b0；pull --rebase 无冲突未触发稳妥法，本地 behind:0 直接快进）
+- 抓取：8 个视频，6 个带字幕（IQP5CPXACp0 波黑语 ZOV PRIRODE、paC8yOwgZP0 日语捏捏乐均 TranscriptsDisabled 降级描述摘录），耗时约 2 分钟
+- AI 总结：5 个（1jthzHh_8yc Ha Sisters Temu 全盲盒开箱-肉桂卷挂件争抢/Heronos+Hello Kitty+Care Bears 惊喜为主、_qaUZuRjCds Josh Mayer 1900 美元充气高尔夫模拟器 24 小时搭建-8K 投影仪/Intex 充气沙发/邻居 Jim 帮搬、ORlxKRM2VhM Nageen 感恩节 vlog-两个月前 Temu 秋季厨卫装饰开箱+备菜心得、biSGwMKnmeY Throttle Bros Temu vs Amazon 1500 美元越野电自对决-自费无赞助/Temu 车 5500 瓦仿 Ultra Bee 但颠簸-热评判 Teegan+Tysen 队胜、z5kkehE2sc4 巴基斯坦博主 0 镑厨房好物+香辣煎饼带货码 kfb3982）；1 个仅翻译（IQP5CPXACp0 波黑语母女服饰 haul，热评夸质量）
+- 剔除噪声：2 个 → exclude:true
+  - 1UFYagUiJiw：英国政治视频（Political CUSTARD），「Temu Charlie Kirk」=山寨俚语玩梗，与购物无关
+  - paC8yOwgZP0：日语捏捏乐 Shorts（coupo_ndeal，码 alc514614），三条热评全部指认「無断転載」无授权搬运，引流号（同 bZQbYZzC_FE/DnbPnXAGHW0/kbBsBZG3xr4 先例）
+- 合并：update_youtube.py 成功，页面 64 个视频（新增/更新 7）
+- push：commit（9629e57）→ stash -u → pull --rebase 无冲突直接 push 一次成功
+- push 后校验发现 dKQW3p1Gtc0（11-24 翻车合集 P7）AI 总结被降级 description（fetchedAt 11-24，历史遗留，来源未知，本地/云端皆可能）→ 从 22d175e 提取四字段回补，修复 commit b9af9b0 推送成功
+- 页面最终：64 个视频，summarySource=ai 共 12 条且均有 aiSummary；63 个噪声 videoId（61 历史 + 今日 2）零回归；今日 5 条新 AI 全在页面
+- 流程稳定，无新踩坑
