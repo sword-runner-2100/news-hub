@@ -1,5 +1,12 @@
 # Automation 9dfd1aaa 执行记录（每日 YouTube Temu 抓取 + AI 总结）
 
+## 2026-12-16 08:43
+- 抓取成功：94 候选 → 8 视频（6 带字幕、2 降级描述），inbox/youtube-2026-12-16.json。
+- AI 处理：3 个 AI 总结+标题热评翻译（阿塞拜疆语 AYKA 14 生日 vlog——与 12-15 同条正常重处理：因病+丈夫出差与哥哥逛集市提前庆祝、集市茶 1 马纳特/甜点 3.5 马纳特/迪拜巧克力、自带蛋糕进餐厅收附加费、Temu 哥哥牛仔裤合身偏大+怪帽子退货、挎包满意 Dr27BYnbMNc / 俄语 BANARU 新年前家居 vlog——与 12-15 同条：普劳恩圣诞集市+12·19 跨年活动预告、Temu 太阳能台阶灯/8 模式霓虹灯带/12 模式定时灯串/605 灯珠窗帘灯串用 100 个自粘挂钩免打孔，英语自动译文 ejOoVahFyE8 / 西语 Gloria Ruelas 圣诞零元购——与 12-15 同条：圣诞老人睡衣两套/充气圣诞老人与雪人/粉彩球/粉色厨师机/遥控蜡烛/花瓶/浴室地毯浴帘/楼梯灯串，阿语自动译文 psstQvsWtH8）；1 个无字幕仅翻译（巴西葡语 Lara Leal R$400 券包带货短频 kem8287 3M5i0PFYat0）；4 个剔除（BIwB0MTOGYY Donato de Temu 送礼 Free Fire 实况+印尼语 WJeAKVe5FOk 政治播客 temu=会面，均 12-15 已剔今日再抓回 / 8MxmjnUP0WA 7.8 小时 GTA6 直播 "TEMU LUCIA" 山寨梗词 / BQD0_h292Sg "Donato de Temu" 账号盘点 Free Fire 主播外号梗词）。
+- push 流程：本地与远端无分叉（0/0），免 rebase 直接提交 9975aa8 推送成功（连带 2 个 memory 日志与 2 个 reports 文件）。
+- **修复 1 条历史 AI 条目缺中文标题**：dKQW3p1Gtc0（12-06 "TEMU Shopping Fails Part 7"，aiSummary 完好仅 title=原文），就地补"TEMU 购物翻车合集（最新搞笑）第 7 期"，提交 b3e0eb4 推送成功（diff 3083 行删除为 pretty→minified 正常）。
+- 最终核验：53 视频、10 个 ai 全带 aiSummary 与中文标题零异常、今日 4 条全在页、昨日 AI 无降级、34 条噪声清单零混入。临时脚本 /tmp/yt_ai_process_1216.py 已删除；scripts/ 与 .env.local 未动。
+
 ## 2026-12-15 18:53（中断 8 天后恢复）
 - 抓取成功：98 候选 → 8 视频（6 带字幕、2 降级描述），inbox/youtube-2026-12-15.json。
 - AI 处理：4 个 AI 总结+标题热评翻译（阿塞拜疆语 AYKA 14 生日 vlog：因病+丈夫出差临时与哥哥逛集市提前庆祝、集市茶 1 马纳特/甜点 3.5 马纳特、自带蛋糕进餐厅常收 20 马纳特附加费、Temu 给哥哥订的牛仔裤好/偏大和怪帽子退货、挎包满意 Dr27BYnbMNc / 西语 Astro Recargado 实测 Temu 零比索领平板+9.99 比索 iPhone 18 广告骗局：优惠码须输搜索框、赌场式转盘抽折扣与免邮、倒计时施压先买 10-20 美元才能激活赠送、判为精心设计骗局，并指出广告配音疑 AI 克隆声音+TikTok 网红收钱带货，阿语自动译文 e3Se45C7QhI / 俄语 BANARU 新年前家居 vlog：德国普劳恩圣诞集市+12 月 19 日跨年活动预告、Temu 太阳能台阶灯/8 模式霓虹灯带/12 模式定时灯串/605 灯珠窗帘式客厅灯串用 100 个透明自粘挂钩免打孔安装，英语自动译文 ejOoVahFyE8 / 西语 Gloria Ruelas 圣诞零元购短频：圣诞老人睡衣两套/充气圣诞老人与雪人/粉彩球/粉色厨师机/遥控蜡烛/花瓶/浴室地毯浴帘/楼梯灯串，联盟带货，阿语自动译文 psstQvsWtH8）；1 个无字幕仅翻译（巴西葡语 Lara Leal 73 秒 R$400 券包带货短频 kem8287 3M5i0PFYat0）；3 个剔除（BIwB0MTOGYY 西语 "Donato de Temu"=主播外号梗词纯 Free Fire 游戏内容、WJeAKVe5FOk 印尼语 "Temu JKW-PS"=佐科与普拉博沃会面 temu=印尼语"会面"纯政治播客、EOUtQw9Gx58 塞尔维亚语真人秀 "okrenula temu"=转换话题词形巧合）。
