@@ -608,6 +608,20 @@
 - push 后校验：今日 7 条 AI 全在页面且均有 aiSummary；67 个噪声 videoId（66 历史 + 今日 1，去重后）零回归；页面 85 视频 / ai 共 62 条
 - 流程稳定，无新踩坑
 
+## 2026-12-15 20:30
+- 状态：成功（[OK]，push 一次成功，最终 commit 1290d23；本地 behind:0 无冲突未触发稳妥法）
+- 抓取：8 个视频，6 个带字幕（EOUtQw9Gx58 塞语真人秀、3M5i0PFYat0 巴西葡语优惠券包均 TranscriptsDisabled 降级描述摘录），耗时约 1 分钟
+- AI 总结：4 个（Dr27BYnbMNc 阿语 Ayka 生日 Vlog-Temu 包裹为礼物环节之一-集市热饮+迪拜巧克力+回应外貌恶评、e3Se45C7QhI 西语 9.99 比索 iPhone 18 骗局实测-须走广告链接加购解锁免单-部分商品真送达-AI 合成配音、ejOoVahFyE8 俄语 BANARU 圣诞家居开箱-100 个自粘挂钩灯串+床品+电视挂架高度、psstQvsWtH8 西语圣诞零元购开箱-睡衣/充气雪人/厨师机/灯串带货码）
+- 仅翻译：1 个（3M5i0PFYat0 巴西葡语优惠券包 kem8287，无字幕只译标题热评）
+- 剔除噪声：3 个 → exclude:true
+  - BIwB0MTOGYY：西语 Free Fire 游戏视频，「Donato de Temu」=山寨 Donato 玩梗+Ragnarok 游戏广告，非 Temu 购物
+  - WJeAKVe5FOk：印尼语时政播客（Prabowo/Jokowi 窃听风波），「Temu JKW-PS」=「会面」词义巧合
+  - EOUtQw9Gx58：塞尔维亚 Zadruga 真人秀，「okrenula temu」=「转移话题」词义巧合
+- 合并：update_youtube.py 成功，页面 58 个视频（新增/更新 5）
+- push：commit（1290d23）→ fetch 确认 behind:0 → 只 add index.html → push 一次成功，无 rebase 无 stash
+- push 后校验：今日 4 条 AI 全在页面且均有 aiSummary；68 个噪声 videoId（65 历史 + 今日 3）零回归；近期 6 个 AI 视频（12-07 批次）无降级；页面 58 视频 / ai 共 10 条
+- 流程稳定，无新踩坑
+
 ## 2026-12-07 21:07
 - 状态：成功（[OK]，push 两次成功，最终 commit b9af9b0；pull --rebase 无冲突未触发稳妥法，本地 behind:0 直接快进）
 - 抓取：8 个视频，6 个带字幕（IQP5CPXACp0 波黑语 ZOV PRIRODE、paC8yOwgZP0 日语捏捏乐均 TranscriptsDisabled 降级描述摘录），耗时约 2 分钟
