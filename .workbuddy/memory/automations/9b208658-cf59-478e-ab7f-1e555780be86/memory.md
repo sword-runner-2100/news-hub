@@ -634,3 +634,20 @@
 - push 后校验发现 dKQW3p1Gtc0（11-24 翻车合集 P7）AI 总结被降级 description（fetchedAt 11-24，历史遗留，来源未知，本地/云端皆可能）→ 从 22d175e 提取四字段回补，修复 commit b9af9b0 推送成功
 - 页面最终：64 个视频，summarySource=ai 共 12 条且均有 aiSummary；63 个噪声 videoId（61 历史 + 今日 2）零回归；今日 5 条新 AI 全在页面
 - 流程稳定，无新踩坑
+
+## 2026-12-16 20:30
+- 状态：成功（[OK]，push 三次成功，最终 commit 8339d66；本地 behind:1 → reset --hard origin/main 后重放 inbox，全程无冲突）
+- 抓取：8 个视频，6 个带字幕（3M5i0PFYat0 巴西葡语优惠券包、8MxmjnUP0WA 均 TranscriptsDisabled 降级描述摘录），耗时约 1 分钟
+- AI 总结：4 个，其中 2 个复用 + 2 个新写
+  - 复用（昨日同 videoId，从远端 YOUTUBE_DATA 提取四字段复用，热评重新翻译）：ejOoVahFyE8 俄语 BANARU 圣诞家居开箱、psstQvsWtH8 西语 Gloria 圣诞零元购开箱
+  - 新写：tuPGSuv4gog 日语博主 Temu 购入 23528 日元徕卡 Leitz Phone 开箱-2022 年软银机型全新未拆-热评指正常上架商品、hWudoo-2xns 俄语在美家庭 vlog-Temu 硅胶喂食垫-已注明主体为家庭日常
+- 仅翻译：1 个（3M5i0PFYat0 巴西葡语优惠券包 kem8287，无字幕只译标题热评）
+- 剔除噪声：3 个 → exclude:true
+  - BIwB0MTOGYY：西语 Free Fire「Donato de Temu」送礼视频（昨日已剔，48h 窗口再入选），字幕为阿语自动译-含 Ragnarok 广告
+  - BQD0_h292Sg：西语盘点 Free Fire 山寨博主账号合集，「creadores de Temu」=山寨玩梗
+  - 8MxmjnUP0WA：GTA Online「TEMU LUCIA」直播录像，山寨 GTA6 角色玩梗
+- 合并：update_youtube.py 成功，页面 56 个视频（新增/更新 6）
+- push：reset --hard origin/main 后重放，commit 08eded3 一次成功；校验发现 tuPGSuv4gog aiSummary 236 字超规格 → 两次修剪至 139 字，commit ceb6c8f/8339d66 推送
+- push 后校验：今日 4 条 AI 全在页面且均有 aiSummary；64 个噪声 videoId（61 历史 + 今日 3，含校验名单修正）零回归；近期 AI 视频无降级；页面 56 视频 / ai 共 12 条
+- 新经验：写 aiSummary 后先 len() 核对 80-150 字规格再合并，超长要当轮修剪，避免多推一次
+- 流程稳定，无其他新踩坑
