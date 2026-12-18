@@ -635,6 +635,17 @@
 - 页面最终：64 个视频，summarySource=ai 共 12 条且均有 aiSummary；63 个噪声 videoId（61 历史 + 今日 2）零回归；今日 5 条新 AI 全在页面
 - 流程稳定，无新踩坑
 
+## 2026-12-17 20:30
+- 状态：成功（[OK]，push 一次成功，最终 commit 512c4f5；本地 behind:1 → stash -u → reset --hard origin/main → 重放 inbox → 只 add index.html，全程无冲突）
+- 抓取：[OK]，8 个视频，全部带字幕，耗时约 1 分钟
+- AI 总结：7 个，其中 1 个复用 + 6 个新写（零噪声日）
+  - 复用：hWudoo-2xns 在美俄语家庭 vlog（昨日同 videoId，从远端 YOUTUBE_DATA 提取 aiSummary 复用；远端该条 title 未译、热评为原文，本次补齐中文标题+热评译文）
+  - 新写：A1XrxBRJQuE 格鲁吉亚语最贵商品开箱（电动机器人等，热评有观众称视频陪其度过母亲生病期）、vPOTeZnOxBE 沙特零元购带货码（热评骂 Temu 是骗子）、7rpEZpKxPgM 蒙古语情侣圣诞礼物开箱、lams6KJn5bg 蒙古语主播圣诞礼物送观众（玩具枪打不准）、kyPjyzP4zqs 意语 50 欧 2014 款 Mac Mini 实测（真品但键鼠延迟大，热评建议换 SSD）、TNYJGxbUMes 埃及语开箱（白款发成粉骂平台）、x9ma-8vA2jU HansumFella 1000 美元科技实测（VR 头显是手机绑脸支架/耳机两只全坏）
+- 剔除噪声：0 个（8 条全是真实 Temu 内容）
+- 合并：update_youtube.py 成功，页面 62 个视频（新增/更新 8）
+- push 后校验：今日 7 条新 AI + 1 复用全在页面且均有 aiSummary；页面 ai 共 17 条；噪声 videoId 零回归（校验名单中 3M5i0PFYat0 为误收录——该视频系 12-15/12-16 正常保留的优惠券带货，非剔除项，同 ZUCqdsDctDM 先例）
+- 流程稳定，无新踩坑
+
 ## 2026-12-16 20:30
 - 状态：成功（[OK]，push 三次成功，最终 commit 8339d66；本地 behind:1 → reset --hard origin/main 后重放 inbox，全程无冲突）
 - 抓取：8 个视频，6 个带字幕（3M5i0PFYat0 巴西葡语优惠券包、8MxmjnUP0WA 均 TranscriptsDisabled 降级描述摘录），耗时约 1 分钟
