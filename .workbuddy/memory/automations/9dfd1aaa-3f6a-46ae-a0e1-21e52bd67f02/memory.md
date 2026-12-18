@@ -1,5 +1,19 @@
 # Automation 9dfd1aaa 执行记录（每日 YouTube Temu 抓取 + AI 总结）
 
+## 2026-12-18 08:43
+- 抓取成功：96 候选 → 8 视频（8 全带字幕），inbox/youtube-2026-12-18.json。
+- AI 处理：7 个 AI 总结+标题热评翻译（6 条与 12-17 同条直接复用昨日已处理结果：沙特 DEMBOZ 0 里亚尔带货 vPOTeZnOxBE / 格鲁吉亚"Temu 最贵商品" A1XrxBRJQuE / 俄语 Aleks Family hWudoo-2xns / 蒙古语 Bemi 圣诞 7rpEZpKxPgM / 蒙古语 CTS Live lams6KJn5bg / 意大利语 50 欧 Mac kyPjyzP4zqs；1 条新总结：埃及阿语家庭主妇与丈夫 Muhammad 开箱——小件灯粘胶不牢、重款材质好印刷粗糙差评、浴巾下错粉色款吐槽骗子、off-white 衣物尚可、按摩仪比本地 Olivia 便宜、声明非广告，热评调侃丈夫被"威胁"参与 TNYJGxbUMes）；1 个剔除（kCElPDECgzI "DONATO DE TEMU" Free Fire 主播外号梗词，同 12-15 BIwB0MTOGYY、12-16 BQD0_h292Sg 先例）。
+- push 流程：首次 0/0 无分叉，pull --rebase 因未暂存改动拒绝→提交后 push 被拒（远端领先）→ pull --rebase 冲突 → abort → reset --hard 远端（Actions 12-17 18:19 UTC，6378055）→ 重跑 update_youtube.py（58 在页）→ 提交 a865fe5 推送成功。
+- **教训：reset --hard 会连带丢弃已提交但未推送的其他文件**——本次丢失 520e891 里其他 automation 的 memory 修改、12-16/12-17 reports、以及 9dfd1aaa memory 的 12-17 记录（远端本就没有），已从废弃提交 520e891 逐个 checkout 恢复并补推 105b66f。昨日晚间 512c4f5 已在远端无需恢复。
+- 最终核验：58 视频、13 个 ai 全带 aiSummary 与中文标题、今日 7 条全在页、历史噪声清单（15 条含 Donato 系列）零混入。临时脚本 /tmp/yt_ai_process_1218.py 已删除；scripts/ 与 .env.local 未动。
+
+## 2026-12-17 08:47
+- 抓取成功：8 视频全带字幕（7 带 transcript、1 BrkaZika 塞尔维亚喜剧短频 nSiybn6AD0I 降级描述——标题"BRKA ZIKA I TEMU"为正经 Temu 喜剧内容仅翻译标题），inbox/youtube-2026-12-17.json。
+- AI 处理：7 个 AI 总结+标题热评翻译（日语 バズ梟 2ch 风格故事：Temu 23528 日元买到 Leitz Phone 2 徕卡展示机全新带镜头盖、二手估 5 万日元、结尾突转恐怖桥段 tuPGSuv4gog / 俄语 Aleks Family 在美家庭 vlog：西葫芦玛芬早餐+Temu 高跟鞋毛衣猫垫拆箱+胶水修猫啃坏把手+龙卷风预警 hWudoo-2xns / 格鲁吉亚语双人搞笑节目"Temu 最贵商品"：机械收藏表 400-650 拉里折后 150-300、金色是喷漆吐槽、沙袋训练品，ASR 质量差已注明 A1XrxBRJQuE / 蒙古语 Bemi 夫妻圣诞装饰：1.8 米圣诞树材料偏薄但便宜、遥控灯串、手机支架、沥水架，带货码 7rpEZpKxPgM / 蒙古语 CTS Live 八个月首次直播拆箱送礼物：玩具枪判垃圾、血压计、按摩披肩、打印机只能连电脑，ASR 质量差已注明 lams6KJn5bg / 沙特 DEMBOZ 0 里亚尔免费商品带货短频、热评吐槽被 Temu 骗过 vPOTeZnOxBE / 意大利语 50 欧 Temu Mac Mini 实测：正品 Late 2014 旧机内部几乎全新但卡顿键盘延迟严重 kyPjyzP4zqs）；0 个剔除（8 条均与 Temu 相关）。
+- push 流程：远端领先 1 个 Actions 提交，stash -u 后 rebase fast-forward（e7fba48）→ stash pop 时 index.html 冲突 → checkout HEAD 取远端基底 + drop stash → 重跑 update_youtube.py（56 在页）。
+- **又抓到 Actions 带回历史噪声**：BQD0_h292Sg（"Donato de Temu" Free Fire 主播外号梗词，昨日 12-16 刚剔）被远端基底带回，exclude 补丁剔除后 55 在页，单独提交 f5f1da3 推送成功。
+- 提交 d6a1863（主数据）+ f5f1da3 推送成功。最终核验：55 视频、15 个 ai 全带 aiSummary 与中文标题零异常、今日 7 ai+1 desc 全在页、昨日 3 ai+1 desc 无降级、历史噪声清单零混入。临时脚本 /tmp/yt_ai_process_1217.py 已删除；scripts/ 与 .env.local 未动。
+
 ## 2026-12-16 08:43
 - 抓取成功：94 候选 → 8 视频（6 带字幕、2 降级描述），inbox/youtube-2026-12-16.json。
 - AI 处理：3 个 AI 总结+标题热评翻译（阿塞拜疆语 AYKA 14 生日 vlog——与 12-15 同条正常重处理：因病+丈夫出差与哥哥逛集市提前庆祝、集市茶 1 马纳特/甜点 3.5 马纳特/迪拜巧克力、自带蛋糕进餐厅收附加费、Temu 哥哥牛仔裤合身偏大+怪帽子退货、挎包满意 Dr27BYnbMNc / 俄语 BANARU 新年前家居 vlog——与 12-15 同条：普劳恩圣诞集市+12·19 跨年活动预告、Temu 太阳能台阶灯/8 模式霓虹灯带/12 模式定时灯串/605 灯珠窗帘灯串用 100 个自粘挂钩免打孔，英语自动译文 ejOoVahFyE8 / 西语 Gloria Ruelas 圣诞零元购——与 12-15 同条：圣诞老人睡衣两套/充气圣诞老人与雪人/粉彩球/粉色厨师机/遥控蜡烛/花瓶/浴室地毯浴帘/楼梯灯串，阿语自动译文 psstQvsWtH8）；1 个无字幕仅翻译（巴西葡语 Lara Leal R$400 券包带货短频 kem8287 3M5i0PFYat0）；4 个剔除（BIwB0MTOGYY Donato de Temu 送礼 Free Fire 实况+印尼语 WJeAKVe5FOk 政治播客 temu=会面，均 12-15 已剔今日再抓回 / 8MxmjnUP0WA 7.8 小时 GTA6 直播 "TEMU LUCIA" 山寨梗词 / BQD0_h292Sg "Donato de Temu" 账号盘点 Free Fire 主播外号梗词）。
