@@ -662,3 +662,16 @@
 - push 后校验：今日 4 条 AI 全在页面且均有 aiSummary；64 个噪声 videoId（61 历史 + 今日 3，含校验名单修正）零回归；近期 AI 视频无降级；页面 56 视频 / ai 共 12 条
 - 新经验：写 aiSummary 后先 len() 核对 80-150 字规格再合并，超长要当轮修剪，避免多推一次
 - 流程稳定，无其他新踩坑
+
+## 2026-12-18 20:30
+- 状态：成功（[OK]，push 一次成功，最终 commit 1729863；本地 behind:1 → stash -u → reset --hard origin/main → 重放 inbox → 只 add index.html，全程无冲突）
+- 抓取：[OK]，8 个视频，全部带字幕，耗时约 1 分钟
+- AI 总结：7 个，其中 4 个复用 + 3 个新写
+  - 复用（昨日 12-17 同 videoId，从远端 YOUTUBE_DATA 提取 aiSummary/title 复用，热评重新翻译）：vPOTeZnOxBE 沙特零元购、A1XrxBRJQuE 格鲁吉亚最贵商品开箱、TNYJGxbUMes 埃及开箱、kyPjyzP4zqs 意语 Mac Mini
+  - 新写：EIanThLGsWM 西语 Alfredo Larin 圣诞开箱-50 美元按压洗手机好评、ZjR9hYBjQPg Islas Plus 玩具实测-塔可摊位 3/5 分-字幕提到部分玩具实购自 TikTok Shop 与标题不符已注明、PXS0djyaCdI Val Random 捏捏乐日历 100 比索 vs Temu 1 美元对比
+- 剔除噪声：1 个 → exclude:true
+  - kCElPDECgzI：西语 Free Fire 游戏「Donato de Temu」账号展示视频，山寨 Donato 玩梗（同 12-15 BIwB0MTOGYY 先例），字幕为阿语自动译
+- 合并：update_youtube.py 重放后页面 61 个视频（新增/更新 8）
+- 事故与修复（新坑）：临时处理脚本里遗留了一行占位代码把 data['videos'] 清空后才重建列表，导致 inbox JSON 被写成 0 个视频 → 重跑 fetch_youtube.py 重新生成（48h 窗口选出同一批 8 个视频），再用修复版脚本处理；教训：写回前先 print 长度校验，临时脚本不要留占位/调试代码
+- push 后校验：今日 7 条 AI（4 复用+3 新写）全在页面且均有 aiSummary（TNYJGxbUMes 复用文本 167 字超规格已修剪至 150）；72 个噪声 videoId（71 历史 + 今日 1）零回归；页面 ai 共 16 条无降级
+- 流程稳定
