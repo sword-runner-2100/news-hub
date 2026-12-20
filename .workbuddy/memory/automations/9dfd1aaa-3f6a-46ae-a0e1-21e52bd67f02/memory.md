@@ -384,3 +384,9 @@
 - push 流程：本地基底陈旧（首次合并仅 18 在页）→ stash → pull --rebase fast-forward（远端 Actions c5f1b90，12-07 09:40 UTC）→ checkout HEAD 取远端基底 + drop stash → 重跑 update_youtube.py（65 在页）。ai 数 11 属 10 天窗口自然过期（11-27 前条目已出页），非降级。
 - **修复 4 条历史 AI 条目缺中文标题**：570tt6KU0ZI / 8-AN3lWwiSQ / 5q-g_q61V1M / pFGqkx3sCbA（11-27/28 条目，Actions 基底带回旧版本），就地重写块补中文标题。
 - 提交 d3fbcd8 推送成功（连带 5 个 memory 日志与 7 个 reports 文件）。最终核验：65 视频、11 个 ai 全带 aiSummary 与中文标题零异常、今日 7 条全在页、已剔噪声不在页、历史噪声清单零混入。临时脚本 /tmp/yt_ai_process_1207.py 已删除；scripts/ 与 .env.local 未动。
+
+## 2026-12-20 08:52
+- 抓取成功：8 视频全带字幕，inbox/youtube-2026-12-20.json。
+- AI 处理：6 个 AI 总结+标题热评翻译（2 条与 12-19 同条直接复用昨日结果：西语 Alfredo Larin 圣诞开箱 EIanThLGsWM / 德语 Jonas Winkler 量具实测 Ius9qyyn1pI；4 条新总结：黎巴嫩阿语 baytZeinab 零美元券包带货 KEQ8354——卫浴套装/花瓶/咖啡杯保温杯/靠背枕/多功能烤面包机/烘焙纸/旅行提包/车载吸尘器，热评拆穿"须先买够金额才送两件"+抵制评论 gHBN3-yCM0c / 希腊语夫妻打赌测评"AI 假广告"爆款：美人鱼裙货不对板、电动玩偶"体验最好"、毛绒熊"不像熊像鸡"，博主承认挂带货码，集赞 2000 自费测 VR 预告 Br8qFfOrUg8 / 阿语 Sahar Al haj 两件清洁电器深度大扫除——蒸汽机 10 秒即热多刷头去灶台油污/沙发/瓷砖缝、扫拖机器人 App 远程操控，推广性质已注明，热评吐槽广告太多 wOWIKI0RfTE / 阿语夫妻 Ghaith&Cherana 结婚 11 周年约会夜互选穿搭 #AD 码 key2236，热评夸咬字可爱 v4kUpQoceF8）；2 个剔除（j5jk8KMLRN8 polsatnews 波兰时政新闻 "parę lat temu"=几年前词形巧合 / Ehkboqi3Xx8 美式喜剧做菜 "Temu version of Justin Wilson" 山寨梗词，无平台内容）。
+- push 流程：远端 Actions 领先 1 提交（72da9df）→ stash -u 后 rebase fast-forward → stash pop 时 index.html 冲突 → checkout HEAD 取远端基底 + drop stash → 重跑 update_youtube.py（61 在页，新增/更新 7 个）。
+- 提交 4975d98 推送成功（连带 2 个 memory 文件与 12-19 报告）。最终核验：61 视频、24 个 ai 全带 aiSummary 与中文标题、今日 6 条全在页、昨日 AI 无降级、历史噪声清单零混入、今日 2 条剔除出页。临时脚本 /tmp/yt_ai_process_1220.py 已删除；scripts/ 与 .env.local 未动。
