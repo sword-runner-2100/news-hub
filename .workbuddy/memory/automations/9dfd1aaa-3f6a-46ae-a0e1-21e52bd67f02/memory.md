@@ -1,5 +1,11 @@
 # Automation 9dfd1aaa 执行记录（每日 YouTube Temu 抓取 + AI 总结）
 
+## 2026-12-19 08:51
+- 抓取成功：93 候选 → 8 视频全带字幕，inbox/youtube-2026-12-19.json。
+- AI 处理：6 个 AI 总结+标题热评翻译（西语 Alfredo Larin 圣诞开箱：50 美元自动洗手液机好评、吐槽促销买到迷你"空调/卫生纸/Switch"玩具、扭屁股圣诞老人与 MJ/香蕉等变装服、中途念评论回怼，娱乐向 EIanThLGsWM / 西语 Islas Plus 实测玩具：Mi Alegría 塔可摊 869 比索 MDF 易散架判 3/5、碰碰车 600 比索判 5/10 不如 Hot Wheels、捏捏乐 70 比索，标题称 Temu 但字幕疑 TikTok Shop 已注明 ZjR9hYBjQPg / 韩语 SUNBA선바 Temu 赞助生日盲盒：错版手机壳/大头箍/成人围兜/黄瓜美甲/五趾鞋等同事挑选、抹茶麻薯意外好吃+高蛋白曲奇，码 KFG6839，字幕英语自动译文 7XHLlTjl_ec / 德语 Jonas Winkler 45 欧红色量具套装对比 Wera 151 欧角尺：包装好配色醒目、划线规刀钝螺丝外凸测厚不准，中途自家商店广告已注明 Ius9qyyn1pI / 印地语 Brown Girl 家庭 vlog：送别 Divya、Temu 帐篷包裹取件待回家开箱、迷你拖把想退货、目睹车祸、印度商店补货，Temu 占比小已注明 Qgvw2dDux7U / 英国 Itlu Sravani 0 英镑零元购带货：Aveeno 礼盒/坐垫/浴室柜/23 米太阳能灯串/遥控三脚架，码 KGM5382，联盟带货已注明 zLtjTi4bloY）；2 个剔除（kCElPDECgzI "Donato de Temu" Free Fire 梗词，连续第 2 天 / jJXwNSCw-Po 摩洛哥阿语 Iman 刑期故事 #temu 引流）。
+- push 流程：落后远端 1 个 Actions 提交（8798d2c，基底 63→64）→ stash -u 后 rebase fast-forward → stash pop 时 index.html 冲突 → checkout HEAD 取远端基底 + drop stash → 重跑 update_youtube.py（64 在页，新增/更新 8 个）。基底带回 1 条新 description 条目 9bkqBqfziSw（El Madrugón Temu/Shein 圣诞报道，正常保留）；EIanThLGsWM/ZjR9hYBjQPg 因已在远端基底 fetchedAt 沿用 12-18，字段完好非异常。
+- 提交 3488556 推送成功（连带 2 个 memory 文件与 12-18 报告）。最终核验：64 视频、20 个 ai 全带 aiSummary 与中文标题、今日 6 条全在页、昨日 7 条 AI 无降级、80 条噪声清单零混入。临时脚本 /tmp/yt_ai_process_1219.py 已删除；scripts/ 与 .env.local 未动。
+
 ## 2026-12-18 08:43
 - 抓取成功：96 候选 → 8 视频（8 全带字幕），inbox/youtube-2026-12-18.json。
 - AI 处理：7 个 AI 总结+标题热评翻译（6 条与 12-17 同条直接复用昨日已处理结果：沙特 DEMBOZ 0 里亚尔带货 vPOTeZnOxBE / 格鲁吉亚"Temu 最贵商品" A1XrxBRJQuE / 俄语 Aleks Family hWudoo-2xns / 蒙古语 Bemi 圣诞 7rpEZpKxPgM / 蒙古语 CTS Live lams6KJn5bg / 意大利语 50 欧 Mac kyPjyzP4zqs；1 条新总结：埃及阿语家庭主妇与丈夫 Muhammad 开箱——小件灯粘胶不牢、重款材质好印刷粗糙差评、浴巾下错粉色款吐槽骗子、off-white 衣物尚可、按摩仪比本地 Olivia 便宜、声明非广告，热评调侃丈夫被"威胁"参与 TNYJGxbUMes）；1 个剔除（kCElPDECgzI "DONATO DE TEMU" Free Fire 主播外号梗词，同 12-15 BIwB0MTOGYY、12-16 BQD0_h292Sg 先例）。

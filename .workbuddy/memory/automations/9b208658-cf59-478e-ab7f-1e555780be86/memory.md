@@ -675,3 +675,17 @@
 - 事故与修复（新坑）：临时处理脚本里遗留了一行占位代码把 data['videos'] 清空后才重建列表，导致 inbox JSON 被写成 0 个视频 → 重跑 fetch_youtube.py 重新生成（48h 窗口选出同一批 8 个视频），再用修复版脚本处理；教训：写回前先 print 长度校验，临时脚本不要留占位/调试代码
 - push 后校验：今日 7 条 AI（4 复用+3 新写）全在页面且均有 aiSummary（TNYJGxbUMes 复用文本 167 字超规格已修剪至 150）；72 个噪声 videoId（71 历史 + 今日 1）零回归；页面 ai 共 16 条无降级
 - 流程稳定
+
+## 2026-12-19 20:30
+- 状态：成功（[OK]，push 一次成功，最终 commit 8943337；本地 behind:1 → commit → stash -u → pull --rebase 冲突 → abort → reset --hard origin/main 重放 inbox → 只 add index.html → push，全程按标准稳妥法）
+- 新坑：`git add index.html inbox/xxx.json` 中 inbox/ 被 .gitignore 忽略导致 git add 报错（exit 1），&& 链断裂后 `|| git stash -u` 兜底把 index.html 改动误收进 stash、commit 未执行（同 10-12 老坑变体）。教训：inbox 不入库，别写进 git add；失败链里不要用 `|| git stash` 兜底，先查状态
+- 抓取：[OK]，8 个视频，全部带字幕，耗时约 1 分钟
+- AI 总结：6 个，其中 2 个复用 + 4 个新写
+  - 复用（昨日 12-18 同 videoId，从远端 YOUTUBE_DATA 提取 aiSummary/title 复用）：EIanThLGsWM Alfredo Larin 圣诞开箱（热评为新一轮，重新翻译）、ZjR9hYBjQPg Islas Plus 玩具实测（热评与昨日完全相同，整体沿用；复用文本 195 字超规格已修剪至 142）
+  - 新写：Ius9qyyn1pI 德语 Jonas Winkler 45 欧整箱 LETS BASTEL 红色测量工具对标 Wera/Woodpeckers-多数精度合格/红色醒目-不看牌子量得准才重要、7XHLlTjl_ec 韩国主播선바生日礼物盲开（工作人员挑选+Pro Max 手机壳装不下+券码 KFG6839）、Br8qFfOrUg8 希腊语打赌买 10 件 AI 假广告商品实测-实物缩水-输者广场出丑、zLtjTi4bloY 泰卢固语零元购带货码 KGM5382（Aveeno 礼盒/灯串/三脚架）
+- 剔除噪声：2 个 → exclude:true
+  - kCElPDECgzI：西语 Free Fire「Donato de Temu」账号展示（12-18 已剔，48h 窗口再入选），字幕为阿语自动译
+  - jJXwNSCw-Po：摩洛哥方言「Iman 被判 7 年」犯罪故事，temu 仅 hashtag
+- 合并：update_youtube.py 重放后页面 66 个视频（新增/更新 8）
+- push 后校验：今日 6 条 AI（2 复用+4 新写）全在页面且均有 aiSummary（80-150 字全达标）；69 个噪声 videoId（67 历史 + 今日 2，去重后）零回归；页面 ai 共 21 条
+- 流程稳定
