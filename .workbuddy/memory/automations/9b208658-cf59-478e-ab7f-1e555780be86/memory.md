@@ -689,3 +689,17 @@
 - 合并：update_youtube.py 重放后页面 66 个视频（新增/更新 8）
 - push 后校验：今日 6 条 AI（2 复用+4 新写）全在页面且均有 aiSummary（80-150 字全达标）；69 个噪声 videoId（67 历史 + 今日 2，去重后）零回归；页面 ai 共 21 条
 - 流程稳定
+
+## 2026-12-20 20:30
+- 状态：成功（[OK]，push 一次成功，最终 commit 9a9a473；本地 behind:1 → commit → stash -u → reset --hard origin/main → 重放 inbox → 只 add index.html，全程无冲突）
+- 抓取：[OK]，8 个视频，全部带字幕，耗时约 1 分钟
+- AI 总结：5 个，其中 1 个复用 + 4 个新写
+  - 复用：Ius9qyyn1pI 德语 Jonas Winkler LETS BASTEL 测量工具（昨日 12-19 同 videoId，从远端 YOUTUBE_DATA 提取 aiSummary/title/热评译文复用，likes 取本轮）
+  - 新写：_FPPs7FnjPY Daily Dose Of Internet 网络合集-开场 Temu 剪刀剪不断头发-其余与 Temu 无关已如实注明-主体仅标题玩梗但保留、gHBN3-yCM0c 阿语 baytZeinab 零元购带货码 KEQ8354-热评批需满额+有人因维吾尔劳工争议抵制、n_sE9yZ_GbE 俄语 ФУНТ 妻子圣诞包裹开箱-树裙穿老公身上/灯串买重、wOWIKI0RfTE 阿语 Sahar 蒸汽清洁机+扫拖机器人-热评吐槽广告变多
+- 剔除噪声：3 个 → exclude:true
+  - 52hv63Jw9Eg：捏捏乐 ASMR（Rose Salvatore，码 ALC607836 与搬运号网络一致），字幕自称商品来自 Need Squish、热评指认未标注原作者的搬运引流号（同 bZQbYZzC_FE/DnbPnXAGHW0 先例）
+  - j5jk8KMLRN8：波兰 Polsat News WOŚP 慈善基金会主席辞职政治时评，temu 为词形巧合
+  - Ehkboqi3Xx8：英语「Temu 版 Justin Wilson」山寨玩梗喜剧烹饪短剧（Velveeta+芝士酱辣狗），与 Temu 购物无关
+- 合并：重放后页面 63 个视频（新增/更新 8）
+- push 后校验：今日 5 条 AI 全在页面且均有 aiSummary（80-150 字达标）；75 个噪声 videoId（72 历史 + 今日 3，去重后）零回归；近期 7 个 AI 视频无降级；页面 ai 共 26 条
+- 流程稳定，无新踩坑
