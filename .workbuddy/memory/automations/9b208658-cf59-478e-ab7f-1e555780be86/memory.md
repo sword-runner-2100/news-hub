@@ -703,3 +703,18 @@
 - 合并：重放后页面 63 个视频（新增/更新 8）
 - push 后校验：今日 5 条 AI 全在页面且均有 aiSummary（80-150 字达标）；75 个噪声 videoId（72 历史 + 今日 3，去重后）零回归；近期 7 个 AI 视频无降级；页面 ai 共 26 条
 - 流程稳定，无新踩坑
+
+## 2026-12-21 20:30
+- 状态：成功（[OK]，push 一次成功，最终 commit 6856eb7；本地 behind:1 → commit → stash -u → reset --hard origin/main → 重放 inbox → 只 add index.html，全程无冲突）
+- 抓取：[OK]，8 个视频，7 个带字幕（r0U4C9iPy6I TranscriptsDisabled 降级描述摘录），耗时约 1 分钟
+- AI 总结：5 个，其中 4 个复用 + 1 个新写
+  - 复用（昨日 12-20 同 videoId，从远端 YOUTUBE_DATA 提取 aiSummary/title 复用，热评按本轮重译）：_FPPs7FnjPY Daily Dose Of Internet（超 150 字修剪至 149）、n_sE9yZ_GbE 俄语 ФУНТ 圣诞包裹（修剪至 123）、gHBN3-yCM0c 阿语 baytZeinab 零元购码 KEQ8354（热评两轮差异大全部重译）、wOWIKI0RfTE 阿语 Sahar 大扫除
+  - 新写：K7CjZQyIBrk 阿语 Amjad&Bushra 家庭 vlog-主线全家抽签给宝宝选名字-Temu 浴室用品开箱仅占开头一段已注明（151 字修剪至 146）
+- 剔除噪声：3 个 → exclude:true
+  - 52hv63Jw9Eg：Rose Salvatore 捏捏乐搬运引流号（12-20 已剔，48h 窗口再入选）
+  - r0U4C9iPy6I：brieffnews 捏捏乐（码 alc514614 与 12-07 已剔搬运号 paC8yOwgZP0 同网络），热评指认盗用他人视频未标原作者
+  - 0sBzYNWs7ss：「When u order ur wife from Temu」荒诞喜剧短剧，与 Temu 购物无关
+- 合并：reset 后重放，页面 61 个视频（新增/更新 8）
+- push 后校验：今日 5 条 AI 全在页面且均有 aiSummary（80-150 字达标）；78 个噪声 videoId（75 历史 + 今日 3，剔除 ZUCqdsDctDM/3M5i0PFYat0 误收录）零回归；近期 11 个 AI 视频无降级；页面 ai 共 27 条
+- 小坑：stash drop 后才发现 untracked 的 reports/2026-12-21-每日摘要.md 一并被删——用 git fsck 找回 unreachable stash commit（970ed7f）从 ^3 树恢复。教训：stash -u 恢复时应把 untracked 文件（stash^3）也 checkout 回来，不要只顾 tracked 路径
+- 流程稳定
