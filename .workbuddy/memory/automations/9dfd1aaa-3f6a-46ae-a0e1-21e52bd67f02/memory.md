@@ -403,3 +403,10 @@
 - **写回脚本翻车与自救（重犯 10-08 教训变体）**：首版临时脚本漏写 `doc['videos'] = out`——原地修改的 7 条 AI 生效、exclude 替换丢失，update_youtube 把 0sBzYNWs7ss 当新视频加回页（fetchedAt=今日、新增/更新 8 个）。识别：核验发现已剔 ID 在页。自救：单独补丁脚本把 inbox 该条替换回 {"exclude":true}（含 8 条目与 exclude 计数断言）→ 重跑合并（59 在页）。教训：写回类脚本除条目数断言外，必须断言 exclude 条目确实存在且原条目字段已移除，并 dump 前显式回赋容器。
 - push 流程：提交 1dbc730 后 rebase 冲突（推送间隙远端新增 Actions 14070e8）→ abort → backup/main-20261222 → reset --hard 远端 → 重跑 update_youtube.py（60 在页，远端基底多 1 条）→ 从备份分支恢复 2 个 memory 文件+12-21 报告 → 提交 6255f2c 推送成功。
 - 最终核验：60 视频、33 个 ai 全带 aiSummary 与中文标题、今日 7 条全在页、昨日 5 条本地 AI（_FPPs7FnjPY/n_sE9yZ_GbE/gHBN3-yCM0c/wOWIKI0RfTE/v4kUpQoceF8）无降级、70+ 条噪声清单零混入。临时脚本已删除；scripts/ 与 .env.local 未动；备份分支 backup/main-20261222 保留。
+
+## 2026-12-23 10:24（间隔 4 天后恢复运行）
+- 抓取成功：97 候选 → 8 视频全带字幕，inbox/youtube-2026-12-23.json。
+- AI 处理：6 个 AI 总结+标题热评翻译（西语家庭喜剧短剧：儿子举报妈妈疑与"Temu 快递员"WhatsApp 调情、家庭会议审判翻查电脑，纯虚构娱乐已注明 hb2TkN6m4wo / 印地语家庭小视频做蔬菜 momo 蒸饺：Temu 木碗+蒸锅底不糊质量好、中途引导用码免费领商品联盟带货 okDGvFaHefQ / 西语 Sofi 圣诞前大包裹：姜饼人马克杯最爱、运动短裤厚款腿紧建议买大一码、T 恤偏薄担心耐洗度，码带货 -MOeGZrcRy4 / 西语 1 美元闪购实付约 200 美元：PS5 金刚狼特别版+手柄确认为官方正品非贴纸、约七成新翻新机运行流畅、对比新品 1.8 万比索判超值 caV_x6JxCsE / 葡语实测多件商品：掌上浓缩机此次成功无油脂但判满意、158 雷亚尔迷你投影仪只能有线投屏画质差判别期待、17 雷亚尔车载吸尘器做工扎实吸力中等，码 kgs2697 带货 OKCy9PfwLWk / 英语 Roxi 圣诞礼物：18 镑冬季四件套超预期、3 镑草莓香水浓偏人工、11 镑迷你 Yankee Candle 嫌小贵、6.6 镑马克杯与 13.66 镑《更衣人偶》Marin 黏土人复刻满意 zrPkQwnA0ng）；2 个剔除（kwT5ytwiJTk 摩洛哥阿语"丈夫婚前夜逃婚"故事 #temu 引流、MSd1pM2a3cw "El Llados de Temu"=厄瓜多尔房产网红贬称梗词纯 reaction，同 Temu Steph Curry 先例）。
+- push 流程：远端领先 1 个 Actions 提交（8fbe6a3，本地 0 领先纯落后）→ stash -u 后 rebase fast-forward → stash pop 时 index.html 冲突 → checkout HEAD 取远端基底 + drop stash → 重跑 update_youtube.py（67 在页）。
+- 基底核验：67 视频、39 个 ai 全带 aiSummary 与中文标题零异常、12-19 五条 AI 无降级、52 条重点噪声清单零混入。
+- 提交 e002f11 推送成功（连带 3 个 memory 文件与 12-22/12-23 报告）。临时脚本 /tmp/yt_ai_process_1223.py 已删除；scripts/ 与 .env.local 未动。
