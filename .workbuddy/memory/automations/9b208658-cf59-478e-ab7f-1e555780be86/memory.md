@@ -718,3 +718,18 @@
 - push 后校验：今日 5 条 AI 全在页面且均有 aiSummary（80-150 字达标）；78 个噪声 videoId（75 历史 + 今日 3，剔除 ZUCqdsDctDM/3M5i0PFYat0 误收录）零回归；近期 11 个 AI 视频无降级；页面 ai 共 27 条
 - 小坑：stash drop 后才发现 untracked 的 reports/2026-12-21-每日摘要.md 一并被删——用 git fsck 找回 unreachable stash commit（970ed7f）从 ^3 树恢复。教训：stash -u 恢复时应把 untracked 文件（stash^3）也 checkout 回来，不要只顾 tracked 路径
 - 流程稳定
+
+## 2026-12-22 20:35
+- 状态：成功（[OK]，push 一次成功，最终 commit f856934；本地 behind:1 → stash -u → reset --hard origin/main → 重放 inbox → 只 add index.html，全程无冲突）
+- 抓取：[OK]，8 个视频，7 个带字幕（_-HOTBO5ulY 波黑语 weekly vlog TranscriptsDisabled 降级描述摘录），耗时约 1 分钟
+- AI 总结：6 个，其中 1 个复用 + 5 个新写
+  - 复用：K7CjZQyIBrk 阿语 Amjad&Bushra 家庭 vlog-宝宝抽签定名+Temu 浴室收纳（昨日 12-21 同 videoId，从远端 YOUTUBE_DATA 提取 aiSummary/title/热评译文复用，复用文本 155 字超规格修剪至 133）
+  - 新写：9g1bbLsGClw 英语博主浏览 Alibaba「比 Temu 更疯狂的网站」-整屋/整车/越野车-已注明 Temu 仅作对比、TZv0yEbRUh8 法语 Temu 流量暴跌分析-2026 夏法国三个月跌六成/欧盟 2 亿欧罚单/6.7 万幽灵店、hb2TkN6m4wo 西语 Calvo Tóxico 妈妈与 Temu 送货员短剧-虚构已注明-字幕自动译成阿语、l4rXmbdWqc8 伊朗 TaninT 圣诞开箱-码 dzh5763-充气泵三胎没电-字幕自动译成英语、-V05DGzhac4 西语 Fufi 14 件健身器材-俯卧撑板好评/EMS 贴片套路-字幕自动译成阿语
+- 仅翻译：1 个（_-HOTBO5ulY 波黑语 vlog 无字幕，只译标题热评，summary 未动）
+- 剔除噪声：1 个 → exclude:true
+  - 0sBzYNWs7ss：「When u order ur wife from Temu」荒诞喜剧短剧（12-21 已剔，48h 窗口再入选），与 Temu 购物无关
+- 合并：reset 后重放，页面 62 个视频（新增/更新 8）
+- push 后校验：今日 6 条 AI 全在页面且均有 aiSummary（80-150 字达标）；75 个噪声 videoId 零回归；近期 29 个 AI 视频无降级；页面 ai 共 34 条
+- 小坑：本次字数断言连续拦截 3 次超长（155/153/158 字），逐次修剪才过——写复用与新总结时应先自查 len 再入脚本
+- stash 恢复按新经验执行：tracked 与 stash^3 untracked 都 checkout 回 + reset unstage + drop，未丢文件
+- 流程稳定
