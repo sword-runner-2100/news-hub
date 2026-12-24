@@ -41,6 +41,8 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
+from youtube_zh import description_key, translate_videos
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 INBOX = os.path.join(ROOT, "inbox")
@@ -50,18 +52,6 @@ UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
 
 API_BASE = "https://www.googleapis.com/youtube/v3/"
 
-# ---- 品牌占位符保护复用 fetch_news（Temu/Shein/Amazon 等不被音译坏） ----
-try:
-    sys.path.insert(0, HERE)
-    from fetch_news import _protect, _restore  # noqa: E402
-except Exception as _ex:  # fetch_news 改名/损坏时不至于全挂
-    sys.stderr.write("[WARN] 无法导入 fetch_news 品牌保护（%s），改用无占位符兜底\n" % _ex)
-
-    def _protect(text):
-        return text, {}
-
-    def _restore(text, slots):
-        return text
 
 # ---- 字幕抓取（可选依赖：pip install youtube-transcript-api） ----
 # 缺库或被 YouTube 拦截时，内容总结自动降级为描述摘录，管道不断。
@@ -69,54 +59,6 @@ try:
     from youtube_transcript_api import YouTubeTranscriptApi as _YTTA  # noqa: E402
 except Exception:
     _YTTA = None
-
-
-# ---------------------------------------------------------------------------
-# 多语言翻译：全球视频（英/西/葡/捷/阿/日/韩…）→ 中文
-# Google gtx 端点 sl=auto 自动检测源语言；失败保留原文（卡片始终有原视频链接）。
-# ---------------------------------------------------------------------------
-def _gtx_auto(text):
-    url = "https://translate.googleapis.com/translate_a/single?" + urllib.parse.urlencode(
-        {"client": "gtx", "sl": "auto", "tl": "zh-CN", "dt": "t", "q": text})
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    raw = urllib.request.urlopen(req, timeout=25).read().decode("utf-8")
-    return "".join(seg[0] for seg in json.loads(raw)[0] if seg and seg[0])
-
-
-def needs_translation(text):
-    """判断文本是否需要送翻译。
-    - 含日文假名/韩文谚文 → 不是中文，翻
-    - 无 CJK 汉字 → 翻（英/西/捷/阿等）
-    - 含汉字：≥2 个汉字且汉字多于拉丁字母 → 视为中英混合/中文，豁免；
-      否则翻（比如只有一个汉字的泰文/纯品牌标题）
-    """
-    if not text or not text.strip():
-        return False
-    if re.search(r"[\u3040-\u30ff\uac00-\ud7af]", text):
-        return True
-    cjk = re.findall(r"[\u4e00-\u9fff]", text)
-    if not cjk:
-        return True
-    latin = len(re.findall(r"[A-Za-z]", text))
-    return not (len(cjk) >= 2 and latin < len(cjk))
-
-
-def translate_any(text, cache):
-    if not needs_translation(text):
-        return text, False
-    if text in cache:
-        return cache[text], True
-    guarded, slots = _protect(text)
-    try:
-        out = (_gtx_auto(guarded) or "").strip()
-        if out and out != guarded:
-            out = _restore(out, slots) if slots else out
-            if out:
-                cache[text] = out
-                return out, True
-    except Exception:
-        pass
-    return text, False
 
 
 def log(msg):
@@ -731,27 +673,15 @@ def main():
         videos.append(summarize_video(v, key))
         time.sleep(0.3)
 
+    for v in videos:
+        v["titleOriginal"] = v["title"]
+        if v.get("summary"):
+            v["descriptionKey"] = description_key(v["summary"])
     if not args.no_translate:
-        log("    [4/5] 翻译成中文（自动检测源语言 + 品牌名占位符保护）…")
-        cache = {}
-        for v in videos:
-            t, _ = translate_any(v["title"], cache)
-            v["titleOriginal"] = v["title"]
-            v["title"] = t
-            s, _ = translate_any(v["summary"], cache)
-            v["summary"] = s
-            for p in v.get("summaryPoints") or []:
-                p["s"], _ = translate_any(p["s"], cache)
-            for ch in v["chapters"]:
-                ch["name"], _ = translate_any(ch["name"], cache)
-            for c in v["topComments"]:
-                c["text"], _ = translate_any(c["text"], cache)
-            time.sleep(0.1)
-        log("        翻译完成，失败条目保留原文")
+        log("    [4/5] 翻译成中文…")
+        translate_videos(videos)
     else:
-        log("    [4/5] 已按 --no-translate 跳过翻译")
-        for v in videos:
-            v["titleOriginal"] = v["title"]
+        log("    [4/5] 已按 --no-translate 跳过本次抓取翻译")
 
     out = {"updatedAt": now.strftime("%Y-%m-%dT%H:%M"), "videos": videos}
     os.makedirs(INBOX, exist_ok=True)
@@ -766,8 +696,10 @@ def main():
     if args.no_update:
         return
 
-    r = subprocess.run([sys.executable, os.path.join(HERE, "update_youtube.py"), "--file", path],
-                       cwd=HERE)
+    command = [sys.executable, os.path.join(HERE, "update_youtube.py"), "--file", path]
+    if args.no_translate:
+        command.append("--no-translate")
+    r = subprocess.run(command, cwd=HERE)
     if r.returncode != 0:
         log("[FAIL] update_youtube.py 执行失败")
         sys.exit(r.returncode)

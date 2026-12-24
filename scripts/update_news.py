@@ -260,7 +260,7 @@ def main():
             return
 
     version = datetime.now(CST).strftime("%Y-%m-%dT%H:%M")
-    body = json.dumps(merged, ensure_ascii=False, indent=2)
+    body = json.dumps(merged, ensure_ascii=False, indent=2).replace("<", r"\u003c")
     new_block = (
         START_MARK
         + "\nconst SEED_DATA = "

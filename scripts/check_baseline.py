@@ -69,26 +69,7 @@ def parse_data(html):
     return {"seed": seed, "steam": js_obj("STEAM"), "youtube": js_obj("YOUTUBE")}
 
 
-# YouTube 全量补译后允许保留原文的例外（与 translate_youtube_content.SKIP_TEXTS 一致）
-YT_TEXT_EXCEPTIONS = {
-    "RTX 5090 A $12.000 含 Amazon",                # 中文夹型号 / 品牌 / 价格，非外文内容
-    "Indiayil ninn engnai maniyu cheyyum？",        # 翻译接口明确无法处理，如实留白
-    "Indiayil ninn engnai மானியு cheyyum？",
-}
-
-
-def yt_foreign_text(t):
-    """判定 YouTube 可译字段里是否仍是成段外文；中文夹品牌名 / hashtag 不算。"""
-    t = str(t or "").strip()
-    if not t or t in YT_TEXT_EXCEPTIONS:
-        return False
-    if re.search(r"[\u3040-\u30ff\uac00-\ud7af]", t):
-        return True
-    if len(re.findall(r"[\u4e00-\u9fff]", t)) >= 2:
-        return False
-    s = re.sub(r"#\S+|@\S+|https?://\S+", " ", t)
-    return bool(re.search(
-        r"[A-Za-z\u0400-\u04ff\u3040-\u30ff\u0600-\u06ff\u10a0-\u10ff]{2,}", s))
+from youtube_zh import chinese, fields, needs_translation
 
 
 def run_checks(files):
@@ -143,13 +124,11 @@ def run_checks(files):
                 and "表达正面" not in str(v.get("commentSummary") or "")
                 and "（" not in str(v.get("commentSummary") or "") for v in vids),
             "无结论的条目留空串，页面不渲染")
-        yt_vals = []
-        for v in vids:
-            yt_vals += [v.get("title"), v.get("summary")]
-            yt_vals += [p.get("s") for p in (v.get("summaryPoints") or [])]
-            yt_vals += [c.get("name") for c in (v.get("chapters") or [])]
-            yt_vals += [c.get("text") for c in (v.get("topComments") or [])]
-        remained = [t for t in yt_vals if yt_foreign_text(t)]
+        yt_vals = [row[k] for row, k in fields(vids)]
+        remained = [t for t in yt_vals if needs_translation(t)]
+        chk("标题和非空摘要包含中文（含 AI 总结）",
+            all(chinese(v.get("title")) and
+                all(not v.get(f) or chinese(v[f]) for f in ("summary", "aiSummary")) for v in vids))
         chk("YouTube 内容摘要 / 要点 / 章节 / 热评全中文",
             not remained,
             "%d 个可译字段，外文残留 %d 个%s" %
@@ -228,6 +207,8 @@ SELF_TESTS = [
                          "let ITEMS = loadItems();\nlet STATE = readJSON(K.state, {read:{}, star:{}});", 1),
      "STATE 先于"),
     ("把 YouTube 标题改回外文", break_yt_title, "全中文"),
+    ("把 AI 总结改回外文", lambda h: re.sub(r'("aiSummary"\s*:\s*)"[^"]*"',
+        r'\1"An English summary"', h, count=1), "含 AI 总结"),
 ]
 
 

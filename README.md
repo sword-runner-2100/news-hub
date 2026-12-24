@@ -104,24 +104,25 @@ YouTube Data API v3（需要免费的 API key，存仓库 Secret：YOUTUBE_API_K
 
 - **脚本侧总结不靠 AI 编造**：内容摘要 = 视频描述摘录（自动去掉链接、推广行）+ 章节列表；
   评论区小结 = 情绪词典统计（正面 / 负面 / 中性百分比）+ 高频主题词，全部是真实数据的统计或摘录。
-- **AI 总结是会话侧产物**：仓库外的 WorkBuddy 自动化通读字幕全文后写入 `aiSummary`，
-  页面按「AI 通读字幕 > 字幕摘句 > 视频描述」优先级显示并如实标注来源。
+- **AI 总结是会话侧产物**：仓库外的 WorkBuddy 自动化根据可用字幕写入 `aiSummary`，
+  页面按「AI 字幕总结 > 字幕摘句 > 视频描述」优先级显示并如实标注来源。
   云端脚本不产出 AI 总结，也**不会覆盖**已写入的 AI 总结（`update_youtube.py` 按来源等级继承）。
 - **评论区总结只给一句结论**：卡片上的情绪条已显示正负百分比、主题标签已列出话题与次数、
   热评原文就在下面，所以这里不再用文字复述数字，只留「偏正面 / 偏负面 / 正负掺半」这类定性结论，
   无明显倾向时**整块不渲染**。规则全部来自已有统计字段，不引入任何 AI 推测；
   存量长文案由 `scripts/compact_comment_summaries.py` 清洗（幂等，可重复运行）。
-- **内容全中文**：`title` / `summary` / `summaryPoints[].s` / `chapters[].name` / `topComments[].text`
-  五个字段统一走 `fetch_youtube.py` 的自动语种检测 + 品牌占位符保护翻译链
-  （`aiSummary`、`commentSummary` 本来就是中文；`titleOriginal` 永远保留原标题，卡片可对照原文）。
-  本地 Mac 抓数据时若用 `--no-translate` 会把外文直接带进页面，
-  `scripts/translate_youtube_content.py` 负责把这类存量补译回中文：只做语言转换，
-  **不生成、不改写、不推测**，翻译失败一律保留原文；译文缓存在 gitignored 的
-  `inbox/yt-translation-cache.json`，重复运行不再打接口。中文夹品牌名 / 型号 / hashtag
-  不算外文，明确豁免，避免把译好的中文再翻一遍。
+- **中文展示和补译**。抓取和合并使用同一套语言判断（`scripts/youtube_zh.py`），覆盖
+  标题、字幕总结、视频简介、字幕摘句、章节和热评，保留 `titleOriginal` 供对照和搜索。
+  合并时还会补译没有再次上榜的历史视频。译文缓存在本机 `inbox/yt-translation-cache.json`。
+  对暂时无法取得中文的摘要，卡片显示翻译状态，原文可单独查看。缺少字幕和有效简介时只显示标题。
+  可用 `python3 scripts/translate_youtube_content.py --dry-run` 检查待译量，去掉参数可单独补译。
+- **阅读操作**。可按视频标题、原始标题、频道和摘要搜索，筛选有字幕或未读的条目。
+  摘要可展开，点时间戳可定位原视频。筛选期间批量已读只作用于筛选结果。
+  新闻按七个上榜日分批显示，搜索和导出仍覆盖全部历史数据。
 - **过滤**：时长 < 60 秒的 shorts 默认丢弃（`--min-duration` 可调），标题+描述须含 "Temu"。
 - **配额**：每天约 210 units（搜索 200 + 详情 1 + 评论 8），免费额度 10000 units/天。
 - **合并**：`update_youtube.py` 按 videoId 去重，新数据覆盖旧数据（但高级总结来源不会被低级来源降级），
+  中文优先于未译原文。用原标题和简介原文指纹识别重复抓取，保留校对过的译文。
   近 10 天内抓到过的视频保留在页面上，上限 **96 条**（`MAX_VIDEOS`）。数据没变化不改动文件。
 - **没配 key 时的行为**：`fetch_youtube.py` 打印 `[SKIP]` 后 exit 0，不影响其他抓取步骤。
 - **配置只需两步**：
@@ -146,7 +147,8 @@ scripts/
   dedupe_lib.py                 去重工具（精确键 + 2-gram 相似度），增量与存量共用
   dedupe_news.py                清洗存量重复条目（幂等）
   compact_comment_summaries.py   把存量评论区总结压成一行结论（幂等）
-  translate_youtube_content.py   把存量 YouTube 外文内容补译成中文（幂等、带缓存）
+  youtube_zh.py                  YouTube 中文检测、并发翻译、校验与缓存
+  translate_youtube_content.py   单独补译存量视频
   check_baseline.py             不可回退基线检查 / 自检 / 最小上下文包（只读）
 .github/workflows/refresh.yml   定时任务（10 步）
 ```
@@ -315,7 +317,8 @@ gh secret set WECHAT_WEBHOOK --repo <用户名>/<仓库名> --body "<Webhook 地
 纯逻辑只占几百行。任何重构前先跑：
 
 ```bash
-python3 scripts/check_baseline.py --self-test   # 41 项不变量 + 6 项「故意改坏」自检
+python3 scripts/check_baseline.py --self-test   # 42 项不变量 + 7 项「故意改坏」自检
+python3 -m unittest discover -s scripts -p 'test_*.py'  # 离线翻译与刷新回归测试
 python3 scripts/check_baseline.py --map         # 输出不含数据的逻辑骨架，给模型当固定上下文
 ```
 
@@ -330,10 +333,10 @@ python3 scripts/check_baseline.py --map         # 输出不含数据的逻辑骨
 
 ## 已知限制
 
-- **翻译非 AI**：走免费机器翻译接口，偶尔会有生硬或轻微误译（尤其是双关语）。原文链接始终保留，可点开核对。
+- **自动翻译**使用免费机器翻译接口，偶尔会有生硬或轻微误译（尤其是双关语）。原文链接始终保留，可点开核对。
   极少数混合语种碎片（实测 1 条罗马化马拉雅拉姆语）接口在 `sl=auto/ml/ta/en` 下都吐回原文，
-  按「失败保留原文、不编造」如实留白，已在补译脚本与基线检查里显式登记。
-- **YouTube 内容总结分三档**：AI 通读字幕总结（仓库外自动化写入，基于字幕全文）> 字幕摘句（带时间戳可回溯）>
+  按「失败保留原文、不编造」如实留白，已在共享语言检查中登记。
+- **YouTube 内容总结分三档**：AI 字幕总结（仓库外自动化根据可用字幕写入）> 字幕摘句（带时间戳可回溯）>
   视频描述摘录；卡片标签会如实标注来源，评论区小结是统计结果而非逐条人工阅读。想看完整内容点卡片进原视频。
 - **字幕在 Actions 上常被拦**：数据中心 IP 抓不到字幕，字幕总结主要靠本地 Mac 抓取后提交，
   或由外部自动化补写；云端无字幕时按既有降级链处理。

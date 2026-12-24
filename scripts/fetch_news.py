@@ -353,10 +353,15 @@ def _gtx(text):
 
 def _mymemory(text):
     """MyMemory 免费翻译，作为备用。"""
+    # 过长的请求会返回包含错误文案的 200 响应，不能作为摘要发布。
+    if len(text.encode("utf-8")) > 500:
+        return ""
     url = "https://api.mymemory.translated.net/get?" + urllib.parse.urlencode(
         {"q": text, "langpair": "en|zh-CN"})
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     d = json.loads(urllib.request.urlopen(req, timeout=25).read().decode("utf-8"))
+    if str(d.get("responseStatus")) != "200" or d.get("quotaFinished"):
+        return ""
     return ((d.get("responseData") or {}).get("translatedText") or "").strip()
 
 
@@ -453,7 +458,7 @@ def translate_one(text, cache):
     for fn in (_gtx, _mymemory):
         try:
             out = (fn(guarded) or "").strip()
-            if out and out != guarded:
+            if out and out != guarded and has_cn(out, n=1):
                 out = _restore(out, slots) if slots else out
                 if out:
                     cache[text] = out

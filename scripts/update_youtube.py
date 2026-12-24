@@ -30,6 +30,8 @@ import shutil
 import sys
 from datetime import datetime, timedelta, timezone
 
+from youtube_zh import chinese, description_key, translate_videos
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 HTML_PATH = os.path.join(ROOT, "index.html")
@@ -42,29 +44,47 @@ MAX_VIDEOS = 96         # 页面最多展示的视频数（每天最多 8 个新
 
 # 内容总结的来源优先级。aiSummary 由仓库外自动化注入，云端脚本永远抓不到，
 # 因此它必须是最高优先级，且不能被任何低级来源覆盖。
-SUMMARY_FIELDS = ("aiSummary", "summary", "summarySource", "summaryPoints")
+SUMMARY_FIELDS = ("aiSummary", "summary", "summarySource", "summaryPoints", "descriptionKey")
 
 
 def summary_rank(v):
-    """内容总结的来源等级，数字越大越不该被本轮抓取结果覆盖。"""
-    if not isinstance(v, dict):
-        return 0
-    if v.get("aiSummary"):
-        return 3
-    if v.get("summarySource") == "ai" and v.get("summary"):
-        return 3
-    if v.get("summarySource") == "transcript" and v.get("summaryPoints"):
-        return 2
-    return 1
+    """先保住可读的中文，再比较来源。空简介不能覆盖已有内容。"""
+    if not v:
+        return (False, 0)
+    text = v.get("aiSummary") or (v.get("summary") if v.get("summarySource") == "ai" else "")
+    if text:
+        return (chinese(text), 3)
+    points = v.get("summaryPoints") or []
+    if points:
+        return (all(chinese(p.get("s")) for p in points), 2)
+    if v.get("summary"):
+        return (chinese(v["summary"]), 1)
+    return (False, 0)
 
 
 def carry_summary(ov, nv):
-    """旧条目的总结质量更高时，把总结字段整体继承到新抓来的条目上。"""
-    if summary_rank(ov) <= summary_rank(nv):
-        return
-    for f in SUMMARY_FIELDS:
-        if f in ov:
-            nv[f] = ov[f]
+    """按 videoId 保护旧译文。不同视频、不同评论间不复用译文。"""
+    if ov.get("lowRelevance"):
+        nv["lowRelevance"] = True
+    same_title = ov.get("titleOriginal") and ov["titleOriginal"] == nv.get("titleOriginal")
+    if chinese(ov.get("title")) and (
+            (same_title and (not nv.get("aiSummary") or not chinese(nv.get("title"))))
+            or (not nv.get("titleOriginal") and not chinese(nv.get("title")))):
+        nv["title"] = ov["title"]
+    same_description = (ov.get("descriptionKey") and ov["descriptionKey"] == nv.get("descriptionKey")
+                        and ov.get("summarySource") == nv.get("summarySource") == "description"
+                        and chinese(ov.get("summary")) and not nv.get("aiSummary"))
+    if same_description or summary_rank(ov) > summary_rank(nv):
+        for key in SUMMARY_FIELDS:
+            if key in ov:
+                nv[key] = ov[key]
+            else:
+                nv.pop(key, None)
+
+
+def inline_json(data):
+    # 网页直接内联 JSON，来自标题、字幕和热评的标签只能是字符串。
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
 
 
 def die(msg):
@@ -95,8 +115,18 @@ def balanced_object(src, name):
     if i < 0:
         die("%s 后面没有找到 {" % name)
     depth = 0
+    quote, escaped = "", False
     for k in range(i, len(src)):
-        if src[k] == "{":
+        if quote:
+            if escaped:
+                escaped = False
+            elif src[k] == "\\":
+                escaped = True
+            elif src[k] == quote:
+                quote = ""
+        elif src[k] in ("'", '"'):
+            quote = src[k]
+        elif src[k] == "{":
             depth += 1
         elif src[k] == "}":
             depth -= 1
@@ -161,6 +191,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--file", required=True, help="待导入的 YouTube 数据 JSON 路径")
     ap.add_argument("--no-backup", action="store_true", help="不做备份")
+    ap.add_argument("--no-translate", action="store_true", help="离线合并，仍保留旧中文")
     args = ap.parse_args()
 
     src = args.file if os.path.isabs(args.file) else os.path.join(os.getcwd(), args.file)
@@ -195,6 +226,18 @@ def main():
     today = datetime.now(CST).strftime("%Y-%m-%d")
     cutoff = (datetime.now(CST) - timedelta(days=RETAIN_DAYS)).strftime("%Y-%m-%d")
 
+    # 对比原始快照，历史条目补译后也必须写回。按旧中文优先选择前，
+    # 先给仅在本机生成原文的抓取结果一次翻译机会。
+    before = json.dumps(data["videos"], sort_keys=True, ensure_ascii=False)
+    for nv in incoming:
+        if nv.get("summarySource") == "description" and nv.get("summary") and not chinese(nv["summary"]):
+            nv["descriptionKey"] = description_key(nv["summary"])
+        if not nv.get("titleOriginal"):
+            nv["titleOriginal"] = (old.get(nv.get("videoId"), {}).get("titleOriginal")
+                                   if chinese(nv.get("title")) else None) or nv.get("title")
+    if not args.no_translate:
+        translate_videos([v for v in incoming if not v.get("exclude")], budget=50)
+
     changed = []
     for nv in incoming:
         vid = nv.get("videoId")
@@ -219,10 +262,7 @@ def main():
             # 仓库外由 WorkBuddy 自动化产出，云端每轮抓取拿不到，必须继承，
             # 否则每次 Actions 刷新都会把 AI 总结降级回 description。
             carry_summary(ov, nv)
-            nv_first = ov.get("fetchedAt")
-            nv_new = dict(nv)
-            if json.dumps(ov, sort_keys=True, ensure_ascii=False) != \
-               json.dumps(nv_new, sort_keys=True, ensure_ascii=False):
+            if ov != nv:
                 changed.append(vid)
         old[vid] = nv
 
@@ -231,8 +271,11 @@ def main():
     merged.sort(key=lambda v: (v.get("fetchedAt") or "", v.get("views") or 0), reverse=True)
     merged = merged[:MAX_VIDEOS]
 
-    if not changed and json.dumps(data.get("videos", []), sort_keys=True, ensure_ascii=False) == \
-                       json.dumps(merged, sort_keys=True, ensure_ascii=False):
+    if not args.no_translate:
+        # 也处理没有再次进入搜索结果的历史视频。新条目已在上面重试过。
+        fresh = {v.get("videoId") for v in incoming}
+        translate_videos([v for v in merged if v["videoId"] not in fresh], budget=35)
+    if before == json.dumps(merged, sort_keys=True, ensure_ascii=False):
         print("[OK] 没有检测到变化，页面未改动")
         return
 
@@ -243,7 +286,7 @@ def main():
     if not args.no_backup:
         backup()
 
-    body = json.dumps(data, ensure_ascii=False, indent=2)
+    body = inline_json(data)
     new_block = (START_MARK + "\nconst YOUTUBE_DATA = " + body + ";\n" + END_MARK)
     new_html = html[:s] + new_block + html[e + len(END_MARK):]
     with open(HTML_PATH, "w", encoding="utf-8") as f:
