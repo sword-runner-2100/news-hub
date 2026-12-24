@@ -164,7 +164,7 @@ def run_checks(files):
     chk("去重阈值 SIM_THRESH = 0.45", "SIM_THRESH = 0.45" in dl)
     chk("定时 09:00 / 21:00（UTC 1,13）", "cron: '0 1,13 * * *'" in wf)
     steps = re.findall(r"^\s*- name: (.+)$", wf, re.M)
-    chk("workflow 10 个步骤", len(steps) == 10, "%d 步" % len(steps))
+    chk("workflow 11 个步骤（含视频补译）", len(steps) == 11 and "scripts/localize_cards.py" in wf, "%d 步" % len(steps))
     chk("四路抓取 + 微信推送齐备",
         all(x in wf for x in ("fetch_news.py", "fetch_linkedin.py", "fetch_steam.py",
                               "fetch_youtube.py", "push_wechat.py")))

@@ -30,6 +30,7 @@ import shutil
 import sys
 from datetime import datetime, timedelta, timezone
 
+from product_feedback import build_feedback
 from youtube_zh import chinese, description_key, translate_videos
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -64,6 +65,13 @@ def summary_rank(v):
 
 def carry_summary(ov, nv):
     """按 videoId 保护旧译文。不同视频、不同评论间不复用译文。"""
+    # 封面标注、中文频道名和核对过的热评均绑定同一条视频。
+    for key in ("coverZh", "channelZh"):
+        if key in ov and key not in nv:
+            nv[key] = ov[key]
+    if (ov.get("feedback") or {}).get("reviewed") and not (nv.get("feedback") or {}).get("reviewed"):
+        nv["feedback"] = ov["feedback"]
+        nv["topComments"] = ov.get("topComments") or []
     if ov.get("lowRelevance"):
         nv["lowRelevance"] = True
     same_title = ov.get("titleOriginal") and ov["titleOriginal"] == nv.get("titleOriginal")
@@ -71,9 +79,18 @@ def carry_summary(ov, nv):
             (same_title and (not nv.get("aiSummary") or not chinese(nv.get("title"))))
             or (not nv.get("titleOriginal") and not chinese(nv.get("title")))):
         nv["title"] = ov["title"]
+    if same_title and (ov.get("feedback") or {}).get("reviewed"):
+        nv["title"] = ov["title"]
+        if ov.get("chapters") and not all(chinese(c.get("name")) for c in nv.get("chapters",[]) or [{}]):
+            nv["chapters"] = ov["chapters"]
     same_description = (ov.get("descriptionKey") and ov["descriptionKey"] == nv.get("descriptionKey")
                         and ov.get("summarySource") == nv.get("summarySource") == "description"
                         and chinese(ov.get("summary")) and not nv.get("aiSummary"))
+    if (same_title and summary_rank(ov) >= summary_rank(nv)
+            and (same_description or not nv.get("summary") or not chinese(nv["summary"]) or summary_rank(ov)>summary_rank(nv))):
+        for key in ("intro", "introSource"):
+            if key in ov:
+                nv.setdefault(key, ov[key])
     if same_description or summary_rank(ov) > summary_rank(nv):
         for key in SUMMARY_FIELDS:
             if key in ov:
@@ -275,6 +292,9 @@ def main():
         # 也处理没有再次进入搜索结果的历史视频。新条目已在上面重试过。
         fresh = {v.get("videoId") for v in incoming}
         translate_videos([v for v in merged if v["videoId"] not in fresh], budget=35)
+    for row in merged:
+        if not (row.get("feedback") or {}).get("reviewed"):
+            row["feedback"] = build_feedback(row.get("topComments"))
     if before == json.dumps(merged, sort_keys=True, ensure_ascii=False):
         print("[OK] 没有检测到变化，页面未改动")
         return

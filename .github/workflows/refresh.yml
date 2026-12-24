@@ -51,6 +51,15 @@ jobs:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: python3 scripts/fetch_youtube.py
 
+      # 隔离备用模型和图片识别，处理公开网页数据，无需 API 密钥。
+      - name: 补译视频卡片与封面
+        continue-on-error: true
+        timeout-minutes: 7
+        run: |
+          pip install --quiet --only-binary=:all: ctranslate2==4.9.4 sentencepiece==0.2.1 py3langid==0.3.0 opencc-python-reimplemented==0.1.7
+          pip install --quiet --only-binary=:all: rapidocr-onnxruntime==1.4.4 || echo "::warning::本次跳过封面识别"
+          python3 scripts/localize_cards.py
+
       - name: 提交更新
         run: |
           git config user.name "github-actions[bot]"
