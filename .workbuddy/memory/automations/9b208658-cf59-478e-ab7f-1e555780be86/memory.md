@@ -733,3 +733,16 @@
 - 小坑：本次字数断言连续拦截 3 次超长（155/153/158 字），逐次修剪才过——写复用与新总结时应先自查 len 再入脚本
 - stash 恢复按新经验执行：tracked 与 stash^3 untracked 都 checkout 回 + reset unstage + drop，未丢文件
 - 流程稳定
+
+## 2026-12-23 20:30
+- 状态：成功（[OK]，push 一次成功，最终 commit 727941e；本地 behind:1 → 先 pull --rebase 快进（树干净无冲突）→ update_youtube 重放 → 只 add index.html，全程无冲突）
+- 抓取：[OK]，8 个视频，全部带字幕，耗时约 1 分钟
+- AI 总结：6 个，其中 1 个复用 + 5 个新写
+  - 复用：hb2TkN6m4wo Calvo Tóxico 妈妈与 Temu 送货员短剧（昨日 12-22 同 videoId，从远端 YOUTUBE_DATA 提取 aiSummary 复用，复用文本 153 字超规格修剪至 133；远端 title 未译本轮补齐中文标题+热评译文）
+  - 新写：-MOeGZrcRy4 阿根廷 Sofi Agnone Temu 低价 haul-圣诞好物+折扣码-字幕自动译成阿语、okDGvFaHefQ 巴基斯坦家庭博主莫莫蒸饺 Short-木碗蒸锅系 Temu 零元购带货、OKCy9PfwLWk 巴西 Koda 实测 10 件网红商品-咖啡机惊喜/车载吸尘器鸡肋-热评骂 Temu 是骗局、zrPkQwnA0ng 英国 Roxxsaurus 圣诞礼物-冬季礼盒 18 镑超预期/Hello Kitty 睡衣印花裁切失望、xFA8fsQ8KUs Temu 圣诞翻车合集-50 美元树实为 5 美元树+45 美元运费
+- 剔除噪声：2 个 → exclude:true
+  - kwT5ytwiJTk：摩洛哥方言「新娘婚前被丈夫抛弃」家庭伦理剧，temu 仅 hashtag
+  - MSd1pM2a3cw：西语吐槽「El Llados de Temu」健身网红视频，Temu=山寨俚语，与购物无关
+- 合并：update_youtube.py 成功，页面 68 个视频（新增/更新 8）
+- push 后校验：今日 6 条 AI 全在页面且均有 aiSummary（80-150 字达标）；78 个噪声 videoId（76 名单去重含今日 2）零回归；近期 15 个 AI 视频无降级；页面 ai 共 40 条
+- 流程稳定，无新踩坑
