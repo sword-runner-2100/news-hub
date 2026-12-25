@@ -746,3 +746,15 @@
 - 合并：update_youtube.py 成功，页面 68 个视频（新增/更新 8）
 - push 后校验：今日 6 条 AI 全在页面且均有 aiSummary（80-150 字达标）；78 个噪声 videoId（76 名单去重含今日 2）零回归；近期 15 个 AI 视频无降级；页面 ai 共 40 条
 - 流程稳定，无新踩坑
+
+## 2026-12-24 20:30
+- 状态：成功（[OK]，push 一次成功，最终 commit c633f93；本地 behind:0 无冲突未触发稳妥法）
+- 抓取：[OK]，8 个视频，全部带字幕，耗时约 1 分钟
+- AI 总结：7 个，其中 2 个复用 + 5 个新写
+  - 复用：okDGvFaHefQ 巴基斯坦莫莫蒸饺 Short（昨日 12-23 同 videoId，复用 aiSummary/title）、-MOeGZrcRy4 阿根廷 Sofi Agnone 平价 haul（昨日同 videoId，复用 aiSummary/title，热评与昨日一致沿用译文）；注意 inbox 新抓的复用视频 summarySource 仍是 transcript，处理脚本里要一并改回 ai（本次靠断言拦截）
+  - 新写：ocuF3x8Y19U Grind Hard Plumbing Co 带锯机开箱-零件多做工扎实但组装费劲+发现夹具设计缺陷、PgO7NnOpFEI Dymbz 实测最便宜游戏机-10 美元赛车机不能玩/40 美元 GB 造型机 2 万游戏流畅 7 分/35 美元世嘉造型机意外出色、dULgrFJQjYY 翻车合集 P8-门垫印成照片/千朵花是种子/18 恤只到 3 件/转盘免费实为强制消费、Hx6LzX9Xks0 巴基斯坦零英镑码教学-热评吐槽码不生效要先买满 120 镑、utqtMMl_QL8 Jace Cox 用 100 美元券包翻新废弃房车-壁纸台面遮光膜太阳能灯串+零下 40 度睡袋
+- 剔除噪声：1 个 → exclude:true
+  - GBtnh0FH-AQ：波兰语考古科普「7000 年前库亚维就有奶酪」，"lat temu"=波兰语「年前」，词形巧合
+- 合并：update_youtube.py 成功，页面 67 个视频（新增/更新 8）
+- push 后校验：今日 7 条 AI 全在页面且均有 aiSummary（80-150 字达标）；79 个噪声 videoId（78 历史 + 今日 1）零回归；近期 33 个 AI 视频无降级；页面 ai 共 46 条
+- 流程稳定，无新踩坑

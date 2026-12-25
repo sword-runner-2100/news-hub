@@ -1,5 +1,12 @@
 # Automation 9dfd1aaa 执行记录（每日 YouTube Temu 抓取 + AI 总结）
 
+## 2026-12-24 08:50
+- 抓取成功：92 候选 → 8 视频全带字幕，inbox/youtube-2026-12-24.json。
+- AI 处理：6 个 AI 总结+标题热评翻译（印地语 Muntaha khan momos 蒸饺做饭 vlog+Temu 蒸笼带货植入 okDGvFaHefQ / 西语 Sofi Agnone Temu 便宜好物开箱：姜饼人马克杯+衣物试穿热评纠正裙子穿反，阿语自动译文 -MOeGZrcRy4 / 西语 VICTOR CABALLERO 1 美元"PS5 Pro"实测：白盒机可运行玩吉他英雄无异常、外观略糙，热评拆穿惯常炒作，阿语自动译文 caV_x6JxCsE / 英语 Dymbz 实测 6 款最便宜游戏机：10 美元赛车机 0 分、40 美元 GB 机 2 万款游戏跑铁拳 3 意外出色，阿语自动译文 PgO7NnOpFEI / 波语 Gustaw 吐槽 Temu 猎奇商品+Holy 能量饮料广告 -rP1N95gqjg / 英语 Jace Cox Temu 翻新废弃露营房车：黑壁纸/窗帘/外置灯/仿花岗岩台面+山顶过夜实测睡袋帐篷，Temu 提供商品 utqtMMl_QL8）；2 个剔除（MSd1pM2a3cw "EL LLADOS DE TEMU"=网红克隆贬称梗词、内容嘲讽 Llados Fitness 炫富，同 Donato de Temu 先例 / GBtnh0FH-AQ 波语标题 "7000 lat temu"="7000 年前"词形巧合、捷克语考古奶酪科普，同 Rok temu 先例）。
+- push 流程：本地落后远端 1 个 Actions 提交（e050ed9）→ stash -u 后 rebase fast-forward → stash pop 时 index.html 冲突 → checkout HEAD 取远端基底 + drop stash → 重跑 update_youtube.py（64 在页，新增/更新 7 个）。
+- **修复 3 条历史 AI 条目缺中文标题**：OKCy9PfwLWk（巴西 Koda 10 件网红商品）/ zrPkQwnA0ng（Roxxsaurus 圣诞礼物）/ hb2TkN6m4wo（西语短剧 Temu 快递员），均 12-23 处理、aiSummary 完好仅 title=原文，就地补译。
+- 提交 c085514 推送成功（4482 行删除为 pretty→minified 正常）。最终核验：64 视频、43 个 ai 全带 aiSummary 与中文标题零异常、今日 6 条全在页、2 条剔除零混入、72 条历史噪声清单零混入。临时脚本均已删除；scripts/ 与 .env.local 未动。
+
 ## 2026-12-19 08:51
 - 抓取成功：93 候选 → 8 视频全带字幕，inbox/youtube-2026-12-19.json。
 - AI 处理：6 个 AI 总结+标题热评翻译（西语 Alfredo Larin 圣诞开箱：50 美元自动洗手液机好评、吐槽促销买到迷你"空调/卫生纸/Switch"玩具、扭屁股圣诞老人与 MJ/香蕉等变装服、中途念评论回怼，娱乐向 EIanThLGsWM / 西语 Islas Plus 实测玩具：Mi Alegría 塔可摊 869 比索 MDF 易散架判 3/5、碰碰车 600 比索判 5/10 不如 Hot Wheels、捏捏乐 70 比索，标题称 Temu 但字幕疑 TikTok Shop 已注明 ZjR9hYBjQPg / 韩语 SUNBA선바 Temu 赞助生日盲盒：错版手机壳/大头箍/成人围兜/黄瓜美甲/五趾鞋等同事挑选、抹茶麻薯意外好吃+高蛋白曲奇，码 KFG6839，字幕英语自动译文 7XHLlTjl_ec / 德语 Jonas Winkler 45 欧红色量具套装对比 Wera 151 欧角尺：包装好配色醒目、划线规刀钝螺丝外凸测厚不准，中途自家商店广告已注明 Ius9qyyn1pI / 印地语 Brown Girl 家庭 vlog：送别 Divya、Temu 帐篷包裹取件待回家开箱、迷你拖把想退货、目睹车祸、印度商店补货，Temu 占比小已注明 Qgvw2dDux7U / 英国 Itlu Sravani 0 英镑零元购带货：Aveeno 礼盒/坐垫/浴室柜/23 米太阳能灯串/遥控三脚架，码 KGM5382，联盟带货已注明 zLtjTi4bloY）；2 个剔除（kCElPDECgzI "Donato de Temu" Free Fire 梗词，连续第 2 天 / jJXwNSCw-Po 摩洛哥阿语 Iman 刑期故事 #temu 引流）。
