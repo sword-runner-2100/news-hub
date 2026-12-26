@@ -417,3 +417,10 @@
 - push 流程：远端领先 1 个 Actions 提交（8fbe6a3，本地 0 领先纯落后）→ stash -u 后 rebase fast-forward → stash pop 时 index.html 冲突 → checkout HEAD 取远端基底 + drop stash → 重跑 update_youtube.py（67 在页）。
 - 基底核验：67 视频、39 个 ai 全带 aiSummary 与中文标题零异常、12-19 五条 AI 无降级、52 条重点噪声清单零混入。
 - 提交 e002f11 推送成功（连带 3 个 memory 文件与 12-22/12-23 报告）。临时脚本 /tmp/yt_ai_process_1223.py 已删除；scripts/ 与 .env.local 未动。
+
+## 2026-12-25 08:49
+- 抓取"成功"但字幕全军覆没：8 视频全部 summarySource=description（直连 RequestBlocked + Invidious 镜像均失败），inbox/youtube-2026-12-25.json。按规则 b 仅翻译标题+热评，summary 不动。
+- AI 处理：0 个 AI 总结；6 个翻译（英语 Grind Hard Plumbing Co 锯木机 ocuF3x8Y19U / 英语 Wild Scites 暴风雪充气帐篷露营 M-Gm-Vxeedc / 阿塞拜疆语 AYKA 14 粉丝见面+衣服礼物 vlog Mnq_p4Ns-UA / 英语 SamsonGG Temu 顶配游戏装备 Q8SBhRsaKg4 / 西语 TattoXtreme 最便宜 4K 摄像头+电脑防坑实测 3JOPFM1Y6FM / 日语 みつまる工房 布料缝纫线开箱踩雷 qC-H1Cku5oY）；2 个剔除（mNGP61Z9S2s 西语足球整活 "es de TEMU"=山寨梗词，同 Temu Steph Curry 先例 / tkaomeSVZnQ "temu rivals"=Roblox 游戏 Rivals 山寨梗词，同 GTA VI z TEMU 先例）。
+- push 流程：未暂存改动拒绝 rebase → stash -u 后 fast-forward → stash pop 时 index.html 冲突 → checkout HEAD 取远端基底 + drop stash → 重跑 update_youtube.py（71 在页，基底 63→远端 Actions 带回 1 条新 description 条目）。**又抓到 Actions 带回历史噪声：GBtnh0FH-AQ（波语 "7000 lat temu" 词形巧合考古奶酪视频，昨日 12-24 刚剔）再次被远端基底带回，补丁剔除后 70 在页。**
+- 最终核验：70 视频、46 个 ai 全带 aiSummary 与中文标题零异常、今日 6 条全在页（全 description 翻译型）、昨日 6 条 AI 无降级、历史噪声清单零混入。临时脚本已删除；scripts/ 与 .env.local 未动。
+- 提交 f5e7bbe 推送成功（5223f04..f5e7bbe，连带 3 个 staged memory 文件）。

@@ -758,3 +758,17 @@
 - 合并：update_youtube.py 成功，页面 67 个视频（新增/更新 8）
 - push 后校验：今日 7 条 AI 全在页面且均有 aiSummary（80-150 字达标）；79 个噪声 videoId（78 历史 + 今日 1）零回归；近期 33 个 AI 视频无降级；页面 ai 共 46 条
 - 流程稳定，无新踩坑
+
+## 2026-12-25 20:30
+- 状态：成功（[OK]，push 一次成功，最终 commit 53d82eb；本地 behind:1 → stash -u → pull --rebase 快进 → 重放 inbox → 只 add index.html，全程无冲突）
+- 抓取：[OK]，8 个视频，**0 个拿到字幕**——YouTube 直连 RequestBlocked + Invidious 镜像失败，三条路全断，全部降级为描述摘录；重试一次仍 0 字幕（当天字幕通道整体不可用），耗时约 5 分钟
+- AI 总结：1 个（ocuF3x8Y19U Grind Hard 带锯机，复用昨日 12-24 的 AI 总结，summarySource 改回 ai）；其余 5 个按无字幕分支只译标题+热评、summary 不动
+- 仅翻译：5 个（M-Gm-Vxeedc Wild Scites 暴风雪充气帐篷、Mnq_p4Ns-UA 阿塞拜疆 Ayka 14 粉丝见面、C6WwrOCkNg4 蒙古语冬季外套订单码 kff8895、Q8SBhRsaKg4 Temu 顶配游戏装备、5IBHOJ1sP64 德语 Temu 盒子（热评吐槽「蓝莓」难吃））
+- 剔除噪声：2 个 → exclude:true
+  - mNGP61Z9S2s：西语 Alamina Futbol「C罗以为赢了世界杯但奖杯是 Temu 的」恶搞短剧，Temu=山寨玩梗
+  - tkaomeSVZnQ：Roblox 游戏「temu rivals」视频，山寨玩梗与购物无关
+- 注意：两次抓取选出的 8 条名单不同（48h 窗口滚动），以重试后的最终 inbox 为准
+- 合并：update_youtube.py 成功，页面 72 个视频（新增/更新 8）
+- push 后校验：今日 6 条保留全在页面且标题/热评译文完好；83 个噪声 videoId 零回归；近期 40 个 AI 视频无降级；页面 ai 共 46 条
+- 新坑（stash 恢复变体）：`git checkout stash@{0} -- .` 会把 stash 树里的**所有 tracked 文件**（含 index.html）恢复成 stash 时旧版，覆盖已推送的新 index.html——本次发现后用 `git restore index.html` 修复；教训：stash 恢复不要用 `-- .` 全量恢复，应只 checkout memory/reports 等指定路径，index.html 一律保持 HEAD 版本
+- 流程其余环节稳定
