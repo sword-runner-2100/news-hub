@@ -1,5 +1,11 @@
 # Automation 9dfd1aaa 执行记录（每日 YouTube Temu 抓取 + AI 总结）
 
+## 2026-12-26 09:12
+- 抓取：8 候选，**字幕全部获取失败**（直连 RequestBlocked + Invidious 三条路均阻断，疑代理异常），全部降级描述摘录，inbox/youtube-2026-12-26.json。
+- AI 处理：5 条翻译标题+热评（日语 2ch 故事 Temu 一万日元平板：内存 24GB→4GB、存储标 256GB 实用 128GB cudE_B-K4pM / 蒙古语 Tumee 冬季窗帘采购带新码 kff8895 C6WwrOCkNg4 / 英语 Zac V2 Temu 翻车合集，热评吐槽消费主义进垃圾场 O7ADZtznmcQ / 阿塞拜疆语 AYKA 14 与粉丝见面+Temu 衣服礼物 vlog Mnq_p4Ns-UA / 德语 EDIT-ranki TEMU 神秘盒试吃 5IBHOJ1sP64）；3 条剔除（mNGP61Z9S2s 西语"Cristiano Ronaldo cree que ganó el Mundial pero es de TEMU"足球喜剧梗词、内容与平台无关 / 6aN7dHi5iyk 波语"300 lat temu"=300 年前词形巧合波兰濒死语言科普 / tkaomeSVZnQ "temu rivals"=游戏 Rivals 山寨梗词 eli! 游戏实况）。
+- push 流程：落后远端 1 个 Actions 提交（86140f1，昨晚 12-25 20:44 本地提交已在链上）→ stash -u 后 rebase fast-forward → stash pop index.html 冲突 → checkout HEAD 取基底 + drop stash → 重跑 update_youtube.py（69 在页）。
+- 提交 eb66477 推送成功。核验：69 视频、42 个 ai 全带 aiSummary 与中文标题、标记零不一致、今日 5 条全在页、12-25 晚间 7 条 description 条目正常、历史噪声清单零混入。临时脚本已删除；scripts/ 与 .env.local 未动。
+
 ## 2026-12-24 08:50
 - 抓取成功：92 候选 → 8 视频全带字幕，inbox/youtube-2026-12-24.json。
 - AI 处理：6 个 AI 总结+标题热评翻译（印地语 Muntaha khan momos 蒸饺做饭 vlog+Temu 蒸笼带货植入 okDGvFaHefQ / 西语 Sofi Agnone Temu 便宜好物开箱：姜饼人马克杯+衣物试穿热评纠正裙子穿反，阿语自动译文 -MOeGZrcRy4 / 西语 VICTOR CABALLERO 1 美元"PS5 Pro"实测：白盒机可运行玩吉他英雄无异常、外观略糙，热评拆穿惯常炒作，阿语自动译文 caV_x6JxCsE / 英语 Dymbz 实测 6 款最便宜游戏机：10 美元赛车机 0 分、40 美元 GB 机 2 万款游戏跑铁拳 3 意外出色，阿语自动译文 PgO7NnOpFEI / 波语 Gustaw 吐槽 Temu 猎奇商品+Holy 能量饮料广告 -rP1N95gqjg / 英语 Jace Cox Temu 翻新废弃露营房车：黑壁纸/窗帘/外置灯/仿花岗岩台面+山顶过夜实测睡袋帐篷，Temu 提供商品 utqtMMl_QL8）；2 个剔除（MSd1pM2a3cw "EL LLADOS DE TEMU"=网红克隆贬称梗词、内容嘲讽 Llados Fitness 炫富，同 Donato de Temu 先例 / GBtnh0FH-AQ 波语标题 "7000 lat temu"="7000 年前"词形巧合、捷克语考古奶酪科普，同 Rok temu 先例）。
