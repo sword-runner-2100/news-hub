@@ -37,6 +37,7 @@ FILES = [
     "scripts/dedupe_lib.py",
     "scripts/fetch_steam.py",
     ".github/workflows/refresh.yml",
+    ".github/workflows/steam-game.yml",
 ]
 
 
@@ -101,9 +102,12 @@ def run_checks(files):
         chk("中文标题占比 >= 95%", cn / max(1, len(seed)) >= 0.95, "%d/%d" % (cn, len(seed)))
         chk("原文链接可点", all(not i.get("url") or i["url"].startswith(("http://", "https://")) for i in seed))
         game_ids = [str(g.get("appId")) for g in games]
-        chk("Steam AppID 2507950 / 2073620",
-            {"2073620", "2507950"} <= set(game_ids) and len(game_ids) == len(set(game_ids)))
-        chk("Steam 近 7 天窗口", len(games) >= 2 and all(len(g.get("daily", [])) <= 7 for g in games))
+        chk("Steam 游戏列表（至少 1 款且 AppID 唯一）",
+            len(games) >= 1 and len(game_ids) == len(set(game_ids)))
+        chk("Steam 近 7 天窗口", len(games) >= 1 and all(len(g.get("daily", [])) <= 7 for g in games))
+        chk("Steam 历史序列（30 日 / 半年视图）",
+            all(isinstance(g.get("history"), list) and len(g["history"]) > 7
+                and all(len(r.get("date", "")) == 10 for r in g["history"]) for g in games))
         chk("YouTube videoId 唯一", len({v.get("videoId") for v in vids}) == len(vids), "%d 条" % len(vids))
         chk("评论区总结为精简结论（不重复统计数字）",
             all(len(str(v.get("commentSummary") or "")) <= 12
@@ -189,8 +193,12 @@ def run_checks(files):
             'id="gameAddBtn"', "function addGameFromCatalog", "const STEAM_CATALOG = [",
             "function requestDeleteGame", "function restoreHiddenGames",
             "wb_newshub_local_games_v1", 'data-gdel=')))
-    chk("添加游戏不再要求 GitHub 确认", "github.com" not in html[html.find("Steam 添加 / 删除游戏"):html.find("/* ---------------- 导入导出")]
-        and not ag)
+    sg = files.get(".github/workflows/steam-game.yml", "")
+    chk("添加游戏：一次连接后自动云端取数", all(x in html for x in (
+            "async function dispatchSteam", "actions/workflows/steam-game.yml/dispatches",
+            "personal-access-tokens/new", "async function syncSteamCloud", "function gameSeries",
+            'data-srange="180"', "wb_newshub_steam_v2"))
+        and "scripts/steam_game.py" in sg and "pages: write" in sg and "workflow_dispatch" in sg)
     chk("Steam 卡片图标与数据源链接", "gavatar-img" in html and "steamSources" in html)
     return R
 
@@ -219,6 +227,8 @@ SELF_TESTS = [
     ("把 AI 总结改回外文", lambda h: re.sub(r'("aiSummary"\s*:\s*)"[^"]*"',
         r'\1"An English summary"', h, count=1), "含 AI 总结"),
     ("删掉添加游戏入口", lambda h: h.replace('id="gameAddBtn"', 'id="x"', 1), "添加游戏："),
+    ("删掉云端提交函数", lambda h: h.replace("async function dispatchSteam(", "async function removedDispatch(", 1), "一次连接后自动云端取数"),
+    ("删掉时间范围按钮", lambda h: h.replace('data-srange="180"', 'data-srange="x"', 1), "一次连接后自动云端取数"),
 ]
 
 

@@ -103,3 +103,15 @@ Python 测试用标准库。`--check-js` 需要 Node，静态校验不会执行�
 - **校验**：`check_baseline.py` 去掉 add-game.yml 依赖，新增「添加游戏：入口、目录与本机增删」「添加游戏不再要求 GitHub 确认」两项（50 项通过，自检 58 个 OK）；unittest 共 61 项；`test_game_add.cjs` 重写，覆盖直连添加、不弹新窗口、刷新保留、导出含 steam、删除与撤销、隐藏/恢复、SteamDB 链接直连、已在看板状态。
 - **取舍说明**：浏览器读不到 SteamCharts（无 CORS 响应头，公开 CORS 代理对 SteamCharts/Steam 均失败），静态页也没有可写入仓库的凭据，所以本机添加的卡片不显示在线人数与走势，只给 SteamCharts / SteamDB 链接；云端清单（带人数、走势、定时刷新）仍由维护者用脚本/提交扩展。若某天想要「点一下就能进云端」，需要再引入有凭据的后端（Cloudflare Worker 等）或站长一次性配置令牌，目前未做。
 - **上线时保留站长已添加的游戏**：站长在旧流程上线后通过 Issue #3 添加了「彩虹六号：围攻」（AppID 359550，提交 `fd9d751`，来自 SteamCharts 的在线 36,928 / 24h 峰值 98,886）。合并新版界面时用 `scripts/compose_page.py --data <origin/main 的 index.html>` 以新版界面为模板、取线上最新数据，保留了这款游戏和它的图标；当前线上云端清单为三角洲行动、暗区突围：无限、彩虹六号：围攻三款。
+
+## 2026-12-29 第四轮：添加的游戏恢复人数与走势，新增 7 日 / 30 日 / 半年（WorkBuddy）
+
+站长反馈「本机添加的卡片不显示在线人数和 7 日走势……把它添加回来，同时加上 30 日、半年时间范围」。改动如下：
+
+- **数据**：`fetch_steam.summarize` 新增 `history`（近 180 天日度聚合：近约 30 天为小时点聚合、约 90 天为日点、更早为 SteamCharts 月度点，故更早日期 `n=1`）；`STEAM_DATA.games[]` 每款同时保留 `daily`（7 天）与 `history`。`update_steam.py` 的 `SERIES_FIELDS` 加入 `history` 并校验行字段。已在 19:34 重新抓取：三款游戏（三角洲 / 暗区 / 彩虹六号）各有 92 行 `history`。
+- **校验**：`validate_page.py` 放宽为「≥1 款、AppID 唯一」，可校验可选 `history`；`check_baseline.py` 同步放宽并新增「Steam 历史序列（30 日 / 半年视图）」「添加游戏：一次连接后自动云端取数」两项（共 51 项；自检含删入口、删云端提交函数、删范围按钮）。
+- **云端增删**：新增 `scripts/steam_game.py`（`--action add|remove --appid`）与 `.github/workflows/steam-game.yml`（`workflow_dispatch`，`contents: write` + 独立 `pages: write` 任务，冲突时 reset 到远端重跑）。add：`IStoreBrowseService` 取元数据 + SteamCharts 7/180 天数据，追加（上限 10）并整页校验；remove：删条目（至少留 1 款）。不再使用 Issue 确认。
+- **页面**：`wb_newshub_steam_v2` 保存 `{token, hidden, pending}`；弹窗新增「连接 GitHub 云端（只需一次）」视图——粘贴仅含 `Actions: Read and write` 的细粒度令牌（创建链接预填 name/description/target_name/expires_in=90/actions=write），用 `GET /repos/...` 验证后保存；之后点「添加」→ 乐观出现「云端取数中」卡片 + `POST .../actions/workflows/steam-game.yml/dispatches`（`{ref:"main", inputs:{action:"add", appid}}`）→ 每 6 秒拉 raw `index.html` 解析 `STEAM_DATA` 合并，完成即变完整云端卡片（重建 `renderSteam`、`syncSteamCloud`、`ensureSteamWatch`、`pendingAddHTML`；旧 `wb_newshub_local_games_v1` 自动迁移为待取数项）。删除：已连接→云端 remove + 本地隐藏 + 「云端处理中」提示（可重试/不再等待）；未连接→仅本机隐藏可恢复。导出备份含 `steam.hidden/pending`，不含令牌。
+- **时间范围**：Steam 标题旁 `7 日 / 30 日 / 半年` 分段控件（`data-srange`，写入 `prefs.steamRange`）；`gameSeries(g, days)` 从 `history`/`daily` 截取，`gameChartSVG` 重写为按点数自适应坐标标签与圆点（7 日全标、30/180 取 6 个刻度与约 14 个圆点，均可悬停/聚焦看气泡）；`gameNoteHTML` 更新文案并提示缺少 history 的情况。
+- **测试**：unittest 72 项（新增 `test_steam_game.py`、`test_fetch_steam.py` 的 history 聚合与 `test_validate_page` 的 history 用例）；三套浏览器回归中 `test_game_add.cjs` 重写（7/30/半年点数、令牌连接、dispatch 请求体与 Bearer、mock raw 合并、删除与恢复、导出）；修复布尔 `data-*` 属性用 `dataset` 取到空串的 bug（改 `hasAttribute`）。
+- **说明**：SteamCharts 与 Steam 接口都无 CORS，公开 CORS 代理（allorigins / codetabs / corsproxy / r.jina.ai / ntfy / jsonblob 等）在本机与 Actions 均失败或 403，匿名队列也不可达，所以「点一下就能让云端取数」只能靠一次性令牌；令牌仅 Actions 写权限、只存本机，90 天到期需重新粘贴。

@@ -631,6 +631,42 @@ html.is-mobile .gdlg-head{padding:15px 14px 10px}
 html.is-mobile .gdlg-search{margin:0 14px}
 html.is-mobile .gdlg-foot{padding:9px 14px 12px}
 html.is-mobile .gres-add{min-height:32px}
+
+/* ---------- Steam 时间范围、云端同步与待取数卡片 ---------- */
+.steam-head .steam-range{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--border);border-radius:9px;background:var(--panel2);margin-left:2px}
+.steam-range button{padding:4px 10px;border-radius:7px;font-size:12px;line-height:1.4;color:var(--t2);transition:.15s}
+.steam-range button:hover{color:var(--t1)}
+.steam-range button[aria-pressed=true]{background:var(--panel);color:var(--acc1);font-weight:650;box-shadow:0 1px 3px rgba(15,25,50,.12)}
+.gpanel.pending{border-style:dashed;background:linear-gradient(180deg,var(--panel2),var(--panel));align-self:start}
+.gp-pending{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:14px 15px 16px;font-size:12.5px;color:var(--t2);line-height:1.65}
+.gp-mini-btn{flex:none;padding:6px 11px;border-radius:8px;font-size:12px;font-weight:650;color:var(--acc1);background:var(--soft);border:1px solid transparent;transition:.15s}
+.gp-mini-btn:hover{background:var(--acc1);color:var(--panel)}
+.gp-mini-btn.ghost{background:transparent;border-color:var(--border2);color:var(--t2)}
+.gp-mini-btn.ghost:hover{border-color:var(--acc1);color:var(--acc1);background:transparent}
+.spinner{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--border2);border-top-color:var(--acc1);animation:spin .8s linear infinite;flex:none;vertical-align:-2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gp-note-spin{display:inline-flex;align-items:center;gap:5px}
+.gdlg-list.is-plain{padding:0}
+.gdlg-connect{padding:4px 20px 20px;font-size:12.5px;color:var(--t2);line-height:1.75}
+.gdlg-connect h4{margin:0 0 6px;font-size:14px;color:var(--t1)}
+.gdlg-connect p{margin:0 0 8px}
+.gdlg-connect ol{margin:0 0 10px;padding-left:20px}
+.gdlg-connect li{margin:3px 0}
+.gdlg-connect a{color:var(--acc1);text-decoration:underline;text-underline-offset:2px}
+.gdlg-connect code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg2);padding:1px 5px;border-radius:5px}
+.gdlg-connect input{display:block;width:100%;height:40px;margin:4px 0 10px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg2);font:13px ui-monospace,SFMono-Regular,Menlo,monospace;outline:none}
+.gdlg-connect input:focus{border-color:var(--acc1);box-shadow:0 0 0 3px var(--soft);background:var(--panel)}
+.gdlg-connect .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.gdlg-connect .msg{min-height:18px;margin-top:8px;font-size:12px;color:var(--t3)}
+.gdlg-connect .msg.err{color:var(--red)}
+.gdlg-foot button.link{color:var(--acc1);text-decoration:underline;text-underline-offset:2px;font-size:11.5px}
+.gdlg-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 14px;border-radius:9px;font-size:12.5px;font-weight:650;border:1px solid var(--border2);color:var(--t1);background:var(--panel)}
+.gdlg-btn:hover{border-color:var(--acc1);color:var(--acc1)}
+.gdlg-btn.primary{background:var(--acc1);border-color:var(--acc1);color:var(--panel)}
+.gdlg-btn.primary:hover{opacity:.9;color:var(--panel)}
+html.is-mobile .steam-head .steam-range{order:3}
+html.is-mobile .steam-range button{padding:5px 10px}
+html.is-mobile .gdlg-connect{padding:4px 14px 16px}
 </style>
 </head>
 <body>
@@ -845,12 +881,17 @@ html.is-mobile .gres-add{min-height:32px}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
         Steam 玩家在线人数
       </h2>
+      <div class="steam-range" id="steamRange" role="group" aria-label="图表时间范围">
+        <button type="button" data-srange="7" aria-pressed="true">7 日</button>
+        <button type="button" data-srange="30" aria-pressed="false">30 日</button>
+        <button type="button" data-srange="180" aria-pressed="false">半年</button>
+      </div>
       <span class="upd" id="steamUpd"></span>
     </div>
     <div class="gpanels" id="gpanels"></div>
     <button class="gp-add" id="gameAddBtn" type="button" aria-haspopup="dialog">
       <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-      <span><b>添加游戏</b><small>搜索 Steam 游戏，图标直接加进看板（保存在本机浏览器）</small></span>
+      <span><b>添加游戏</b><small>搜索 Steam 游戏，加入看板并自动获取在线人数与走势</small></span>
       <span class="go">打开搜索 →</span>
     </button>
     <div class="gp-hidden-note" id="steamHiddenNote" hidden></div>
@@ -871,7 +912,7 @@ html.is-mobile .gres-add{min-height:32px}
   <div class="gdlg-head">
     <div>
       <h3 id="gdlgTitle">添加游戏</h3>
-      <p>搜索 Steam 游戏，点「添加」立即出现在看板，保存在本机浏览器。</p>
+      <p>搜索 Steam 游戏，点「添加」后云端自动获取在线人数与 7 日 / 30 日 / 半年走势。</p>
     </div>
     <button class="iconbtn" id="gdlgClose" type="button" aria-label="关闭"><svg class="ico" aria-hidden="true"><use href="#ic-x"/></svg></button>
   </div>
@@ -8449,7 +8490,7 @@ const DATA_VERSION = "2026-12-29T07:16";
 
 /* <<<STEAM_DATA_START>>> */
 const STEAM_DATA = {
-  "updatedAt": "2026-12-29T19:08",
+  "updatedAt": "2026-12-29T19:34",
   "window": "过去 7 天",
   "games": [
     {
@@ -8459,7 +8500,7 @@ const STEAM_DATA = {
       "abbr": "DF",
       "dev": "Team Jade / TiMi Studio Group",
       "icon": "https://shared.akamai.steamstatic.com/community_assets/images/apps/2507950/52bc6c4bf0c232cf30d66eb3d1638bf099bc6061.jpg",
-      "current": 40488,
+      "current": 57051,
       "peak24h": 77783,
       "allTimePeak": 246418,
       "allTimePeakDate": "2025-09",
@@ -8502,12 +8543,565 @@ const STEAM_DATA = {
         },
         {
           "date": "2026-12-29",
-          "peak": 40488,
-          "avg": 30269,
-          "n": 8
+          "peak": 57051,
+          "avg": 36247,
+          "n": 12
         }
       ],
-      "updatedAt": "2026-12-29T15:59"
+      "history": [
+        {
+          "date": "2026-08-01",
+          "peak": 131021,
+          "avg": 131021,
+          "n": 1
+        },
+        {
+          "date": "2026-09-01",
+          "peak": 145637,
+          "avg": 145637,
+          "n": 1
+        },
+        {
+          "date": "2026-10-01",
+          "peak": 123712,
+          "avg": 123712,
+          "n": 1
+        },
+        {
+          "date": "2026-10-02",
+          "peak": 122742,
+          "avg": 122742,
+          "n": 1
+        },
+        {
+          "date": "2026-10-03",
+          "peak": 123881,
+          "avg": 123881,
+          "n": 1
+        },
+        {
+          "date": "2026-10-04",
+          "peak": 127500,
+          "avg": 127500,
+          "n": 1
+        },
+        {
+          "date": "2026-10-05",
+          "peak": 123800,
+          "avg": 123800,
+          "n": 1
+        },
+        {
+          "date": "2026-10-06",
+          "peak": 126266,
+          "avg": 126266,
+          "n": 1
+        },
+        {
+          "date": "2026-10-07",
+          "peak": 126197,
+          "avg": 126197,
+          "n": 1
+        },
+        {
+          "date": "2026-10-08",
+          "peak": 129519,
+          "avg": 129519,
+          "n": 1
+        },
+        {
+          "date": "2026-10-09",
+          "peak": 130928,
+          "avg": 130928,
+          "n": 1
+        },
+        {
+          "date": "2026-10-10",
+          "peak": 141973,
+          "avg": 141973,
+          "n": 1
+        },
+        {
+          "date": "2026-10-11",
+          "peak": 134683,
+          "avg": 134683,
+          "n": 1
+        },
+        {
+          "date": "2026-10-12",
+          "peak": 128480,
+          "avg": 128480,
+          "n": 1
+        },
+        {
+          "date": "2026-10-13",
+          "peak": 125129,
+          "avg": 125129,
+          "n": 1
+        },
+        {
+          "date": "2026-10-14",
+          "peak": 119003,
+          "avg": 119003,
+          "n": 1
+        },
+        {
+          "date": "2026-10-15",
+          "peak": 114396,
+          "avg": 114396,
+          "n": 1
+        },
+        {
+          "date": "2026-10-16",
+          "peak": 126062,
+          "avg": 126062,
+          "n": 1
+        },
+        {
+          "date": "2026-10-17",
+          "peak": 124917,
+          "avg": 124917,
+          "n": 1
+        },
+        {
+          "date": "2026-10-18",
+          "peak": 118821,
+          "avg": 118821,
+          "n": 1
+        },
+        {
+          "date": "2026-10-19",
+          "peak": 110530,
+          "avg": 110530,
+          "n": 1
+        },
+        {
+          "date": "2026-10-20",
+          "peak": 109122,
+          "avg": 109122,
+          "n": 1
+        },
+        {
+          "date": "2026-10-21",
+          "peak": 106732,
+          "avg": 106732,
+          "n": 1
+        },
+        {
+          "date": "2026-10-22",
+          "peak": 104401,
+          "avg": 104401,
+          "n": 1
+        },
+        {
+          "date": "2026-10-23",
+          "peak": 120832,
+          "avg": 120832,
+          "n": 1
+        },
+        {
+          "date": "2026-10-24",
+          "peak": 123662,
+          "avg": 123662,
+          "n": 1
+        },
+        {
+          "date": "2026-10-25",
+          "peak": 118241,
+          "avg": 118241,
+          "n": 1
+        },
+        {
+          "date": "2026-10-26",
+          "peak": 106702,
+          "avg": 106702,
+          "n": 1
+        },
+        {
+          "date": "2026-10-27",
+          "peak": 107425,
+          "avg": 107425,
+          "n": 1
+        },
+        {
+          "date": "2026-10-28",
+          "peak": 107269,
+          "avg": 107269,
+          "n": 1
+        },
+        {
+          "date": "2026-10-29",
+          "peak": 103129,
+          "avg": 103129,
+          "n": 1
+        },
+        {
+          "date": "2026-10-30",
+          "peak": 110236,
+          "avg": 110236,
+          "n": 1
+        },
+        {
+          "date": "2026-10-31",
+          "peak": 110239,
+          "avg": 110239,
+          "n": 1
+        },
+        {
+          "date": "2026-11-01",
+          "peak": 107560,
+          "avg": 107560,
+          "n": 1
+        },
+        {
+          "date": "2026-11-02",
+          "peak": 99120,
+          "avg": 99120,
+          "n": 1
+        },
+        {
+          "date": "2026-11-03",
+          "peak": 97207,
+          "avg": 97207,
+          "n": 1
+        },
+        {
+          "date": "2026-11-04",
+          "peak": 92678,
+          "avg": 92678,
+          "n": 1
+        },
+        {
+          "date": "2026-11-05",
+          "peak": 108552,
+          "avg": 108552,
+          "n": 1
+        },
+        {
+          "date": "2026-11-06",
+          "peak": 125132,
+          "avg": 125132,
+          "n": 1
+        },
+        {
+          "date": "2026-11-07",
+          "peak": 131552,
+          "avg": 131552,
+          "n": 1
+        },
+        {
+          "date": "2026-11-08",
+          "peak": 128849,
+          "avg": 128849,
+          "n": 1
+        },
+        {
+          "date": "2026-11-09",
+          "peak": 118953,
+          "avg": 118953,
+          "n": 1
+        },
+        {
+          "date": "2026-11-10",
+          "peak": 116913,
+          "avg": 116913,
+          "n": 1
+        },
+        {
+          "date": "2026-11-11",
+          "peak": 112119,
+          "avg": 112119,
+          "n": 1
+        },
+        {
+          "date": "2026-11-12",
+          "peak": 111475,
+          "avg": 111475,
+          "n": 1
+        },
+        {
+          "date": "2026-11-13",
+          "peak": 116287,
+          "avg": 116287,
+          "n": 1
+        },
+        {
+          "date": "2026-11-14",
+          "peak": 117808,
+          "avg": 117808,
+          "n": 1
+        },
+        {
+          "date": "2026-11-15",
+          "peak": 113706,
+          "avg": 113706,
+          "n": 1
+        },
+        {
+          "date": "2026-11-16",
+          "peak": 106052,
+          "avg": 106052,
+          "n": 1
+        },
+        {
+          "date": "2026-11-17",
+          "peak": 103247,
+          "avg": 103247,
+          "n": 1
+        },
+        {
+          "date": "2026-11-18",
+          "peak": 98723,
+          "avg": 98723,
+          "n": 1
+        },
+        {
+          "date": "2026-11-19",
+          "peak": 95507,
+          "avg": 95507,
+          "n": 1
+        },
+        {
+          "date": "2026-11-20",
+          "peak": 101916,
+          "avg": 101916,
+          "n": 1
+        },
+        {
+          "date": "2026-11-21",
+          "peak": 103157,
+          "avg": 103157,
+          "n": 1
+        },
+        {
+          "date": "2026-11-22",
+          "peak": 100287,
+          "avg": 100287,
+          "n": 1
+        },
+        {
+          "date": "2026-11-23",
+          "peak": 92814,
+          "avg": 92814,
+          "n": 1
+        },
+        {
+          "date": "2026-11-24",
+          "peak": 90248,
+          "avg": 90248,
+          "n": 1
+        },
+        {
+          "date": "2026-11-25",
+          "peak": 89779,
+          "avg": 89779,
+          "n": 1
+        },
+        {
+          "date": "2026-11-26",
+          "peak": 89116,
+          "avg": 89116,
+          "n": 1
+        },
+        {
+          "date": "2026-11-27",
+          "peak": 97724,
+          "avg": 97724,
+          "n": 1
+        },
+        {
+          "date": "2026-11-28",
+          "peak": 100307,
+          "avg": 100307,
+          "n": 1
+        },
+        {
+          "date": "2026-11-29",
+          "peak": 98473,
+          "avg": 56447,
+          "n": 13
+        },
+        {
+          "date": "2026-11-30",
+          "peak": 90514,
+          "avg": 44056,
+          "n": 24
+        },
+        {
+          "date": "2026-12-01",
+          "peak": 90385,
+          "avg": 44346,
+          "n": 24
+        },
+        {
+          "date": "2026-12-02",
+          "peak": 88842,
+          "avg": 44046,
+          "n": 24
+        },
+        {
+          "date": "2026-12-03",
+          "peak": 89109,
+          "avg": 44157,
+          "n": 24
+        },
+        {
+          "date": "2026-12-04",
+          "peak": 94830,
+          "avg": 46364,
+          "n": 24
+        },
+        {
+          "date": "2026-12-05",
+          "peak": 96123,
+          "avg": 54468,
+          "n": 24
+        },
+        {
+          "date": "2026-12-06",
+          "peak": 94662,
+          "avg": 53879,
+          "n": 24
+        },
+        {
+          "date": "2026-12-07",
+          "peak": 88361,
+          "avg": 43712,
+          "n": 24
+        },
+        {
+          "date": "2026-12-08",
+          "peak": 86012,
+          "avg": 43189,
+          "n": 24
+        },
+        {
+          "date": "2026-12-09",
+          "peak": 85763,
+          "avg": 42042,
+          "n": 24
+        },
+        {
+          "date": "2026-12-10",
+          "peak": 82695,
+          "avg": 40215,
+          "n": 24
+        },
+        {
+          "date": "2026-12-11",
+          "peak": 95501,
+          "avg": 46485,
+          "n": 24
+        },
+        {
+          "date": "2026-12-12",
+          "peak": 98577,
+          "avg": 50353,
+          "n": 24
+        },
+        {
+          "date": "2026-12-13",
+          "peak": 94008,
+          "avg": 52281,
+          "n": 24
+        },
+        {
+          "date": "2026-12-14",
+          "peak": 84235,
+          "avg": 40555,
+          "n": 24
+        },
+        {
+          "date": "2026-12-15",
+          "peak": 83956,
+          "avg": 40521,
+          "n": 24
+        },
+        {
+          "date": "2026-12-16",
+          "peak": 80014,
+          "avg": 39768,
+          "n": 24
+        },
+        {
+          "date": "2026-12-17",
+          "peak": 79083,
+          "avg": 39358,
+          "n": 24
+        },
+        {
+          "date": "2026-12-18",
+          "peak": 89002,
+          "avg": 44740,
+          "n": 24
+        },
+        {
+          "date": "2026-12-19",
+          "peak": 90913,
+          "avg": 51294,
+          "n": 24
+        },
+        {
+          "date": "2026-12-20",
+          "peak": 88325,
+          "avg": 50007,
+          "n": 24
+        },
+        {
+          "date": "2026-12-21",
+          "peak": 81902,
+          "avg": 41308,
+          "n": 24
+        },
+        {
+          "date": "2026-12-22",
+          "peak": 79869,
+          "avg": 39839,
+          "n": 24
+        },
+        {
+          "date": "2026-12-23",
+          "peak": 78844,
+          "avg": 39453,
+          "n": 24
+        },
+        {
+          "date": "2026-12-24",
+          "peak": 78322,
+          "avg": 39459,
+          "n": 24
+        },
+        {
+          "date": "2026-12-25",
+          "peak": 84197,
+          "avg": 43021,
+          "n": 24
+        },
+        {
+          "date": "2026-12-26",
+          "peak": 86994,
+          "avg": 48774,
+          "n": 24
+        },
+        {
+          "date": "2026-12-27",
+          "peak": 83302,
+          "avg": 47349,
+          "n": 24
+        },
+        {
+          "date": "2026-12-28",
+          "peak": 77783,
+          "avg": 39761,
+          "n": 24
+        },
+        {
+          "date": "2026-12-29",
+          "peak": 57051,
+          "avg": 36247,
+          "n": 12
+        }
+      ]
     },
     {
       "appId": "2073620",
@@ -8516,7 +9110,7 @@ const STEAM_DATA = {
       "abbr": "ABI",
       "dev": "Morefun Studios",
       "icon": "https://shared.akamai.steamstatic.com/community_assets/images/apps/2073620/3c3cb9ae001821040f4a5c255bc577fb0143dadd.jpg",
-      "current": 11099,
+      "current": 16336,
       "peak24h": 23148,
       "allTimePeak": 65944,
       "allTimePeakDate": "2025-09",
@@ -8559,12 +9153,565 @@ const STEAM_DATA = {
         },
         {
           "date": "2026-12-29",
-          "peak": 14260,
-          "avg": 11873,
-          "n": 8
+          "peak": 16336,
+          "avg": 12487,
+          "n": 12
         }
       ],
-      "updatedAt": "2026-12-29T15:59"
+      "history": [
+        {
+          "date": "2026-08-01",
+          "peak": 38795,
+          "avg": 38795,
+          "n": 1
+        },
+        {
+          "date": "2026-09-01",
+          "peak": 45937,
+          "avg": 45937,
+          "n": 1
+        },
+        {
+          "date": "2026-10-01",
+          "peak": 39906,
+          "avg": 39906,
+          "n": 1
+        },
+        {
+          "date": "2026-10-02",
+          "peak": 40056,
+          "avg": 40056,
+          "n": 1
+        },
+        {
+          "date": "2026-10-03",
+          "peak": 43946,
+          "avg": 43946,
+          "n": 1
+        },
+        {
+          "date": "2026-10-04",
+          "peak": 44873,
+          "avg": 44873,
+          "n": 1
+        },
+        {
+          "date": "2026-10-05",
+          "peak": 39071,
+          "avg": 39071,
+          "n": 1
+        },
+        {
+          "date": "2026-10-06",
+          "peak": 38005,
+          "avg": 38005,
+          "n": 1
+        },
+        {
+          "date": "2026-10-07",
+          "peak": 37267,
+          "avg": 37267,
+          "n": 1
+        },
+        {
+          "date": "2026-10-08",
+          "peak": 35886,
+          "avg": 35886,
+          "n": 1
+        },
+        {
+          "date": "2026-10-09",
+          "peak": 36084,
+          "avg": 36084,
+          "n": 1
+        },
+        {
+          "date": "2026-10-10",
+          "peak": 38542,
+          "avg": 38542,
+          "n": 1
+        },
+        {
+          "date": "2026-10-11",
+          "peak": 40311,
+          "avg": 40311,
+          "n": 1
+        },
+        {
+          "date": "2026-10-12",
+          "peak": 38773,
+          "avg": 38773,
+          "n": 1
+        },
+        {
+          "date": "2026-10-13",
+          "peak": 34756,
+          "avg": 34756,
+          "n": 1
+        },
+        {
+          "date": "2026-10-14",
+          "peak": 34578,
+          "avg": 34578,
+          "n": 1
+        },
+        {
+          "date": "2026-10-15",
+          "peak": 36108,
+          "avg": 36108,
+          "n": 1
+        },
+        {
+          "date": "2026-10-16",
+          "peak": 36313,
+          "avg": 36313,
+          "n": 1
+        },
+        {
+          "date": "2026-10-17",
+          "peak": 39281,
+          "avg": 39281,
+          "n": 1
+        },
+        {
+          "date": "2026-10-18",
+          "peak": 41161,
+          "avg": 41161,
+          "n": 1
+        },
+        {
+          "date": "2026-10-19",
+          "peak": 35378,
+          "avg": 35378,
+          "n": 1
+        },
+        {
+          "date": "2026-10-20",
+          "peak": 34442,
+          "avg": 34442,
+          "n": 1
+        },
+        {
+          "date": "2026-10-21",
+          "peak": 33420,
+          "avg": 33420,
+          "n": 1
+        },
+        {
+          "date": "2026-10-22",
+          "peak": 33000,
+          "avg": 33000,
+          "n": 1
+        },
+        {
+          "date": "2026-10-23",
+          "peak": 33385,
+          "avg": 33385,
+          "n": 1
+        },
+        {
+          "date": "2026-10-24",
+          "peak": 35656,
+          "avg": 35656,
+          "n": 1
+        },
+        {
+          "date": "2026-10-25",
+          "peak": 37239,
+          "avg": 37239,
+          "n": 1
+        },
+        {
+          "date": "2026-10-26",
+          "peak": 32156,
+          "avg": 32156,
+          "n": 1
+        },
+        {
+          "date": "2026-10-27",
+          "peak": 31538,
+          "avg": 31538,
+          "n": 1
+        },
+        {
+          "date": "2026-10-28",
+          "peak": 30794,
+          "avg": 30794,
+          "n": 1
+        },
+        {
+          "date": "2026-10-29",
+          "peak": 33359,
+          "avg": 33359,
+          "n": 1
+        },
+        {
+          "date": "2026-10-30",
+          "peak": 33659,
+          "avg": 33659,
+          "n": 1
+        },
+        {
+          "date": "2026-10-31",
+          "peak": 35315,
+          "avg": 35315,
+          "n": 1
+        },
+        {
+          "date": "2026-11-01",
+          "peak": 37331,
+          "avg": 37331,
+          "n": 1
+        },
+        {
+          "date": "2026-11-02",
+          "peak": 34560,
+          "avg": 34560,
+          "n": 1
+        },
+        {
+          "date": "2026-11-03",
+          "peak": 32294,
+          "avg": 32294,
+          "n": 1
+        },
+        {
+          "date": "2026-11-04",
+          "peak": 31568,
+          "avg": 31568,
+          "n": 1
+        },
+        {
+          "date": "2026-11-05",
+          "peak": 29918,
+          "avg": 29918,
+          "n": 1
+        },
+        {
+          "date": "2026-11-06",
+          "peak": 30416,
+          "avg": 30416,
+          "n": 1
+        },
+        {
+          "date": "2026-11-07",
+          "peak": 32792,
+          "avg": 32792,
+          "n": 1
+        },
+        {
+          "date": "2026-11-08",
+          "peak": 33485,
+          "avg": 33485,
+          "n": 1
+        },
+        {
+          "date": "2026-11-09",
+          "peak": 29208,
+          "avg": 29208,
+          "n": 1
+        },
+        {
+          "date": "2026-11-10",
+          "peak": 27649,
+          "avg": 27649,
+          "n": 1
+        },
+        {
+          "date": "2026-11-11",
+          "peak": 27921,
+          "avg": 27921,
+          "n": 1
+        },
+        {
+          "date": "2026-11-12",
+          "peak": 26482,
+          "avg": 26482,
+          "n": 1
+        },
+        {
+          "date": "2026-11-13",
+          "peak": 27343,
+          "avg": 27343,
+          "n": 1
+        },
+        {
+          "date": "2026-11-14",
+          "peak": 29639,
+          "avg": 29639,
+          "n": 1
+        },
+        {
+          "date": "2026-11-15",
+          "peak": 30833,
+          "avg": 30833,
+          "n": 1
+        },
+        {
+          "date": "2026-11-16",
+          "peak": 26341,
+          "avg": 26341,
+          "n": 1
+        },
+        {
+          "date": "2026-11-17",
+          "peak": 25753,
+          "avg": 25753,
+          "n": 1
+        },
+        {
+          "date": "2026-11-18",
+          "peak": 24251,
+          "avg": 24251,
+          "n": 1
+        },
+        {
+          "date": "2026-11-19",
+          "peak": 23664,
+          "avg": 23664,
+          "n": 1
+        },
+        {
+          "date": "2026-11-20",
+          "peak": 25475,
+          "avg": 25475,
+          "n": 1
+        },
+        {
+          "date": "2026-11-21",
+          "peak": 27357,
+          "avg": 27357,
+          "n": 1
+        },
+        {
+          "date": "2026-11-22",
+          "peak": 28911,
+          "avg": 28911,
+          "n": 1
+        },
+        {
+          "date": "2026-11-23",
+          "peak": 24825,
+          "avg": 24825,
+          "n": 1
+        },
+        {
+          "date": "2026-11-24",
+          "peak": 24342,
+          "avg": 24342,
+          "n": 1
+        },
+        {
+          "date": "2026-11-25",
+          "peak": 24920,
+          "avg": 24920,
+          "n": 1
+        },
+        {
+          "date": "2026-11-26",
+          "peak": 25806,
+          "avg": 25806,
+          "n": 1
+        },
+        {
+          "date": "2026-11-27",
+          "peak": 25869,
+          "avg": 25869,
+          "n": 1
+        },
+        {
+          "date": "2026-11-28",
+          "peak": 27632,
+          "avg": 27632,
+          "n": 1
+        },
+        {
+          "date": "2026-11-29",
+          "peak": 28743,
+          "avg": 25745,
+          "n": 13
+        },
+        {
+          "date": "2026-11-30",
+          "peak": 24684,
+          "avg": 16504,
+          "n": 24
+        },
+        {
+          "date": "2026-12-01",
+          "peak": 24481,
+          "avg": 16187,
+          "n": 24
+        },
+        {
+          "date": "2026-12-02",
+          "peak": 23617,
+          "avg": 15744,
+          "n": 24
+        },
+        {
+          "date": "2026-12-03",
+          "peak": 22689,
+          "avg": 15345,
+          "n": 24
+        },
+        {
+          "date": "2026-12-04",
+          "peak": 23852,
+          "avg": 16304,
+          "n": 24
+        },
+        {
+          "date": "2026-12-05",
+          "peak": 26472,
+          "avg": 19487,
+          "n": 24
+        },
+        {
+          "date": "2026-12-06",
+          "peak": 28226,
+          "avg": 20443,
+          "n": 24
+        },
+        {
+          "date": "2026-12-07",
+          "peak": 24491,
+          "avg": 16358,
+          "n": 24
+        },
+        {
+          "date": "2026-12-08",
+          "peak": 24450,
+          "avg": 16098,
+          "n": 24
+        },
+        {
+          "date": "2026-12-09",
+          "peak": 23185,
+          "avg": 15473,
+          "n": 24
+        },
+        {
+          "date": "2026-12-10",
+          "peak": 22662,
+          "avg": 15097,
+          "n": 24
+        },
+        {
+          "date": "2026-12-11",
+          "peak": 22985,
+          "avg": 15885,
+          "n": 24
+        },
+        {
+          "date": "2026-12-12",
+          "peak": 25601,
+          "avg": 17729,
+          "n": 24
+        },
+        {
+          "date": "2026-12-13",
+          "peak": 26246,
+          "avg": 19187,
+          "n": 24
+        },
+        {
+          "date": "2026-12-14",
+          "peak": 22507,
+          "avg": 15178,
+          "n": 24
+        },
+        {
+          "date": "2026-12-15",
+          "peak": 23228,
+          "avg": 15360,
+          "n": 24
+        },
+        {
+          "date": "2026-12-16",
+          "peak": 21811,
+          "avg": 14976,
+          "n": 24
+        },
+        {
+          "date": "2026-12-17",
+          "peak": 22041,
+          "avg": 14802,
+          "n": 24
+        },
+        {
+          "date": "2026-12-18",
+          "peak": 22632,
+          "avg": 15528,
+          "n": 24
+        },
+        {
+          "date": "2026-12-19",
+          "peak": 24433,
+          "avg": 17763,
+          "n": 24
+        },
+        {
+          "date": "2026-12-20",
+          "peak": 24958,
+          "avg": 18046,
+          "n": 24
+        },
+        {
+          "date": "2026-12-21",
+          "peak": 22106,
+          "avg": 15156,
+          "n": 24
+        },
+        {
+          "date": "2026-12-22",
+          "peak": 22119,
+          "avg": 15178,
+          "n": 24
+        },
+        {
+          "date": "2026-12-23",
+          "peak": 21770,
+          "avg": 15241,
+          "n": 24
+        },
+        {
+          "date": "2026-12-24",
+          "peak": 20772,
+          "avg": 14962,
+          "n": 24
+        },
+        {
+          "date": "2026-12-25",
+          "peak": 22908,
+          "avg": 15554,
+          "n": 24
+        },
+        {
+          "date": "2026-12-26",
+          "peak": 24530,
+          "avg": 17771,
+          "n": 24
+        },
+        {
+          "date": "2026-12-27",
+          "peak": 25111,
+          "avg": 18477,
+          "n": 24
+        },
+        {
+          "date": "2026-12-28",
+          "peak": 23148,
+          "avg": 16220,
+          "n": 24
+        },
+        {
+          "date": "2026-12-29",
+          "peak": 16336,
+          "avg": 12487,
+          "n": 12
+        }
+      ]
     },
     {
       "appId": "359550",
@@ -8573,7 +9720,7 @@ const STEAM_DATA = {
       "abbr": "TCSR",
       "dev": "Ubisoft Montreal",
       "icon": "https://shared.akamai.steamstatic.com/community_assets/images/apps/359550/624745d333ac54aedb1ee911013e2edb7722550e.jpg",
-      "current": 36928,
+      "current": 39404,
       "peak24h": 98886,
       "allTimePeak": 200476,
       "allTimePeakDate": "2024-03",
@@ -8617,8 +9764,562 @@ const STEAM_DATA = {
         {
           "date": "2026-12-29",
           "peak": 92986,
-          "avg": 70333,
-          "n": 11
+          "avg": 67755,
+          "n": 12
+        }
+      ],
+      "history": [
+        {
+          "date": "2026-08-01",
+          "peak": 102757,
+          "avg": 102757,
+          "n": 1
+        },
+        {
+          "date": "2026-09-01",
+          "peak": 120267,
+          "avg": 120267,
+          "n": 1
+        },
+        {
+          "date": "2026-10-01",
+          "peak": 75824,
+          "avg": 75824,
+          "n": 1
+        },
+        {
+          "date": "2026-10-02",
+          "peak": 76912,
+          "avg": 76912,
+          "n": 1
+        },
+        {
+          "date": "2026-10-03",
+          "peak": 90344,
+          "avg": 90344,
+          "n": 1
+        },
+        {
+          "date": "2026-10-04",
+          "peak": 95933,
+          "avg": 95933,
+          "n": 1
+        },
+        {
+          "date": "2026-10-05",
+          "peak": 77280,
+          "avg": 77280,
+          "n": 1
+        },
+        {
+          "date": "2026-10-06",
+          "peak": 70076,
+          "avg": 70076,
+          "n": 1
+        },
+        {
+          "date": "2026-10-07",
+          "peak": 68540,
+          "avg": 68540,
+          "n": 1
+        },
+        {
+          "date": "2026-10-08",
+          "peak": 68670,
+          "avg": 68670,
+          "n": 1
+        },
+        {
+          "date": "2026-10-09",
+          "peak": 77998,
+          "avg": 77998,
+          "n": 1
+        },
+        {
+          "date": "2026-10-10",
+          "peak": 87058,
+          "avg": 87058,
+          "n": 1
+        },
+        {
+          "date": "2026-10-11",
+          "peak": 92993,
+          "avg": 92993,
+          "n": 1
+        },
+        {
+          "date": "2026-10-12",
+          "peak": 82925,
+          "avg": 82925,
+          "n": 1
+        },
+        {
+          "date": "2026-10-13",
+          "peak": 71279,
+          "avg": 71279,
+          "n": 1
+        },
+        {
+          "date": "2026-10-14",
+          "peak": 69276,
+          "avg": 69276,
+          "n": 1
+        },
+        {
+          "date": "2026-10-15",
+          "peak": 73042,
+          "avg": 73042,
+          "n": 1
+        },
+        {
+          "date": "2026-10-16",
+          "peak": 80669,
+          "avg": 80669,
+          "n": 1
+        },
+        {
+          "date": "2026-10-17",
+          "peak": 91156,
+          "avg": 91156,
+          "n": 1
+        },
+        {
+          "date": "2026-10-18",
+          "peak": 94032,
+          "avg": 94032,
+          "n": 1
+        },
+        {
+          "date": "2026-10-19",
+          "peak": 75914,
+          "avg": 75914,
+          "n": 1
+        },
+        {
+          "date": "2026-10-20",
+          "peak": 70249,
+          "avg": 70249,
+          "n": 1
+        },
+        {
+          "date": "2026-10-21",
+          "peak": 67839,
+          "avg": 67839,
+          "n": 1
+        },
+        {
+          "date": "2026-10-22",
+          "peak": 68579,
+          "avg": 68579,
+          "n": 1
+        },
+        {
+          "date": "2026-10-23",
+          "peak": 75892,
+          "avg": 75892,
+          "n": 1
+        },
+        {
+          "date": "2026-10-24",
+          "peak": 85286,
+          "avg": 85286,
+          "n": 1
+        },
+        {
+          "date": "2026-10-25",
+          "peak": 90265,
+          "avg": 90265,
+          "n": 1
+        },
+        {
+          "date": "2026-10-26",
+          "peak": 76797,
+          "avg": 76797,
+          "n": 1
+        },
+        {
+          "date": "2026-10-27",
+          "peak": 71029,
+          "avg": 71029,
+          "n": 1
+        },
+        {
+          "date": "2026-10-28",
+          "peak": 71252,
+          "avg": 71252,
+          "n": 1
+        },
+        {
+          "date": "2026-10-29",
+          "peak": 71864,
+          "avg": 71864,
+          "n": 1
+        },
+        {
+          "date": "2026-10-30",
+          "peak": 76079,
+          "avg": 76079,
+          "n": 1
+        },
+        {
+          "date": "2026-10-31",
+          "peak": 75216,
+          "avg": 75216,
+          "n": 1
+        },
+        {
+          "date": "2026-11-01",
+          "peak": 85749,
+          "avg": 85749,
+          "n": 1
+        },
+        {
+          "date": "2026-11-02",
+          "peak": 71593,
+          "avg": 71593,
+          "n": 1
+        },
+        {
+          "date": "2026-11-03",
+          "peak": 65883,
+          "avg": 65883,
+          "n": 1
+        },
+        {
+          "date": "2026-11-04",
+          "peak": 64067,
+          "avg": 64067,
+          "n": 1
+        },
+        {
+          "date": "2026-11-05",
+          "peak": 62551,
+          "avg": 62551,
+          "n": 1
+        },
+        {
+          "date": "2026-11-06",
+          "peak": 68575,
+          "avg": 68575,
+          "n": 1
+        },
+        {
+          "date": "2026-11-07",
+          "peak": 78032,
+          "avg": 78032,
+          "n": 1
+        },
+        {
+          "date": "2026-11-08",
+          "peak": 81318,
+          "avg": 81318,
+          "n": 1
+        },
+        {
+          "date": "2026-11-09",
+          "peak": 66190,
+          "avg": 66190,
+          "n": 1
+        },
+        {
+          "date": "2026-11-10",
+          "peak": 61512,
+          "avg": 61512,
+          "n": 1
+        },
+        {
+          "date": "2026-11-11",
+          "peak": 68099,
+          "avg": 68099,
+          "n": 1
+        },
+        {
+          "date": "2026-11-12",
+          "peak": 62890,
+          "avg": 62890,
+          "n": 1
+        },
+        {
+          "date": "2026-11-13",
+          "peak": 67012,
+          "avg": 67012,
+          "n": 1
+        },
+        {
+          "date": "2026-11-14",
+          "peak": 74814,
+          "avg": 74814,
+          "n": 1
+        },
+        {
+          "date": "2026-11-15",
+          "peak": 82930,
+          "avg": 82930,
+          "n": 1
+        },
+        {
+          "date": "2026-11-16",
+          "peak": 68525,
+          "avg": 68525,
+          "n": 1
+        },
+        {
+          "date": "2026-11-17",
+          "peak": 64140,
+          "avg": 64140,
+          "n": 1
+        },
+        {
+          "date": "2026-11-18",
+          "peak": 64031,
+          "avg": 64031,
+          "n": 1
+        },
+        {
+          "date": "2026-11-19",
+          "peak": 58704,
+          "avg": 58704,
+          "n": 1
+        },
+        {
+          "date": "2026-11-20",
+          "peak": 60228,
+          "avg": 60228,
+          "n": 1
+        },
+        {
+          "date": "2026-11-21",
+          "peak": 66904,
+          "avg": 66904,
+          "n": 1
+        },
+        {
+          "date": "2026-11-22",
+          "peak": 70823,
+          "avg": 70823,
+          "n": 1
+        },
+        {
+          "date": "2026-11-23",
+          "peak": 58415,
+          "avg": 58415,
+          "n": 1
+        },
+        {
+          "date": "2026-11-24",
+          "peak": 57537,
+          "avg": 57537,
+          "n": 1
+        },
+        {
+          "date": "2026-11-25",
+          "peak": 62948,
+          "avg": 62948,
+          "n": 1
+        },
+        {
+          "date": "2026-11-26",
+          "peak": 59386,
+          "avg": 59386,
+          "n": 1
+        },
+        {
+          "date": "2026-11-27",
+          "peak": 68280,
+          "avg": 68280,
+          "n": 1
+        },
+        {
+          "date": "2026-11-28",
+          "peak": 69059,
+          "avg": 69059,
+          "n": 1
+        },
+        {
+          "date": "2026-11-29",
+          "peak": 76551,
+          "avg": 61649,
+          "n": 13
+        },
+        {
+          "date": "2026-11-30",
+          "peak": 64823,
+          "avg": 43410,
+          "n": 24
+        },
+        {
+          "date": "2026-12-01",
+          "peak": 85205,
+          "avg": 51844,
+          "n": 24
+        },
+        {
+          "date": "2026-12-02",
+          "peak": 91831,
+          "avg": 61181,
+          "n": 24
+        },
+        {
+          "date": "2026-12-03",
+          "peak": 83549,
+          "avg": 58038,
+          "n": 24
+        },
+        {
+          "date": "2026-12-04",
+          "peak": 82920,
+          "avg": 59384,
+          "n": 24
+        },
+        {
+          "date": "2026-12-05",
+          "peak": 88988,
+          "avg": 67898,
+          "n": 24
+        },
+        {
+          "date": "2026-12-06",
+          "peak": 96682,
+          "avg": 71498,
+          "n": 24
+        },
+        {
+          "date": "2026-12-07",
+          "peak": 82320,
+          "avg": 55210,
+          "n": 24
+        },
+        {
+          "date": "2026-12-08",
+          "peak": 76330,
+          "avg": 53800,
+          "n": 24
+        },
+        {
+          "date": "2026-12-09",
+          "peak": 75933,
+          "avg": 53301,
+          "n": 24
+        },
+        {
+          "date": "2026-12-10",
+          "peak": 76513,
+          "avg": 53253,
+          "n": 24
+        },
+        {
+          "date": "2026-12-11",
+          "peak": 78344,
+          "avg": 54859,
+          "n": 24
+        },
+        {
+          "date": "2026-12-12",
+          "peak": 91006,
+          "avg": 65567,
+          "n": 24
+        },
+        {
+          "date": "2026-12-13",
+          "peak": 95180,
+          "avg": 69544,
+          "n": 24
+        },
+        {
+          "date": "2026-12-14",
+          "peak": 81670,
+          "avg": 54668,
+          "n": 24
+        },
+        {
+          "date": "2026-12-15",
+          "peak": 77200,
+          "avg": 54777,
+          "n": 24
+        },
+        {
+          "date": "2026-12-16",
+          "peak": 80078,
+          "avg": 55650,
+          "n": 24
+        },
+        {
+          "date": "2026-12-17",
+          "peak": 78186,
+          "avg": 55462,
+          "n": 24
+        },
+        {
+          "date": "2026-12-18",
+          "peak": 81336,
+          "avg": 57379,
+          "n": 24
+        },
+        {
+          "date": "2026-12-19",
+          "peak": 85605,
+          "avg": 64277,
+          "n": 24
+        },
+        {
+          "date": "2026-12-20",
+          "peak": 91849,
+          "avg": 66724,
+          "n": 24
+        },
+        {
+          "date": "2026-12-21",
+          "peak": 86812,
+          "avg": 61960,
+          "n": 24
+        },
+        {
+          "date": "2026-12-22",
+          "peak": 90448,
+          "avg": 58097,
+          "n": 24
+        },
+        {
+          "date": "2026-12-23",
+          "peak": 92745,
+          "avg": 65803,
+          "n": 24
+        },
+        {
+          "date": "2026-12-24",
+          "peak": 84557,
+          "avg": 63293,
+          "n": 24
+        },
+        {
+          "date": "2026-12-25",
+          "peak": 84975,
+          "avg": 58888,
+          "n": 24
+        },
+        {
+          "date": "2026-12-26",
+          "peak": 90823,
+          "avg": 67026,
+          "n": 24
+        },
+        {
+          "date": "2026-12-27",
+          "peak": 99992,
+          "avg": 72045,
+          "n": 24
+        },
+        {
+          "date": "2026-12-28",
+          "peak": 98886,
+          "avg": 70763,
+          "n": 24
+        },
+        {
+          "date": "2026-12-29",
+          "peak": 92986,
+          "avg": 67755,
+          "n": 12
         }
       ]
     }
@@ -8639,7 +10340,8 @@ const TOPICS = {
   temu:    {name:"拼多多 Temu",  short:"Temu", color:"#34D399"}
 };
 const GCOLORS = ["#547bfa", "#11ac95", "#e0893a", "#a26bf0", "#d9526e", "#3fa9c9"];
-const K = {items:"wb_newshub_items_v1", state:"wb_newshub_state_v1", view:"wb_newshub_view_v1", prefs:"wb_newshub_prefs_v1", steamLocal:"wb_newshub_local_games_v1"};
+const K = {items:"wb_newshub_items_v1", state:"wb_newshub_state_v1", view:"wb_newshub_view_v1", prefs:"wb_newshub_prefs_v1", steam:"wb_newshub_steam_v2"};
+const LEGACY_STEAM_KEY = "wb_newshub_local_games_v1"; // 旧版本机清单，读取时迁移，不再写入
 
 /* ---------------- 数据层 ---------------- */
 // 快照按 id 和原文链接合并。仅有冲突的旧 id 需要拆分阅读状态。
@@ -8810,7 +10512,7 @@ function clearLocalData(){
   return replaceCollection([],cleanState({noReseed:String(DATA_VERSION)}),new Set());
 }
 function loadPrefs(){ return readJSON(K.prefs, {}); }
-function savePrefs(){ return writeJSON(K.prefs, {filter:FILTER, query:QUERY, compact}); }
+function savePrefs(){ return writeJSON(K.prefs, {filter:FILTER, query:QUERY, compact, steamRange}); }
 const PREFS = loadPrefs();
 let FILTER = ["all","ubisoft","temu","star"].includes(PREFS.filter) ? PREFS.filter : "all";
 let QUERY = typeof PREFS.query === "string" ? PREFS.query : "";
@@ -8896,6 +10598,7 @@ const read=i=>!!STATE.read[stateKey(i)], starred=i=>!!STATE.star[stateKey(i)];
 const inTopic=(i,t)=>t==="star"?starred(i):t==="all"||i.topic===t;
 let range="all", category="", unreadOnly=false, newsDays=7;
 let compact=PREFS.compact===true;
+let steamRange=["7","30","180"].includes(PREFS.steamRange)?PREFS.steamRange:"7";
 let selected=[], expanded=new Set(), lastDay="";
 function matchNews(){
   const terms=queryTerms(QUERY);
@@ -9308,28 +11011,45 @@ function fmtN(n){ return (n===null || n===undefined) ? "—" : Number(n).toLocal
 
 function renderSteam(){
   const all = STEAM_DATA.games || [];
-  const st = loadSteamLocal();
+  const st = loadSteamStore();
   const hidden = new Set(st.hidden);
   const cloud = all.filter(g=>!hidden.has(String(g.appId)));
   const ids = new Set(all.map(g=>String(g.appId)));
-  const local = st.games.filter(g=>!ids.has(g.appId));
+  const pendAdd = st.pending.filter(p=>p.action==="add" && !ids.has(p.appId));
+  const pendRemove = st.pending.filter(p=>p.action==="remove");
   const u = String(STEAM_DATA.updatedAt || "").replace("T", " ");
   document.getElementById("steamUpd").innerHTML = (all.some(g=>g.updatedAt)?"部分更新于 <b>":"数据更新于 <b>") + esc(u || "—") + "</b>";
+  document.querySelectorAll("[data-srange]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.srange===steamRange)));
   updateSteamSources(cloud.length ? cloud : all);
-  renderHiddenNote(all.filter(g=>hidden.has(String(g.appId))).length);
-  if(!cloud.length && !local.length){
+  const localHidden = all.filter(g=>hidden.has(String(g.appId)) && !pendRemove.some(p=>p.appId===String(g.appId))).length;
+  renderHiddenNote(localHidden, pendRemove);
+  if(!cloud.length && !pendAdd.length){
     $("gpanels").innerHTML = all.length ? '<div class="empty">看板里的游戏暂时都隐藏了，点「恢复显示」可以找回。</div>' : '<div class="empty">暂无在线数据</div>';
     return;
   }
-  $("gpanels").innerHTML = cloud.map(g=>gamePanelHTML(g, all.indexOf(g))).join("") + local.map(localGameHTML).join("");
+  $("gpanels").innerHTML = cloud.map(g=>gamePanelHTML(g, all.indexOf(g))).join("") + pendAdd.map(p=>pendingAddHTML(p, !!st.token)).join("");
   bindChartTips();
+  ensureSteamWatch();
+}
+
+/* 7 日 / 30 日 / 半年（180 天）视图：从 history（或旧的 daily）里截取对应范围 */
+function gameSeries(g, rangeDays){
+  const hist = (Array.isArray(g.history) ? g.history : []).filter(r=>r && typeof r.date==="string");
+  const daily = (Array.isArray(g.daily) ? g.daily : []).filter(r=>r && typeof r.date==="string");
+  const byDate = (a,b)=>a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+  const src = (hist.length ? hist : daily).slice().sort(byDate);
+  if(!src.length) return [];
+  if(rangeDays <= 7) return daily.length ? daily.slice().sort(byDate) : src.slice(-7);
+  const end = Date.parse(src[src.length-1].date);
+  const from = end - (rangeDays - 1) * 86400000;
+  return src.filter(r=>Date.parse(r.date) >= from);
 }
 
 function gamePanelHTML(g, i){
   const c = GCOLORS[i % GCOLORS.length];
-  const asc = (g.daily||[]).slice().sort((a,b)=> a.date < b.date ? -1 : 1);
-  const days = asc.map(d=>d.date);
-
+  const rangeDays = Number(steamRange) || 7;
+  const rows = gameSeries(g, rangeDays);
+  const canDelete = (STEAM_DATA.games || []).length > 1;
   return '<section class="gpanel">'+
     '<div class="gp-bar" style="background:linear-gradient(90deg,'+c+','+c+'55)"></div>'+
     '<div class="gp-head">'+
@@ -9339,59 +11059,66 @@ function gamePanelHTML(g, i){
         '<div class="n">'+esc(g.nameCn || g.name)+'</div>'+
         '<div class="s">'+esc(g.name)+' · App '+esc(g.appId)+' · '+esc(g.dev||"")+'</div>'+
       '</div>'+
-      deleteButtonHTML(g.appId, g.nameCn || g.name)+
+      (canDelete ? deleteButtonHTML(g.appId, g.nameCn || g.name) : "")+
     '</div>'+
     '<div class="gkpis">'+
       '<div class="gkpi live"><div class="n"><span class="livedot"></span>'+fmtN(g.current)+'</div><div class="l">采样时在线</div></div>'+
       '<div class="gkpi d24"><div class="n">'+fmtN(g.peak24h)+'</div><div class="l">24 小时峰值</div></div>'+
       '<div class="gkpi atp"><div class="n">'+fmtN(g.allTimePeak)+'</div><div class="l">历史峰值'+(g.allTimePeakDate?' '+esc(String(g.allTimePeakDate).replace("-","/")):'')+'</div></div>'+
     '</div>'+
-    '<div class="gp-chart">'+gameChartSVG(g, asc, c)+'<div class="gtip"></div></div>'+
-    '<div class="gp-note">'+(g.updatedAt?'<span>上次获取 '+esc(stamp(g.updatedAt))+'</span>':'')+gameNoteHTML(g, days)+
+    '<div class="gp-chart">'+gameChartSVG(g, rows, c)+'<div class="gtip"></div></div>'+
+    '<div class="gp-note">'+(g.updatedAt?'<span>上次获取 '+esc(stamp(g.updatedAt))+'</span>':'')+gameNoteHTML(g, rangeDays)+
       '<a class="gp-link" href="https://steamdb.info/app/'+encodeURIComponent(g.appId)+'/" target="_blank" rel="noopener noreferrer">SteamDB ↗</a></div>'+
   '</section>';
 }
 
-/* 单个游戏的折线图，X 轴为该游戏自己的日期序列 */
-function gameChartSVG(g, asc, c){
-  if(!asc || asc.length < 2){
+/* 单个游戏的折线图：rows 为当前时间范围（7 日 / 30 日 / 半年）内的日度行 */
+function gameChartSVG(g, rows, c){
+  if(!rows || rows.length < 2){
     return '<div style="color:var(--t3);font-size:12.5px;padding:22px 0;text-align:center">日度数据不足，无法绘制</div>';
   }
-  const W=560, H=190, pl=46, pr=16, pt=14, pb=28;
-  const raw = Math.max.apply(null, asc.map(d=>d.peak).concat([1]));
+  const W=560, H=190, pl=46, pr=16, pt=16, pb=28;
+  const raw = Math.max(...rows.map(d=>Number(d.peak)||0).concat([1]));
   const mag = Math.pow(10, String(Math.floor(raw)).length - 2) || 1000;
   const yMax = Math.ceil(raw / (mag*2)) * (mag*2) || 1;
-  const X = i => pl + (W-pl-pr) * i / (asc.length-1);
+  const n = rows.length;
+  const X = i => pl + (W-pl-pr) * i / (n-1);
   const Y = v => pt + (H-pt-pb) * (1 - v/yMax);
-
   let grid = "", labels = "";
   for(let k=0;k<=4;k++){
     const v = yMax/4*k, y = Y(v);
     grid += '<line x1="'+pl+'" y1="'+y.toFixed(1)+'" x2="'+(W-pr)+'" y2="'+y.toFixed(1)+'" stroke="#232B3D" stroke-width="1"/>';
     labels += '<text x="'+(pl-7)+'" y="'+(y+3.5).toFixed(1)+'" fill="#68738C" font-size="9" text-anchor="end" font-family="-apple-system,sans-serif">'+(v>=10000?(v/1000)+"k":fmtN(v))+'</text>';
   }
+  const labelIdx = new Set();
+  if(n <= 8) rows.forEach((_,i)=>labelIdx.add(i));
+  else for(let k=0;k<6;k++) labelIdx.add(Math.round(k*(n-1)/5));
+  const dotEvery = n <= 12 ? 1 : Math.max(1, Math.ceil(n/14));
 
   let axis = "", dots = "";
-  asc.forEach((d,i)=>{
-    const isLast = i === asc.length-1;
+  rows.forEach((d,i)=>{
+    const isLast = i === n-1;
     const pk = Number(d.peak) || 0;
     const av = (d.avg == null || d.avg === "") ? null : (Number(d.avg) || 0);
     const ns = Number(d.n) || 0;
-    axis += '<text x="'+X(i).toFixed(1)+'" y="'+(H-9)+'" fill="'+(isLast?"#9AA5BC":"#68738C")+'" font-size="9.5" text-anchor="middle" font-weight="'+(isLast?"700":"400")+'" font-family="-apple-system,sans-serif">'+esc(String(d.date).slice(5).replace("-","/"))+'</text>';
-    dots += '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(pk).toFixed(1)+'" r="'+(isLast?4.5:3.4)+'"'+
-      ' fill="'+(isLast?"#0B0E14":c)+'" stroke="'+c+'" stroke-width="'+(isLast?2.4:1.8)+'"'+
-      ' tabindex="0" data-d="'+esc(d.date)+'" data-p="'+pk+'" data-a="'+(av==null?"":av)+'" data-n="'+ns+'">'+
-      '<title>'+esc(g.abbr||g.name)+' · '+esc(d.date)+'\n峰值 '+fmtN(pk)+'\n日均 '+fmtN(av)+(ns?'\n采样 '+ns+' 次':'')+'</title></circle>';
+    if(labelIdx.has(i)){
+      axis += '<text x="'+X(i).toFixed(1)+'" y="'+(H-9)+'" fill="'+(isLast?"#9AA5BC":"#68738C")+'" font-size="'+(n>8?"9":"9.5")+'" text-anchor="middle" font-weight="'+(isLast?"700":"400")+'" font-family="-apple-system,sans-serif">'+esc(String(d.date).slice(5).replace("-","/"))+'</text>';
+    }
+    if(isLast || i % dotEvery === 0){
+      dots += '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(pk).toFixed(1)+'" r="'+(isLast?4.5:(n>12?2.8:3.4))+'"'+
+        ' fill="'+(isLast?"#0B0E14":c)+'" stroke="'+c+'" stroke-width="'+(isLast?2.4:1.8)+'"'+
+        ' tabindex="0" data-d="'+esc(d.date)+'" data-p="'+pk+'" data-a="'+(av==null?"":av)+'" data-n="'+ns+'">'+
+        '<title>'+esc(g.abbr||g.name)+' · '+esc(d.date)+'\n峰值 '+fmtN(pk)+'\n日均 '+fmtN(av)+(ns?'\n采样 '+ns+' 次':'')+'</title></circle>';
+    }
   });
 
-  const pts = asc.map((d,i)=>({x:X(i), y:Y(d.peak)}));
+  const pts = rows.map((d,i)=>({x:X(i), y:Y(Number(d.peak)||0)}));
   const dAll = pts.map((p,k)=>(k?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)).join(" ");
   const area = dAll + " L"+pts[pts.length-1].x.toFixed(1)+" "+(H-pb)+" L"+pts[0].x.toFixed(1)+" "+(H-pb)+" Z";
-  const solid = pts.slice(0, pts.length-1)
-    .map((p,k)=>(k?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)).join(" ");
+  const solid = pts.slice(0, pts.length-1).map((p,k)=>(k?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)).join(" ");
   const a = pts[pts.length-2], b = pts[pts.length-1];
   const dash = "M"+a.x.toFixed(1)+" "+a.y.toFixed(1)+" L"+b.x.toFixed(1)+" "+b.y.toFixed(1);
-  const last = asc[asc.length-1];
+  const last = rows[n-1];
   const valueLabel = '<text x="'+(b.x-7)+'" y="'+(b.y-9)+'" fill="'+c+'" font-size="11" text-anchor="end" font-weight="700" font-family="-apple-system,sans-serif">'+fmtN(last.peak)+'</text>';
 
   return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet">'+
@@ -9403,12 +11130,17 @@ function gameChartSVG(g, asc, c){
   '</svg>';
 }
 
-function gameNoteHTML(g, days){
-  const last = String(days[days.length-1] || "");
-  const hit = (g.daily||[]).find(x=>x.date===last);
+function gameNoteHTML(g, rangeDays){
+  const rows = gameSeries(g, rangeDays);
+  const last = rows.length ? String(rows[rows.length-1].date) : "";
+  const hit = rangeDays <= 7 ? (g.daily||[]).find(x=>x.date === last) : null;
   const n = hit && hit.n ? (Number(hit.n) || 0) : 0;
-  return '<span>过去 '+days.length+' 天每日峰值 · 轻触或悬停圆点查看数据</span>'+
-    '<span>· 末段虚线 = '+esc(last.slice(5).replace("-","/"))+' 未走完'+(n?'（采样 '+n+' 次）':'')+'</span>';
+  const label = rangeDays >= 180 ? "半年（180 天）" : rangeDays + " 天";
+  let out = '<span>过去 '+label+'每日峰值'+(rangeDays >= 180?'（较早月份为月度采样）':'')+' · 轻触或悬停圆点查看数据</span>';
+  if(rangeDays <= 7) out += '<span>· 末段虚线 = '+esc(last.slice(5).replace("-","/"))+' 未走完'+(n?'（采样 '+n+' 次）':'')+'</span>';
+  else out += '<span>· 末段虚线 = '+esc(last.slice(5).replace("-","/"))+' 当天未过完（UTC）</span>';
+  if(rangeDays > 7 && !(Array.isArray(g.history) && g.history.length)) out += '<span>· 该游戏暂无这种范围的历史数据，下次云端刷新后补全</span>';
+  return out;
 }
 
 /* ---------------- 图表悬浮气泡 ---------------- */
@@ -9456,12 +11188,15 @@ function bindChartTips(){
   window.addEventListener("scroll", hideTips, true);
 }
 
-/* ---------------- Steam 添加 / 删除游戏（保存在本机浏览器，即点即生效） ---------------- */
+/* ---------------- Steam 添加 / 删除游戏：本机清单 + 云端工作流取数（一次性连接 GitHub 令牌） ---------------- */
+const GAME_REPO="sword-runner-2100/news-hub", GAME_BRANCH="main";
 const GAME_ICON_BASE="https://shared.akamai.steamstatic.com/community_assets/images/apps/";
-const GAME_FOOT_DEFAULT="目录来自 Steam 公开榜单与商店接口，图标为 Steam 方形游戏图标。添加的游戏保存在本机浏览器（和已读、星标一样），换设备前可用右上角菜单「导出 JSON 备份」带走。";
+const GAME_POLL_MS=6000, GAME_POLL_MAX=40;
+const TOKEN_NEW_URL="https://github.com/settings/personal-access-tokens/new?name=news-hub-steam&description=news-hub+Steam+game+watchlist&target_name=sword-runner-2100&expires_in=90&actions=write";
 const gdlg=document.getElementById("gameDlg"), gameQ=document.getElementById("gameQ");
 const gameResults=document.getElementById("gameResults"), gdlgFoot=document.getElementById("gdlgFoot");
-let gameTimer=null;
+let gameTimer=null, dlgMode="browse", connectAfter=null, dlgMsg="";
+let steamWatchTimer=null, steamWatchBusy=false, steamWatchTicks=0;
 
 function gameIconURL(appId, icon){ return GAME_ICON_BASE+encodeURIComponent(appId)+"/"+encodeURIComponent(icon)+".jpg"; }
 function gameInitials(name){
@@ -9471,31 +11206,62 @@ function gameInitials(name){
   return words.slice(0,4).map(w=>w[0]).join("").toUpperCase();
 }
 function cloudGameIds(){ return new Set((STEAM_DATA.games||[]).map(g=>String(g.appId))); }
+function cloudGame(appId){ return (STEAM_DATA.games||[]).find(g=>String(g.appId)===String(appId)) || null; }
 
-function cleanSteamLocal(box){
-  const games=[], seen=new Set();
-  for(const g of Array.isArray(box && box.games)?box.games:[]){
-    if(!g || typeof g.appId!=="string" || !/^\d{3,9}$/.test(g.appId) || seen.has(g.appId)) continue;
-    seen.add(g.appId);
-    games.push({
-      appId:g.appId,
-      nameZh:String(g.nameZh||"").slice(0,120),
-      nameEn:String(g.nameEn||"").slice(0,120),
-      dev:String(g.dev||"").slice(0,120),
-      icon:typeof g.icon==="string" && g.icon.indexOf("https://")===0 ? g.icon : "",
-      at:Number(g.at)||0
-    });
+function cleanSteamStore(box){
+  const out={token:"", pending:[], hidden:[]};
+  if(!box || typeof box!=="object") return out;
+  if(typeof box.token==="string" && box.token.length<=400) out.token=box.token.trim();
+  for(const raw of Array.isArray(box.hidden)?box.hidden:[]){
+    const id=String(raw);
+    if(/^\d{3,9}$/.test(id) && out.hidden.indexOf(id)<0) out.hidden.push(id);
   }
-  const hidden=(Array.isArray(box && box.hidden)?box.hidden:[])
-    .filter(id=>typeof id==="string" && /^\d{3,9}$/.test(id));
-  return {games, hidden:Array.from(new Set(hidden))};
+  for(const p of Array.isArray(box.pending)?box.pending:[]){
+    if(!p || !/^\d{3,9}$/.test(String(p.appId))) continue;
+    if(p.action!=="add" && p.action!=="remove") continue;
+    const id=String(p.appId);
+    if(out.pending.some(x=>x.appId===id && x.action===p.action)) continue;
+    const m=p.meta||{};
+    out.pending.push({appId:id, action:p.action,
+      meta:{nameZh:String(m.nameZh||"").slice(0,120), nameEn:String(m.nameEn||"").slice(0,120), dev:String(m.dev||"").slice(0,120),
+            icon:typeof m.icon==="string" && m.icon.indexOf("https://")===0 ? m.icon : ""},
+      at:Number(p.at)||Date.now(), sent:!!p.sent});
+  }
+  return out;
 }
-function loadSteamLocal(){ return cleanSteamLocal(readJSON(K.steamLocal,{games:[],hidden:[]})); }
-function saveSteamLocal(state){ return writeJSON(K.steamLocal,{games:state.games,hidden:state.hidden}); }
+function loadSteamStore(){
+  const store=cleanSteamStore(readJSON(K.steam,{}));
+  let legacyRaw=null;
+  try{ legacyRaw=localStorage.getItem(LEGACY_STEAM_KEY); }catch{}
+  if(legacyRaw){
+    let v1=null;
+    try{ v1=JSON.parse(legacyRaw); }catch{}
+    if(v1 && typeof v1==="object"){
+      const cloud=cloudGameIds();
+      for(const raw of Array.isArray(v1.hidden)?v1.hidden:[]){
+        const id=String(raw);
+        if(/^\d{3,9}$/.test(id) && store.hidden.indexOf(id)<0) store.hidden.push(id);
+      }
+      for(const g of Array.isArray(v1.games)?v1.games:[]){
+        if(!g || !/^\d{3,9}$/.test(String(g.appId))) continue;
+        const id=String(g.appId);
+        if(cloud.has(id) || store.pending.some(p=>p.appId===id)) continue;
+        store.pending.push({appId:id, action:"add",
+          meta:{nameZh:String(g.nameZh||"").slice(0,120), nameEn:String(g.nameEn||"").slice(0,120), dev:String(g.dev||"").slice(0,120),
+                icon:typeof g.icon==="string" && g.icon.indexOf("https://")===0 ? g.icon : ""},
+          at:Number(g.at)||Date.now(), sent:false});
+      }
+      try{ localStorage.removeItem(LEGACY_STEAM_KEY); }catch{}
+      saveSteamStore(store);
+    }
+  }
+  return store;
+}
+function saveSteamStore(store){ return writeJSON(K.steam, {token:store.token, hidden:store.hidden, pending:store.pending}); }
 function boardGameIds(){
-  const st=loadSteamLocal(), ids=cloudGameIds(), hidden=new Set(st.hidden), out=new Set();
-  ids.forEach(id=>{ if(!hidden.has(id)) out.add(id); });
-  st.games.forEach(g=>{ if(!ids.has(g.appId)) out.add(g.appId); });
+  const st=loadSteamStore(), cloud=cloudGameIds(), hidden=new Set(st.hidden), out=new Set();
+  cloud.forEach(id=>{ if(!hidden.has(id)) out.add(id); });
+  st.pending.forEach(p=>{ if(p.action==="add" && !cloud.has(p.appId)) out.add(p.appId); });
   return out;
 }
 
@@ -9524,7 +11290,16 @@ function gameRowHTML(g, inBoard){
     (inBoard?'<span class="gres-on">已在看板</span>':'<button class="gres-add" type="button" data-gadd="'+esc(g.appId)+'">添加</button>')+
   '</div>';
 }
+function renderGameFoot(){
+  if(dlgMode==="connect") return;
+  const st=loadSteamStore();
+  gdlgFoot.innerHTML = (st.token
+      ? '云端同步：已连接 GitHub · <button class="link" type="button" data-ghopen>更换令牌</button> · '
+      : '云端同步：未连接 · <button class="link" type="button" data-ghopen>连接 GitHub</button>（只需一次） · ')
+    + '目录来自 Steam 公开榜单与商店接口，图标为 Steam 方形游戏图标。';
+}
 function renderGameResults(){
+  if(dlgMode==="connect"){ renderConnectView(); return; }
   const raw=gameQ.value.trim(), q=raw.toLowerCase(), board=boardGameIds(), catalog=gameCatalog();
   let html="";
   if(!raw){
@@ -9554,11 +11329,13 @@ function renderGameResults(){
         : '<div class="gres-empty">内置目录里没有找到「'+esc(raw.slice(0,40))+'」。<br>可以直接粘贴 SteamDB 链接（如 steamdb.info/app/730）或输入 AppID 添加。</div>';
     }
   }
+  gameResults.className="gdlg-list";
   gameResults.innerHTML=html;
-  gdlgFoot.textContent=GAME_FOOT_DEFAULT;
+  renderGameFoot();
 }
 function openGameDialog(){
   if(!gdlg) return;
+  dlgMode="browse"; connectAfter=null; dlgMsg="";
   gameQ.value="";
   renderGameResults();
   if(!gdlg.open){ try{ gdlg.showModal(); }catch{ gdlg.setAttribute("open",""); } }
@@ -9569,36 +11346,193 @@ function closeGameDialog(){
   if(gdlg.open || gdlg.hasAttribute("open")){ try{ gdlg.close(); }catch{ gdlg.removeAttribute("open"); } }
 }
 
+/* ---------- 一次性连接 GitHub（触发云端工作流的令牌保存在本机） ---------- */
+async function verifyGhToken(token){
+  try{
+    const res=await fetch("https://api.github.com/repos/"+GAME_REPO,{headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json"}});
+    return {ok:res.ok, status:res.status};
+  }catch(e){ return {ok:false, status:0}; }
+}
+function openConnectView(afterAppId){
+  connectAfter=afterAppId||null;
+  dlgMode="connect"; dlgMsg="";
+  renderConnectView();
+}
+function renderConnectView(){
+  const st=loadSteamStore();
+  gameResults.className="gdlg-list is-plain";
+  gameResults.innerHTML='<div class="gdlg-connect">'+
+    '<h4>连接 GitHub 云端（只需一次）</h4>'+
+    '<p>在线人数和 7 日 / 30 日 / 半年走势来自云端抓取的 SteamCharts（浏览器不能直接读取）。连接一次之后，点「添加」就会自动让云端取数，约 1 分钟出图表，不用再去 GitHub 确认。</p>'+
+    '<ol>'+
+      '<li>打开 <a href="'+TOKEN_NEW_URL+'" target="_blank" rel="noopener noreferrer">GitHub 新建令牌页（已预填名称与 Actions 权限）</a>，Repository access 选 <b>Only select repositories</b> → <code>sword-runner-2100/news-hub</code>，点 Generate token 并复制。</li>'+
+      '<li>把令牌粘到下面，点「保存并连接」。令牌只存在这台浏览器里，只用于触发本仓库的取数工作流。</li>'+
+    '</ol>'+
+    '<input id="ghTokenInput" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="github_pat_… 或 ghp_…" aria-label="GitHub 令牌">'+
+    '<div class="row"><button class="gdlg-btn primary" type="button" data-ghsave>保存并连接</button>'+
+      '<button class="gdlg-btn" type="button" data-ghback>返回搜索</button>'+
+      (st.token?'<button class="gdlg-btn" type="button" data-ghforget>断开当前连接</button>':'')+'</div>'+
+    '<div class="msg'+(dlgMsg && dlgMsg.indexOf("失败")>=0?" err":"")+'" id="ghMsg" role="status">'+esc(dlgMsg||"")+'</div>'+
+  '</div>';
+  gdlgFoot.textContent="令牌权限只需 Actions: Read and write（外加默认的 Metadata 只读），建议有效期 90 天；过期后在这里重新粘贴即可。";
+}
+async function saveGhToken(){
+  const input=document.getElementById("ghTokenInput");
+  const token=((input && input.value)||"").trim();
+  if(!token){ dlgMsg="请先粘贴令牌"; renderConnectView(); return; }
+  if(!/^(github_pat_|ghp_|gho_|ghu_|ghs_)[A-Za-z0-9_]{16,}$/.test(token)){ dlgMsg="令牌格式看起来不对，请确认复制完整"; renderConnectView(); return; }
+  dlgMsg="正在验证令牌…"; renderConnectView();
+  const check=await verifyGhToken(token);
+  if(!check.ok){
+    dlgMsg=(check.status===401||check.status===404) ? "验证失败：令牌无效，或没有选中 sword-runner-2100/news-hub 仓库" : "验证失败（HTTP "+(check.status||"网络错误")+"），请稍后重试";
+    renderConnectView(); return;
+  }
+  const st=loadSteamStore(); st.token=token; saveSteamStore(st);
+  const after=connectAfter; connectAfter=null; dlgMode="browse"; dlgMsg="";
+  closeGameDialog();
+  renderSteam();
+  if(after) addGameFromCatalog(after);
+  else toast("已连接 GitHub 云端");
+}
+
+/* ---------- 云端工作流触发与轮询 ---------- */
+async function dispatchSteam(action, appId){
+  const st=loadSteamStore();
+  if(!st.token) return {ok:false, reason:"no-token"};
+  try{
+    const res=await fetch("https://api.github.com/repos/"+GAME_REPO+"/actions/workflows/steam-game.yml/dispatches",{
+      method:"POST",
+      headers:{Authorization:"Bearer "+st.token, Accept:"application/vnd.github+json", "Content-Type":"application/json"},
+      body:JSON.stringify({ref:GAME_BRANCH, inputs:{action:action, appid:String(appId)}})
+    });
+    if(res.status===204 || res.ok) return {ok:true};
+    if(res.status===401) return {ok:false, reason:"bad-token", status:res.status};
+    if(res.status===403 || res.status===404) return {ok:false, reason:"forbidden", status:res.status};
+    return {ok:false, reason:"http", status:res.status};
+  }catch(e){ return {ok:false, reason:"network"}; }
+}
+function dispatchErrorText(res){
+  if(res.reason==="bad-token") return "令牌已失效，请更换令牌";
+  if(res.reason==="forbidden") return "令牌缺少 Actions: Read and write 权限，或未选中本仓库";
+  if(res.reason==="network") return "网络异常";
+  return "GitHub 返回 HTTP "+(res.status||"?");
+}
+const CLOUD_START="/* <<<"+"STEAM_DATA_START"+">>> */", CLOUD_END="/* <<<"+"STEAM_DATA_END"+">>> */";
+function parseCloudSteamData(text){
+  const a=text.indexOf(CLOUD_START), b=text.indexOf(CLOUD_END);
+  if(a<0 || b<0 || b<a) return null;
+  let block=text.slice(a+CLOUD_START.length, b).trim();
+  if(!block.startsWith("const STEAM_DATA")) return null;
+  block=block.slice(block.indexOf("=")+1).trim().replace(/;$/,"");
+  try{
+    const data=JSON.parse(block);
+    return data && Array.isArray(data.games) ? data : null;
+  }catch{ return null; }
+}
+async function syncSteamCloud(){
+  if(steamWatchBusy) return {added:[], removed:[], doneAdds:[], doneRemoves:[]};
+  steamWatchBusy=true;
+  try{
+    const res=await fetch("https://raw.githubusercontent.com/"+GAME_REPO+"/"+GAME_BRANCH+"/index.html?ts="+Date.now(), {cache:"no-store"});
+    if(!res.ok) return {added:[], removed:[], doneAdds:[], doneRemoves:[]};
+    const data=parseCloudSteamData(await res.text());
+    if(!data) return {added:[], removed:[], doneAdds:[], doneRemoves:[]};
+    const had=cloudGameIds();
+    const has=new Set(data.games.map(g=>String(g.appId)));
+    const added=data.games.filter(g=>!had.has(String(g.appId)));
+    const removed=Array.from(had).filter(id=>!has.has(id));
+    const st=loadSteamStore();
+    const before=JSON.stringify(st.pending)+"|"+JSON.stringify(st.hidden);
+    const keep=[], doneAdds=[], doneRemoves=[];
+    for(const p of st.pending){
+      if(p.action==="add"){ if(has.has(p.appId)) doneAdds.push(p.appId); else keep.push(p); }
+      else { if(!has.has(p.appId)) doneRemoves.push(p.appId); else keep.push(p); }
+    }
+    st.pending=keep;
+    st.hidden=st.hidden.filter(id=> has.has(id) && doneAdds.indexOf(id)<0);
+    const nowState=JSON.stringify(st.pending)+"|"+JSON.stringify(st.hidden);
+    if(nowState!==before) saveSteamStore(st);
+    const cloudChanged=JSON.stringify(STEAM_DATA.games)!==JSON.stringify(data.games);
+    if(cloudChanged){
+      STEAM_DATA.games=data.games; STEAM_DATA.updatedAt=data.updatedAt;
+      if(data.window) STEAM_DATA.window=data.window;
+    }
+    if(cloudChanged || nowState!==before){ renderSteam(); if(cloudChanged){ try{ renderMiniGames(); }catch{} } }
+    return {added, removed, doneAdds, doneRemoves};
+  }catch(e){ return {added:[], removed:[], doneAdds:[], doneRemoves:[]}; }
+  finally{ steamWatchBusy=false; }
+}
+function ensureSteamWatch(){
+  if(steamWatchTimer || steamWatchBusy) return;
+  const st=loadSteamStore();
+  if(!st.pending.some(p=>p.sent)) return;
+  steamWatchTicks=0;
+  steamWatchTimer=setInterval(async()=>{
+    steamWatchTicks++;
+    const res=await syncSteamCloud();
+    const cur=loadSteamStore();
+    const left=cur.pending.filter(p=>p.sent);
+    if(res && res.doneAdds && res.doneAdds.length){
+      const g=cloudGame(res.doneAdds[0]);
+      toast("已获取"+(g?"「"+(g.nameCn||g.name)+"」":"")+"的在线人数与走势");
+    }else if(res && res.doneRemoves && res.doneRemoves.length){
+      toast("云端删除已完成");
+    }
+    if(!left.length || steamWatchTicks>=GAME_POLL_MAX){
+      clearInterval(steamWatchTimer); steamWatchTimer=null;
+      if(left.length){
+        // 超时：标记为未完成，方便重试；不自动无限轮询
+        for(const p of cur.pending){ if(p.sent) p.sent=false; }
+        saveSteamStore(cur); renderSteam();
+        toast("云端取数超时了，可点卡片上的「重试」或稍后刷新本页");
+      }
+    }
+  }, GAME_POLL_MS);
+}
+
+/* ---------- 卡片：删除按钮、待取数卡片、隐藏/移除提示 ---------- */
 function deleteButtonHTML(appId, title){
   return '<button class="gp-del" type="button" data-gdel="'+esc(appId)+'" title="从看板删除" aria-label="删除 '+(title?esc(title):"这个游戏")+'">'+
     '<svg class="ico" aria-hidden="true"><use href="#ic-trash"/></svg><span>删除</span></button>';
 }
-function localGameHTML(g){
-  const title=g.nameZh||g.nameEn||("AppID "+g.appId);
-  const en=g.nameEn && g.nameEn!==title ? g.nameEn : "";
-  const sub=[en, "App "+g.appId, g.dev].filter(Boolean).join(" · ");
-  const img=g.icon?'<img class="gavatar-img" src="'+esc(g.icon)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'';
-  const app=esc(g.appId);
-  return '<section class="gpanel local">'+
+function pendingAddHTML(p, hasToken){
+  const m=p.meta||{}, title=m.nameZh||m.nameEn||("AppID "+p.appId);
+  const en=m.nameEn && m.nameEn!==title ? m.nameEn : "";
+  const sub=[en, "App "+p.appId, m.dev].filter(Boolean).join(" · ");
+  const img=m.icon?'<img class="gavatar-img" src="'+esc(m.icon)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'';
+  let act="";
+  if(p.sent){
+    act='<span class="spinner"></span><span>云端正在获取在线人数与走势，约 1 分钟…</span>';
+  }else if(hasToken){
+    act='<span>还没送到云端，点「重试」重新发送</span><button class="gp-mini-btn" type="button" data-gretryadd="'+esc(p.appId)+'">重试</button>';
+  }else{
+    act='<span>连接 GitHub 后会自动获取在线人数与走势</span><button class="gp-mini-btn" type="button" data-gconnect="'+esc(p.appId)+'">连接云端</button>'+
+        '<button class="gp-mini-btn ghost" type="button" data-gdropadd="'+esc(p.appId)+'">移除</button>';
+  }
+  return '<section class="gpanel pending">'+
     '<div class="gp-bar" style="background:linear-gradient(90deg,#8a97b5,#8a97b555)"></div>'+
     '<div class="gp-head">'+
       '<div class="gavatar" style="background:linear-gradient(135deg,#5f7bb8,#8a97b599)"><span>'+esc(gameInitials(title))+'</span>'+img+'</div>'+
       '<div class="gtitle"><div class="n">'+esc(title)+'</div><div class="s">'+esc(sub)+'</div></div>'+
-      deleteButtonHTML(g.appId,title)+
     '</div>'+
-    '<div class="gp-local">'+
-      '<span class="gp-tag">本机添加</span>'+
-      '<span class="gp-local-txt">图标与名称来自 Steam 商店；在线人数与 7 日走势可到 SteamCharts 或 SteamDB 查看。</span>'+
-      '<span class="gp-local-links"><a href="https://steamcharts.com/app/'+encodeURIComponent(app)+'" target="_blank" rel="noopener noreferrer">SteamCharts ↗</a>'+
-      '<a href="https://steamdb.info/app/'+encodeURIComponent(app)+'/" target="_blank" rel="noopener noreferrer">SteamDB ↗</a></span>'+
-    '</div>'+
+    '<div class="gp-pending">'+act+'</div>'+
   '</section>';
 }
-function renderHiddenNote(count){
+function renderHiddenNote(localHidden, removes){
   const el=document.getElementById("steamHiddenNote");
   if(!el) return;
-  el.hidden=!count;
-  el.innerHTML=count?'<span>已隐藏 '+count+' 款看板游戏</span><button class="plain" type="button" data-grestore>恢复显示</button>':'';
+  const list=removes||[];
+  if(!localHidden && !list.length){ el.hidden=true; el.innerHTML=""; return; }
+  let html="";
+  if(localHidden) html+='<span>已隐藏 '+localHidden+' 款看板游戏</span><button class="plain" type="button" data-grestore>恢复显示</button>';
+  for(const p of list){
+    const n=(p.meta&&(p.meta.nameZh||p.meta.nameEn))||("AppID "+p.appId);
+    html+='<span class="gp-note-spin">'+(p.sent?'<span class="spinner"></span>':'')+'删除「'+esc(n)+'」'+(p.sent?'云端处理中…':'未完成')+'</span>'+
+      (!p.sent?'<button class="plain" type="button" data-gretryremove="'+esc(p.appId)+'">重试</button>':'')+
+      '<button class="plain" type="button" data-gdropremove="'+esc(p.appId)+'">不再等待</button>';
+  }
+  el.hidden=false;
+  el.innerHTML=html;
 }
 function updateSteamSources(games){
   const el=document.getElementById("steamSources");
@@ -9608,82 +11542,117 @@ function updateSteamSources(games){
   ).join("");
 }
 
+/* ---------- 添加 / 删除流程 ---------- */
 function addGameFromCatalog(appId){
   const id=String(appId||"");
   if(!/^\d{3,9}$/.test(id)) return;
-  const st=loadSteamLocal(), name=catalogGame(id).nameZh||("AppID "+id);
+  const st=loadSteamStore(), c=catalogGame(id), name=c.nameZh||("AppID "+id);
   if(cloudGameIds().has(id)){
+    const removing=st.pending.some(p=>p.appId===id && p.action==="remove");
+    if(removing){ toast("「"+name+"」正在从云端移除，稍后再试"); return; }
     if(st.hidden.indexOf(id)>=0){
-      st.hidden=st.hidden.filter(x=>x!==id); saveSteamLocal(st); renderSteam();
-      closeGameDialog();
+      st.hidden=st.hidden.filter(x=>x!==id); saveSteamStore(st); renderSteam(); closeGameDialog();
       toast("已恢复显示「"+name+"」");
     }else toast("「"+name+"」已经在看板里了");
     return;
   }
-  if(st.games.some(g=>g.appId===id)){ toast("「"+name+"」已经在本机看板里了"); return; }
-  const c=catalogGame(id);
-  st.games.unshift({appId:id, nameZh:c.nameZh||"", nameEn:c.nameEn||"", dev:c.dev||"", icon:c.icon||"", at:Date.now()});
-  saveSteamLocal(st);
-  renderSteam();
-  closeGameDialog();
-  toast("已添加「"+name+"」到看板", ()=>{
-    const cur=loadSteamLocal();
-    cur.games=cur.games.filter(g=>g.appId!==id);
-    saveSteamLocal(cur); renderSteam();
+  if(st.pending.some(p=>p.appId===id && p.action==="add")){ toast("「"+name+"」已在云端取数中"); closeGameDialog(); ensureSteamWatch(); return; }
+  if(!st.token){ openConnectView(id); return; }
+  st.pending=st.pending.filter(p=>p.appId!==id);
+  st.hidden=st.hidden.filter(x=>x!==id);
+  st.pending.push({appId:id, action:"add", meta:{nameZh:c.nameZh||"", nameEn:c.nameEn||"", dev:c.dev||"", icon:c.icon||""}, at:Date.now(), sent:true});
+  saveSteamStore(st); renderSteam(); closeGameDialog();
+  toast("已提交，云端正在获取「"+name+"」的在线数据（约 1 分钟）…");
+  sendPendingAdd(id);
+}
+function sendPendingAdd(appId){
+  dispatchSteam("add", appId).then(res=>{
+    if(res.ok){ ensureSteamWatch(); return; }
+    const cur=loadSteamStore(); const item=cur.pending.find(p=>p.appId===appId && p.action==="add");
+    if(item){ item.sent=false; saveSteamStore(cur); }
+    renderSteam();
+    toast("提交失败："+dispatchErrorText(res));
   });
 }
-function hideCloudGame(id){
-  const id2=String(id), st=loadSteamLocal();
-  if(st.hidden.indexOf(id2)<0) st.hidden.push(id2);
-  saveSteamLocal(st); renderSteam();
-  const g=(STEAM_DATA.games||[]).find(x=>String(x.appId)===id2);
-  toast("已从看板移除「"+(g?(g.nameCn||g.name):("AppID "+id2))+"」", ()=>{
-    const cur=loadSteamLocal();
-    cur.hidden=cur.hidden.filter(x=>x!==id2);
-    saveSteamLocal(cur); renderSteam();
-  });
-}
-function deleteLocalGame(id){
-  const id2=String(id), st=loadSteamLocal();
-  const item=st.games.find(g=>g.appId===id2);
+function retryPendingAdd(appId){
+  const st=loadSteamStore(); const item=st.pending.find(p=>p.appId===appId && p.action==="add");
   if(!item) return;
-  st.games=st.games.filter(g=>g.appId!==id2);
-  saveSteamLocal(st); renderSteam();
-  toast("已删除「"+(item.nameZh||item.nameEn||("AppID "+id2))+"」", ()=>{
-    const cur=loadSteamLocal();
-    if(!cur.games.some(g=>g.appId===id2) && !cloudGameIds().has(id2)){ cur.games.unshift(item); saveSteamLocal(cur); renderSteam(); }
-  });
+  if(!st.token){ openGameDialog(); openConnectView(appId); return; }
+  item.sent=true; saveSteamStore(st); renderSteam();
+  sendPendingAdd(appId);
 }
-function restoreHiddenGames(){
-  const st=loadSteamLocal();
-  if(!st.hidden.length) return;
-  const n=st.hidden.length;
-  st.hidden=[]; saveSteamLocal(st); renderSteam();
-  toast("已恢复显示 "+n+" 款游戏");
+function dropPendingAdd(appId){
+  const st=loadSteamStore();
+  st.pending=st.pending.filter(p=>!(p.appId===appId && p.action==="add"));
+  saveSteamStore(st); renderSteam();
 }
 function requestDeleteGame(appId){
   const id=String(appId||"");
-  const cloud=(STEAM_DATA.games||[]).find(g=>String(g.appId)===id);
-  if(cloud){
-    const name=cloud.nameCn||cloud.name;
-    if(!confirm("从看板移除「"+name+"」？\n只隐藏当前浏览器里的这张卡片，可用「恢复显示」找回；云端数据和定时刷新不受影响。")) return;
-    hideCloudGame(id);
+  const cloud=cloudGame(id); if(!cloud) return;
+  const name=cloud.nameCn||cloud.name||("AppID "+id);
+  const st=loadSteamStore();
+  if((STEAM_DATA.games||[]).length<=1){ toast("至少保留一款游戏"); return; }
+  if(st.pending.some(p=>p.appId===id && p.action==="remove")){ toast("「"+name+"」正在从云端移除中…"); return; }
+  if(!st.token){
+    if(!confirm("从看板移除「"+name+"」？\n还没连接 GitHub：只在这台浏览器隐藏，可用「恢复显示」找回。")) return;
+    if(st.hidden.indexOf(id)<0) st.hidden.push(id);
+    saveSteamStore(st); renderSteam();
+    toast("已在本机隐藏「"+name+"」", ()=>{
+      const cur=loadSteamStore();
+      cur.hidden=cur.hidden.filter(x=>x!==id);
+      saveSteamStore(cur); renderSteam();
+    });
     return;
   }
-  const item=loadSteamLocal().games.find(g=>g.appId===id);
+  if(!confirm("从看板删除「"+name+"」？\n会从云端清单移除（约 1 分钟，所有设备同步生效），之后可以在「添加游戏」里重新加回。")) return;
+  st.pending=st.pending.filter(p=>p.appId!==id);
+  if(st.hidden.indexOf(id)<0) st.hidden.push(id);
+  st.pending.push({appId:id, action:"remove", meta:{nameZh:cloud.nameCn||"", nameEn:cloud.name||"", dev:cloud.dev||"", icon:cloud.icon||""}, at:Date.now(), sent:true});
+  saveSteamStore(st); renderSteam();
+  toast("已提交删除「"+name+"」，云端处理中…");
+  sendPendingRemove(id);
+}
+function sendPendingRemove(appId){
+  dispatchSteam("remove", appId).then(res=>{
+    if(res.ok){ ensureSteamWatch(); return; }
+    const cur=loadSteamStore(); const item=cur.pending.find(p=>p.appId===appId && p.action==="remove");
+    if(item){ item.sent=false; saveSteamStore(cur); }
+    renderSteam();
+    toast("提交失败："+dispatchErrorText(res));
+  });
+}
+function retryPendingRemove(appId){
+  const st=loadSteamStore(); const item=st.pending.find(p=>p.appId===appId && p.action==="remove");
   if(!item) return;
-  if(!confirm("删除本机添加的「"+(item.nameZh||item.nameEn||("AppID "+id))+"」？")) return;
-  deleteLocalGame(id);
+  if(!st.token){ openGameDialog(); openConnectView(null); return; }
+  item.sent=true; saveSteamStore(st); renderSteam();
+  sendPendingRemove(appId);
+}
+function dropPendingRemove(appId){
+  const st=loadSteamStore();
+  st.pending=st.pending.filter(p=>!(p.appId===appId && p.action==="remove"));
+  st.hidden=st.hidden.filter(x=>x!==appId);
+  saveSteamStore(st); renderSteam();
+}
+function restoreHiddenGames(){
+  const st=loadSteamStore();
+  const keep=new Set(st.pending.filter(p=>p.action==="remove").map(p=>p.appId));
+  const n=st.hidden.filter(id=>!keep.has(id)).length;
+  if(!n) return;
+  st.hidden=st.hidden.filter(id=>keep.has(id));
+  saveSteamStore(st); renderSteam();
+  toast("已恢复显示 "+n+" 款游戏");
 }
 
 if(gdlg){
   gdlg.addEventListener("click",e=>{ if(e.target===gdlg) closeGameDialog(); });
   gameQ.addEventListener("input",e=>{
     if(e.isComposing) return;
+    dlgMode="browse"; connectAfter=null;
     clearTimeout(gameTimer);
     gameTimer=setTimeout(renderGameResults, 110);
   });
-  gameQ.addEventListener("compositionend",()=>{ renderGameResults(); });
+  gameQ.addEventListener("compositionend",()=>{ dlgMode="browse"; renderGameResults(); });
   gdlg.addEventListener("close",()=>{ clearTimeout(gameTimer); });
 }
 // 卡片图标加载失败时移除图片，露出底下的字母占位
@@ -9708,7 +11677,8 @@ function download(name, content, type){
   }
 }
 function exportJSON(){
-  const data = {app:"news-hub", version:DATA_VERSION, exportedAt:new Date().toISOString(), items:ITEMS, state:STATE, steam:loadSteamLocal()};
+  const st=loadSteamStore();
+  const data = {app:"news-hub", version:DATA_VERSION, exportedAt:new Date().toISOString(), items:ITEMS, state:STATE, steam:{hidden:st.hidden, pending:st.pending}};
   download("news-hub-backup-"+todayStr()+".json",JSON.stringify(data,null,2));
 }
 function csvCell(value){
@@ -9754,12 +11724,12 @@ function importBackup(data){
     return;
   }
   if(data.steam && typeof data.steam === "object"){
-    const incomingSteam = cleanSteamLocal(data.steam);
-    const current = loadSteamLocal();
-    const have = new Set(current.games.map(g=>g.appId));
-    const games = current.games.concat(incomingSteam.games.filter(g=>!have.has(g.appId)));
-    const hidden = Array.from(new Set(current.hidden.concat(incomingSteam.hidden)));
-    saveSteamLocal({games, hidden});
+    const incomingSteam = cleanSteamStore(data.steam);
+    const current = loadSteamStore();
+    const have = new Set(current.pending.map(p=>p.action+":"+p.appId));
+    current.pending = current.pending.concat(incomingSteam.pending.filter(p=>!have.has(p.action+":"+p.appId)));
+    current.hidden = Array.from(new Set(current.hidden.concat(incomingSteam.hidden)));
+    saveSteamStore(current);
   }
   renderAll();
   toast("导入完成，新增 " + added + " 条，共 " + ITEMS.length + " 条新闻");
@@ -9922,8 +11892,18 @@ document.addEventListener("click",e=>{
   if(b.id==="menuBtn"||b.id==="filterBtn"){ toggleMenu(b);return; }
   if(b.id==="gameAddBtn"){ closeMenus(); openGameDialog(); return; }
   if(b.id==="gdlgClose"){ closeGameDialog(); return; }
+  if(b.dataset.srange){ steamRange=b.dataset.srange; savePrefs(); renderSteam(); return; }
   if(b.dataset.gadd){ addGameFromCatalog(b.dataset.gadd); return; }
   if(b.dataset.gdel){ requestDeleteGame(b.dataset.gdel); return; }
+  if(b.hasAttribute("data-ghopen")){ if(!(gdlg && (gdlg.open||gdlg.hasAttribute("open")))) openGameDialog(); openConnectView(null); return; }
+  if(b.hasAttribute("data-ghsave")){ saveGhToken(); return; }
+  if(b.hasAttribute("data-ghback")){ dlgMode="browse"; connectAfter=null; dlgMsg=""; renderGameResults(); return; }
+  if(b.hasAttribute("data-ghforget")){ const st=loadSteamStore(); st.token=""; saveSteamStore(st); dlgMode="browse"; renderGameResults(); renderSteam(); toast("已断开 GitHub 云端连接"); return; }
+  if(b.dataset.gretryadd){ retryPendingAdd(b.dataset.gretryadd); return; }
+  if(b.dataset.gdropadd){ dropPendingAdd(b.dataset.gdropadd); return; }
+  if(b.dataset.gconnect){ if(!(gdlg && (gdlg.open||gdlg.hasAttribute("open")))) openGameDialog(); openConnectView(b.dataset.gconnect); return; }
+  if(b.dataset.gretryremove){ retryPendingRemove(b.dataset.gretryremove); return; }
+  if(b.dataset.gdropremove){ dropPendingRemove(b.dataset.gdropremove); return; }
   if(b.hasAttribute("data-grestore")){ restoreHiddenGames(); return; }
   if(b.tagName==="A"){
     if(sections.includes(b.hash.slice(1)) && b.getAttribute("href").startsWith("#") &&

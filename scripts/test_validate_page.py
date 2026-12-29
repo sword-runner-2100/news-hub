@@ -61,6 +61,15 @@ class ValidatePageTest(unittest.TestCase):
             with self.subTest(catalog=bad_catalog):
                 with self.assertRaises(ValueError):
                     check_page(fixture(catalog=bad_catalog))
+        # 可选的历史序列：合法时通过，倒序 / 非整数 / 空 avg 时拒绝
+        good_hist = [{"date": "2026-12-2%d" % d, "peak": 10, "avg": 5, "n": 1} for d in (7, 8, 9)]
+        check_page(fixture(extra_games=[dict(extra, history=good_hist)]))
+        for bad_hist in (list(reversed(good_hist)),
+                         [dict(good_hist[0], peak="10")],
+                         [dict(good_hist[0], avg=20)]):
+            with self.subTest(history=bad_hist):
+                with self.assertRaises(ValueError):
+                    check_page(fixture(extra_games=[dict(extra, history=bad_hist)]))
 
     def test_invalid_page(self):
         for old, new in [

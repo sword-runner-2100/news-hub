@@ -9,7 +9,6 @@ from pathlib import Path
 from page_io import STRICT_JSON, valid_day, valid_minute
 
 SECTIONS = ("SEED", "STEAM", "YOUTUBE")
-REQUIRED_GAMES = ("2507950", "2073620")  # 固定的两款基础游戏；后续可通过「添加游戏」追加
 CATALOG_START = "/* <<<STEAM_CATALOG_START>>> */"
 CATALOG_END = "/* <<<STEAM_CATALOG_END>>> */"
 
@@ -69,12 +68,11 @@ def check_page(html):
         require(isinstance(section, dict) and valid_minute(section.get("updatedAt")),
                 "更新日期缺失或格式异常")
     games = steam.get("games")
-    require(isinstance(games, list) and len(games) >= 2, "Steam 游戏缺失或格式错误")
+    # 云端清单可增删（页面「添加游戏 / 删除」），但至少保留一款且 AppID 不重复。
+    require(isinstance(games, list) and len(games) >= 1, "Steam 游戏缺失或格式错误")
     game_ids = [str(g.get("appId")) if isinstance(g, dict) else "" for g in games]
     require(all(re.fullmatch(r"\d{3,9}", gid) for gid in game_ids)
             and len(set(game_ids)) == len(game_ids), "Steam AppID 异常或重复")
-    require(set(REQUIRED_GAMES) <= set(game_ids),
-            "Steam 缺少基础游戏 2507950 / 2073620")
     for game in games:
         days = game.get("daily")
         require("updatedAt" not in game or valid_minute(game["updatedAt"]), "Steam 单款游戏时间异常")
@@ -87,6 +85,16 @@ def check_page(html):
                     for k in keys), "Steam 人数缺失或异常")
         dates = [day.get("date") for day in days]
         require(all(map(valid_day, dates)) and dates == sorted(set(dates)), "Steam 日期错误或重复")
+        history = game.get("history")
+        if history is not None:
+            require(isinstance(history, list) and 0 < len(history) <= 200, "Steam 历史序列长度异常")
+            hdates = []
+            for row in history:
+                require(isinstance(row, dict) and valid_day(row.get("date"))
+                        and all(type(row.get(k)) is int and row[k] >= 0 for k in ("peak", "avg", "n"))
+                        and row.get("n") and row["avg"] <= row["peak"], "Steam 历史序列数据异常")
+                hdates.append(row["date"])
+            require(hdates == sorted(set(hdates)), "Steam 历史序列日期错误或重复")
 
     videos = youtube.get("videos")
     require(isinstance(videos, list) and videos, "视频列表为空或格式错误")

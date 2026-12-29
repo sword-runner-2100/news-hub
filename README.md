@@ -97,10 +97,14 @@ https://steamcharts.com/app/<appId>/chart-data.json
 | Delta Force（三角洲行动） | 2507950 |
 | Arena Breakout: Infinite（暗区突围：无限） | 2073620 |
 
-**添加与删除游戏**：Steam 面板底部有「添加游戏」按钮，弹窗里可以搜索内置的 Steam 游戏目录（957 款热门游戏，简中/英文名、AppID 均可搜），也可以直接粘贴 SteamDB 链接或 AppID。每款结果带 Steam 方形游戏图标（`community_assets/images/apps/<appid>/<hash>.jpg`）。点「添加」**立即**在看板出现卡片，不跳转、不需要任何确认；卡片保存在本机浏览器（与已读、星标同一套本地存储），只在本机生效。每张卡片（包括两款云端游戏）右上角都有「删除」：本机添加的卡片直接删除（弹窗确认，提示条可撤销）；云端游戏的删除是「本机隐藏」，下方会出现「恢复显示」，或在弹窗里对同一款再点「添加」即可恢复。本机添加的卡片带图标、名称、开发商、AppID 与 SteamCharts / SteamDB 链接——浏览器无法直接读取 SteamCharts（跨域限制），所以不显示在线人数和 7 日走势；如需让某款游戏也出现在云端清单（带人数、走势、随定时任务刷新），把它告诉维护者用脚本加进 `STEAM_DATA.games` 即可。
+**添加与删除游戏**：Steam 面板底部有「添加游戏」按钮，弹窗里可以搜索内置的 Steam 游戏目录（957 款热门游戏，简中/英文名、AppID 均可搜），也可以直接粘贴 SteamDB 链接或 AppID。每款结果带 Steam 方形游戏图标（`community_assets/images/apps/<appid>/<hash>.jpg`）。点「添加」后云端会自动抓取在线人数与走势，约 1 分钟看板出现完整卡片（图标、在线、24h/历史峰值、7 日 / 30 日 / 半年折线），不需要在 GitHub 上逐次确认。
 
-- `fetch_steam.py` 的关注列表读取页面 `STEAM_DATA.games`，云端清单里的游戏会被定时刷新带着走。
-- 「导出 JSON 备份」现在也包含 `steam` 字段（本机添加的游戏与隐藏列表），导入备份会一并恢复，用来跨设备带走。
+- **一次性连接**：在线数据来自 SteamCharts，浏览器不能直接读取（无 CORS），静态页也没有写仓库的凭据。所以第一次添加时弹窗会引导你粘一个 GitHub 细粒度令牌（只需 `Actions: Read and write` 权限，页面已预填名称/权限/90 天有效期的创建链接，仓库只选 `sword-runner-2100/news-hub`）。令牌只存在本机 `localStorage`（`wb_newshub_steam_v2`），只用于调 `workflow_dispatch`；之后每次点「添加」都直接触发 `steam-game.yml`，页面每 6 秒拉 `raw.githubusercontent.com` 上的 `STEAM_DATA` 合并，取到后卡片自动变成带图表的云端卡片。找不到令牌或过期时弹窗底部会提示重新连接。
+- **删除**：每张卡片右上角有删除按钮。已连接令牌时，确认后立刻隐藏并在云端清单移除（`action=remove`，约 1 分钟，所有设备同步）；尚未连接时只在当前浏览器隐藏，可用「已隐藏 N 款看板游戏 · 恢复显示」找回。至少保留一款游戏。
+- **时间范围**：Steam 面板标题旁的 `7 日 / 30 日 / 半年` 切换全部卡片，选择记在 `prefs.steamRange`。数据来自每款游戏的 `history`（`fetch_steam.py` 聚合 SteamCharts 近 180 天：近约 30 天小时点、约 90 天日点、更早为月度点，所以半年视图较早月份是月度采样，卡片脚注有说明）；没有 `history` 的旧数据会退回 `daily` 并提示下次刷新补全。
+- **云端脚本**：`.github/workflows/steam-game.yml`（`workflow_dispatch`，输入 `action=add|remove` 与 `appid`）调用 `scripts/steam_game.py`：添加时取 Steam 商店元数据（简中名、英文名、开发商、图标）+ SteamCharts 7/180 天数据，整页校验后写入 `STEAM_DATA.games`（最多 10 款；旧游戏记 `updatedAt=原顶层时间`，下次定时刷新会清掉 partial 标记）；移除时直接删条目。工作流负责提交推送与 Pages 构建，令牌权限只能触发工作流，不能改仓库内容。
+- `fetch_steam.py` 的关注列表读取页面 `STEAM_DATA.games`，云端清单里的游戏会被 09:00 / 21:00 的定时刷新带着走（也会补齐 `history`）。
+- 旧版「本机清单」`wb_newshub_local_games_v1` 会自动迁移成待取数项，连接令牌后自动补数据；「导出 JSON 备份」带 `steam.hidden` 与 `steam.pending`（不含令牌），导入时合并。
 - 弹窗搜索用的是内联在 `index.html` 的 `STEAM_CATALOG` 块，由 `scripts/build_steam_catalog.py` 从 Steam 官方榜单/接口与 SteamSpy 公开榜单生成（不抓 SteamDB 页面，SteamDB 对所有抓取 IP 返回 403）。需要更新目录时手动运行该脚本。
 
 ### YouTube · Temu 视频速览
@@ -157,6 +161,7 @@ scripts/
   update_news.py                把新闻合并进 index.html（去重、排序、备份、幂等）
   update_steam.py               把 Steam 数据合并进 index.html
   build_steam_catalog.py        生成「添加游戏」弹窗的内联搜索目录（STEAM_CATALOG 块）
+  steam_game.py                 云端清单增删：抓 Steam 元数据与 SteamCharts 7/180 天数据并写回页面
   update_youtube.py             把视频合并进 index.html（总结来源优先级继承）
   push_wechat.py                企业微信群机器人早报（读 inbox/added.json）
   backfill_translate.py         把存量英文条目批量回译（幂等）
@@ -172,8 +177,11 @@ scripts/
   compose_page.py               用指定的现有数据生成独立候选页
   test_reader.cjs               可选浏览器回归
   test_browser_features.cjs     可选浏览器回归：搜索高亮、徽标、视频最热排行、导出筛选
-  test_game_add.cjs             可选浏览器回归：添加/删除游戏、隐藏恢复、导出备份
+  test_game_add.cjs             可选浏览器回归：时间范围、令牌连接、云端取数、删除/恢复、导出
+  test_fetch_steam.py           离线验证 fetch_steam 的关注列表读取与 180 天历史聚合
+  test_steam_game.py            离线验证 steam_game 的元数据解析、追加/移除与上限
 .github/workflows/refresh.yml   定时刷新及 Pages 构建
+.github/workflows/steam-game.yml 「添加/删除游戏」触发的 workflow_dispatch（抓取并写回云端清单）
 ```
 
 数据在 HTML 里用标记块包裹。脚本按标记整段替换，**仅在新闻数据变化时**更新 `DATA_VERSION`，视频和 Steam 各自使用 `updatedAt`（空变化不写文件、不备份）：
@@ -353,7 +361,7 @@ node scripts/test_game_add.cjs
 去重阈值 0.45、官方帖免去重、官方徽章、`loadItems` 补新 / `noReseed` / 复合键防 id 碰撞、
 09:00 / 21:00 排期、导入导出与清空二次确认、AI 总结优先级、幂等语义、
 评论区总结精简、YouTube 内容全中文与 `titleOriginal` 原文留存；浏览器回归另外覆盖
-多关键词搜索与高亮、导出当前筛选、导航今日未读徽标、视频最热排行与名次、添加/删除游戏与隐藏恢复。
+多关键词搜索与高亮、导出当前筛选、导航今日未读徽标、视频最热排行与名次、7 日 / 30 日 / 半年时间范围、令牌连接与云端取数卡片、删除与恢复。
 脚本只读、零依赖，**不挂在 Actions 上**，避免误报阻断数据刷新。
 
 > 运行时不引入任何付费 LLM / 新密钥。Hy4 这类模型只在**会话侧改代码**和**离线内容审阅**环节使用，

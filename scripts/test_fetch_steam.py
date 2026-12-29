@@ -1,6 +1,7 @@
-"""离线验证 fetch_steam 读取页面关注列表与回退逻辑（不联网）。"""
+"""离线验证 fetch_steam 读取页面关注列表、回退逻辑与 180 天历史聚合（不联网）。"""
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import fetch_steam
@@ -25,6 +26,21 @@ class FetchSteamListTest(unittest.TestCase):
     def test_load_apps_falls_back(self):
         apps = fetch_steam.load_apps("/nonexistent/index.html")
         self.assertEqual([a["appId"] for a in apps], ["2507950", "2073620"])
+
+    def test_summarize_builds_180_day_history(self):
+        end = datetime(2026, 12, 29, 12, tzinfo=timezone.utc)
+        series = [[int((end - timedelta(days=n)).timestamp() * 1000), 1000 + (199 - n) * 10] for n in range(199, -1, -1)]
+        app = {"appId": "730", "name": "Counter-Strike 2", "nameCn": "CS2", "abbr": "CS2", "dev": "Valve"}
+        info = fetch_steam.summarize(app, series, 7)
+        self.assertEqual(len(info["daily"]), 7)
+        self.assertEqual(len(info["history"]), 180)
+        self.assertEqual(info["history"][0]["date"], "2026-07-03")
+        self.assertEqual(info["history"][-1]["date"], "2026-12-29")
+        dates = [r["date"] for r in info["history"]]
+        self.assertEqual(dates, sorted(set(dates)))
+        self.assertEqual(info["history"][-7:], info["daily"])
+        self.assertEqual(info["current"], 2990)
+        self.assertEqual(info["peak24h"], 2990)
 
 
 if __name__ == "__main__":

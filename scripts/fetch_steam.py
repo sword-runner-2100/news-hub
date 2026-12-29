@@ -21,7 +21,9 @@
     peak24h          最近 24 小时内的峰值
     allTimePeak      全量数据里的最大值
     allTimePeakDate  峰值所在月份（数据为月度点，只能精确到月，格式 YYYY-MM）
-    daily            [{date, peak, avg, n}, ...] 按日期升序，peak=当日峰值，avg=当日均值，n=当日采样次数
+    daily            [{date, peak, avg, n}, ...] 最近 --days 天（默认 7）按日期升序，页面默认视图用
+    history          最近 180 天的日度聚合（SteamCharts 近 ~30 天为小时点、~90 天为日点、更早为月度点，
+                     所以更早的日期会是 n=1 的月度采样），供页面 30 日 / 半年视图使用
 """
 
 import argparse
@@ -49,6 +51,7 @@ DEFAULT_APPS = [
 ]
 ENDPOINT = "https://steamcharts.com/app/{appId}/chart-data.json"
 META_KEYS = ("appId", "name", "nameCn", "abbr", "dev", "icon")
+HISTORY_DAYS = 180
 
 
 def load_apps(html_path=HTML_PATH):
@@ -109,16 +112,22 @@ def summarize(app, series, days):
     end_day = last_dt.date()
     start_day = end_day - timedelta(days=days - 1)
     buckets = {}
+    history_start = end_day - timedelta(days=HISTORY_DAYS - 1)
+    history_buckets = {}
     for ts, v in series:
         d = datetime.fromtimestamp(ts / 1000, UTC).date()
         if start_day <= d <= end_day:
             buckets.setdefault(d, []).append(v)
+        if history_start <= d <= end_day:
+            history_buckets.setdefault(d, []).append(v)
 
-    daily = []
-    for d in sorted(buckets):
-        vals = buckets[d]
-        daily.append({"date": str(d), "peak": max(vals),
-                      "avg": round(sum(vals) / len(vals)), "n": len(vals)})
+    def rows(source):
+        return [{"date": str(d), "peak": max(vals),
+                 "avg": round(sum(vals) / len(vals)), "n": len(vals)}
+                for d, vals in sorted(source.items())]
+
+    daily = rows(buckets)
+    history = rows(history_buckets)
 
     info = {k: app[k] for k in META_KEYS if app.get(k) not in (None, "")}
     info.update({
@@ -127,6 +136,7 @@ def summarize(app, series, days):
         "allTimePeak": ap_val,
         "allTimePeakDate": ap_month,
         "daily": daily,
+        "history": history,
     })
     return info
 

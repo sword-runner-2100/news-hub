@@ -48,7 +48,8 @@ START_MARK = "/* <<<STEAM_DATA_START>>> */"
 END_MARK = "/* <<<STEAM_DATA_END>>> */"
 CST = timezone(timedelta(hours=8))
 LIVE_FIELDS = ("current", "peak24h", "allTimePeak", "allTimePeakDate")
-SERIES_FIELDS = ("daily", "monthly")
+SERIES_FIELDS = ("daily", "monthly", "history")
+SERIES_LABELS = {"daily": "日度序列", "monthly": "月度表", "history": "历史序列"}
 
 
 def die(msg):
@@ -58,6 +59,27 @@ def die(msg):
 
 def backup():
     return backup_page(HTML_PATH, BACKUP_DIR)
+
+
+def valid_series(rows, detailed):
+    if rows is None:
+        return True
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        return False
+    if not detailed:
+        return True
+    def count(n):
+        return type(n) is int and n >= 0
+    last_day = ""
+    for row in rows:
+        if not valid_day(row.get("date")) or row["date"] <= last_day:
+            return False
+        if not all(count(row.get(k)) for k in ("peak", "avg", "n")):
+            return False
+        if not row["n"] or row["avg"] > row["peak"]:
+            return False
+        last_day = row["date"]
+    return True
 
 
 def valid_counts(game):
@@ -70,20 +92,9 @@ def valid_counts(game):
     if month is not None and not (isinstance(month, str) and valid_day(month + "-01")):
         return False
     for key in SERIES_FIELDS:
-        rows = game.get(key)
-        if rows is not None and (not isinstance(rows, list)
-                                 or not all(isinstance(row, dict) for row in rows)):
+        if not valid_series(game.get(key), detailed=key in ("daily", "history")):
             return False
-    last_day = ""
-    for row in game.get("daily") or []:
-        if not valid_day(row.get("date")) or row["date"] <= last_day:
-            return False
-        if not all(count(row.get(k)) for k in ("peak", "avg", "n")):
-            return False
-        if not row["n"] or row["avg"] > row["peak"]:
-            return False
-        last_day = row["date"]
-    return True
+    return len(game.get("history") or []) <= 200
 
 
 def main():
@@ -143,7 +154,7 @@ def main():
             if isinstance(rows, list) and rows:
                 if g.get(fld) != rows:
                     g[fld] = rows
-                    touched.append("%s %d 天" % ("日度序列" if fld == "daily" else "月度表", len(rows)))
+                    touched.append("%s %d 天" % (SERIES_LABELS.get(fld, fld), len(rows)))
         if touched:
             changed.append((g.get("abbr") or aid, touched))
 

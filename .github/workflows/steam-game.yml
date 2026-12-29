@@ -1,0 +1,121 @@
+name: 管理 Steam 游戏
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'add（添加）或 remove（移除）'
+        required: true
+        default: 'add'
+        type: choice
+        options: [add, remove]
+      appid:
+        description: 'Steam AppID（3~9 位数字）'
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: news-hub-steam-game
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.apply.outputs.changed }}
+      revision: ${{ steps.push.outputs.revision }}
+      summary: ${{ steps.apply.outputs.summary }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: 准备 Python
+        uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.12'
+
+      # 页面在站长一次性连接 GitHub 令牌后直接触发本工作流，不需要在 GitHub 上确认。
+      # 添加会抓 Steam 商店元数据 + SteamCharts 7/180 天数据；移除只改数据、不联网。
+      - name: 添加或移除游戏
+        id: apply
+        continue-on-error: true
+        env:
+          ACTION: ${{ inputs.action }}
+          APPID: ${{ inputs.appid }}
+        run: python3 scripts/steam_game.py --action "$ACTION" --appid "$APPID"
+
+      - name: 校验、提交并推送
+        id: push
+        if: steps.apply.outputs.changed == 'true'
+        env:
+          BRANCH: ${{ github.event.repository.default_branch }}
+          ACTION: ${{ inputs.action }}
+          APPID: ${{ inputs.appid }}
+          GAME: ${{ steps.apply.outputs.game }}
+        run: |
+          python3 scripts/validate_page.py --check-js
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -- index.html
+          if git diff --cached --quiet; then
+            echo "::error::页面没有可提交的变更"
+            exit 1
+          fi
+          if [ "$ACTION" = "remove" ]; then WORD="移除"; else WORD="添加"; fi
+          git commit -m "feat(steam): ${WORD}游戏 ${GAME:-AppID $APPID}"
+          if ! git pull --rebase origin "$BRANCH"; then
+            # 与定时刷新或另一次操作同时提交时：回到远端最新页面后重新执行本次操作
+            echo "与远端更新冲突，改在最新远端提交上重新执行"
+            git rebase --abort || true
+            git reset --hard "origin/$BRANCH"
+            python3 scripts/steam_game.py --action "$ACTION" --appid "$APPID" || true
+            if git diff --quiet -- index.html; then
+              echo "重试后没有产生变更（可能已被其他更新处理）"
+              exit 0
+            fi
+            git add -- index.html
+            git commit -m "feat(steam): ${WORD}游戏 ${GAME:-AppID $APPID}（重试）"
+          fi
+          git push origin "HEAD:$BRANCH"
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  pages:
+    name: 构建并检查 GitHub Pages
+    needs: update
+    if: needs.update.outputs.changed == 'true' && needs.update.outputs.revision != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      pages: write
+    steps:
+      - name: 请求默认分支构建并确认版本
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ needs.update.outputs.revision }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/pages/builds"
+          gh api --method POST "$endpoint" --silent
+          for attempt in {1..24}; do
+            sleep 10
+            if result=$(gh api "$endpoint/latest" --jq '[.commit, .status] | @tsv'); then
+              read -r sha status <<< "$result"
+              if [[ "$sha" != "$REVISION" ]]; then continue; fi
+              if [[ "$status" == built ]]; then
+                echo "GitHub Pages 已完成构建，提交 $sha" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              if [[ "$status" == errored ]]; then
+                echo "::error::Pages 构建失败，请检查 Pages 构建日志。"
+                exit 1
+              fi
+            fi
+          done
+          echo "::error::未能确认本次提交的构建结果，请检查 Pages 源分支和最新构建。"
+          exit 1
