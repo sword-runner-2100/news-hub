@@ -72,3 +72,10 @@ Python 测试用标准库。`--check-js` 需要 Node，静态校验不会执行�
 - 其余：菜单按钮补 `aria-haspopup`。
 
 新增 `scripts/test_browser_features.cjs`（同样拦截全部外网请求）。本轮已在本地通过：`validate_page.py --check-js`、58 项 Python 测试（本机 WorkBuddy 沙箱的 sitecustomize 会让 `mkdir(exist_ok=True)` 误报，改用 `python3 -S -m unittest ...` 验证）、`check_baseline.py --self-test`、`test_reader.cjs` 和 `test_browser_features.cjs`，并在 1440/390/320 宽度、明暗主题下截图核对。仍未做：真实仓库对齐、Pages 发布验证、外发消息，以及交接文档里提到的官方帖译文与低相关视频复核。
+
+## 上线记录（2026-12-29）
+
+- 已把本包合并进现有仓库 `sword-runner-2100/news-hub` 的 `main` 分支（提交 `2c06dbe`）：`index.html`、`scripts/`、`.github/workflows/refresh.yml`、`README.md`、`.gitignore`（保留原有 `.workbuddy/` 与 `reports/`）。数据块沿用本包版本，线上旧页面的 YouTube 译文比本包少 8 条，新闻与 Steam 数据一致。
+- 推送前在仓库副本复跑：`validate_page.py --check-js`、58 项 unittest、`check_baseline.py --self-test`（54 项）、`test_reader.cjs`、`test_browser_features.cjs`、工作流 YAML 解析，均通过。
+- GitHub Pages 已为 `2c06dbe` 自动构建成功（`pages-build-deployment` success）。线上 `https://sword-runner-2100.github.io/news-hub/` 与本地 `index.html` 字节一致，真实浏览器打开核对：徽标 3 / 8、搜索 `temu 财报` 27 条含 12 处高亮、视频 68 张卡片、最热排行 68 个名次、Steam 2 块面板、无脚本报错。
+- 新工作流 `刷新新闻汇总台` 已被 GitHub 识别为 active；尚未手动触发刷新，`WECHAT_WEBHOOK` 仍未配置，首次定时运行前如需验证可在 Actions 手动运行（会真实抓取并在有变化时提交，不发早报）。
