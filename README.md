@@ -105,8 +105,8 @@ https://steamcharts.com/app/<appId>/chart-data.json
 
 - 自选游戏排在默认游戏之前，最多 40 款。移除默认游戏只在本机隐藏，可点「恢复显示」。移除自选游戏会清除该游戏的缓存。
 - 右上角菜单的 JSON 备份包含自选和隐藏的 AppID。导入时合并，游戏数据按需重新获取。浏览器首次读取时会把旧版清单及待添加游戏迁移到 `wb_newshub_steam_v3`，迁移成功后移除旧存储项。旧令牌不进入新清单和备份，也不会自动在 GitHub 注销。
-- 网站按 AppID 调用[只读查询接口](https://steam-lookup-sr2100.ciaociaodarcy.chatgpt.site/v1/steam/730)。该接口只允许 GET，固定访问 Steam 和 SteamCharts，浏览器跨域来源限原站。请求不附带令牌、收藏列表、用户粘贴的完整链接或搜索词。
-- 当前在线优先采用 Steam 官方接口，走势图使用 SteamCharts 历史数据。SteamDB 链接用来识别 AppID。不同站点的采样频率和峰值可能有差异。7 日、30 日、半年视图按 UTC 日期显示，早期可能只有月度采样。无历史时只显示可用的在线人数。
+- 网站按 AppID 调用[只读查询接口](https://steam-lookup-sr2100.ciaociaodarcy.chatgpt.site/v2/steam/730)。该接口只允许 GET，固定访问 Steam 和 SteamCharts，浏览器跨域来源限原站。请求不附带令牌、收藏列表、用户粘贴的完整链接或搜索词。
+- 当前在线优先采用 Steam 官方接口，走势图使用 SteamCharts 历史数据。SteamDB 链接用来识别 AppID。不同站点的采样频率和峰值可能有差异。图表有 7 日、30 日、半年（180 天）、一年（365 天）和全部五档，按最新历史采样的 UTC 日期回溯。全部从该游戏首个可用采样开始，早期可能只有月度采样。切换会同步更新所有卡片，刷新后保留选择。轻触或悬停可查看最近的采样，聚焦圆点后可用左右键逐条查看。无历史时只显示可用的在线人数。
 - 打开看板时查询自选游戏，正常缓存 10 分钟。仅有当前人数时约 2 分钟后重试历史数据。刷新失败保留旧图表和时间，可点「重试」。关闭页面后不在后台上传或同步自选清单。
 - 默认游戏仍由 `scripts/fetch_steam.py` 在定时刷新时读取 `STEAM_DATA.games`。维护者可手动运行 `.github/workflows/steam-game.yml` 增删默认游戏。普通页面操作不会触发工作流。
 - 内置目录 `STEAM_CATALOG` 由 `scripts/build_steam_catalog.py` 根据 Steam 商店和公开榜单生成。
@@ -165,7 +165,7 @@ scripts/
   update_news.py                把新闻合并进 index.html（去重、排序、备份、幂等）
   update_steam.py               把 Steam 数据合并进 index.html
   build_steam_catalog.py        生成「添加游戏」弹窗的内联搜索目录（STEAM_CATALOG 块）
-  steam_game.py                 云端清单增删：抓 Steam 元数据与 SteamCharts 7/180 天数据并写回页面
+  steam_game.py                 云端清单增删：抓 Steam 元数据与 SteamCharts 全部可用历史并写回页面
   update_youtube.py             把视频合并进 index.html（总结来源优先级继承）
   push_wechat.py                企业微信群机器人早报（读 inbox/added.json）
   backfill_translate.py         把存量英文条目批量回译（幂等）
@@ -182,7 +182,7 @@ scripts/
   test_reader.cjs               可选浏览器回归
   test_browser_features.cjs     可选浏览器回归：搜索高亮、徽标、视频最热排行、导出筛选
   test_game_add.cjs             可选浏览器回归：站内添加、只读查询、时间范围、迁移、删除与备份
-  test_fetch_steam.py           离线验证 fetch_steam 的关注列表读取与 180 天历史聚合
+  test_fetch_steam.py           离线验证 fetch_steam 的关注列表读取与全量历史聚合
   test_steam_game.py            离线验证 steam_game 的元数据解析、追加/移除与上限
 .github/workflows/refresh.yml   定时刷新及 Pages 构建
 .github/workflows/steam-game.yml 「添加/删除游戏」触发的 workflow_dispatch（抓取并写回云端清单）
@@ -366,7 +366,7 @@ node scripts/test_game_add.cjs
 去重阈值 0.45、官方帖免去重、官方徽章、`loadItems` 补新 / `noReseed` / 复合键防 id 碰撞、
 09:00 / 21:00 排期、导入导出与清空二次确认、AI 总结优先级、幂等语义、
 评论区总结精简、YouTube 内容全中文与 `titleOriginal` 原文留存；浏览器回归另外覆盖
-多关键词搜索与高亮、导出当前筛选、导航今日未读徽标、视频最热排行与名次、7 日 / 30 日 / 半年时间范围、站内添加、自选游戏缓存、删除与恢复。
+多关键词搜索与高亮、导出当前筛选、导航今日未读徽标、视频最热排行与名次、7 日 / 30 日 / 半年 / 一年 / 全部五档时间范围、站内添加、自选游戏缓存、删除与恢复。
 脚本只读、零依赖，**不挂在 Actions 上**，避免误报阻断数据刷新。
 
 > 运行时不引入任何付费 LLM / 新密钥。Hy4 这类模型只在**会话侧改代码**和**离线内容审阅**环节使用，

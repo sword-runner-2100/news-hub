@@ -614,10 +614,10 @@ html.is-mobile .yt-card.read .yt-rating{display:none}
 .gres-empty{padding:26px 12px;text-align:center;color:var(--t3);font-size:12.5px;line-height:1.75}
 .gdlg-foot{flex:none;padding:10px 18px 14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--t3);line-height:1.65}
 .gdlg-foot a{color:var(--acc1)}
-html.is-mobile .steam-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 6px;margin-bottom:14px}
-html.is-mobile .gp-add{padding:8px 10px;margin-left:auto}
-html.is-mobile .steam-head .upd{order:4;max-width:144px;text-align:right}
-html.is-mobile .steam-head .steam-range{margin:0;justify-self:start}
+html.is-mobile .steam-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;margin-bottom:14px}
+html.is-mobile .gp-add{grid-area:1 / 2 / 3 / 3;padding:8px 10px;margin-left:auto}
+html.is-mobile .steam-head .upd{grid-area:2 / 1;color:var(--t3);font-size:12px}
+html.is-mobile .steam-head .steam-range{grid-area:3 / 1 / 4 / -1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:9px 0 0;padding:3px}
 html.is-mobile .gdlg-search input{font-size:16px}
 html.is-mobile .gkpi .l{white-space:normal}
 html.is-mobile .steam-head h2{white-space:nowrap;width:max-content}
@@ -632,8 +632,6 @@ html.is-mobile .gkpis{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:370px){
  html.is-mobile .steam-head h2{font-size:15px;letter-spacing:-.15px}
  html.is-mobile .steam-head h2 svg,html.is-mobile .livedot{display:none}
- html.is-mobile .steam-head .steam-range button{padding:5px 7px}
- html.is-mobile .steam-head .upd{font-size:10px}
  html.is-mobile .gp-add{font-size:13px}
 }
 
@@ -657,8 +655,15 @@ html.is-mobile .gres-add{min-height:38px}
 .gp-mini-btn:hover{background:var(--acc1);color:var(--panel)}
 .spinner{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--border2);border-top-color:var(--acc1);animation:spin .8s linear infinite;flex:none;vertical-align:-2px}
 @keyframes spin{to{transform:rotate(360deg)}}
-html.is-mobile .steam-head .steam-range{order:3}
-html.is-mobile .steam-range button{padding:5px 10px}
+html.is-mobile .steam-range button{padding:7px 0;font-size:14px}
+@media(min-width:769px) and (max-width:910px){
+ html:not(.is-mobile) .steam-head{gap:8px}
+ html:not(.is-mobile) .steam-head h2{font-size:19px}
+ html:not(.is-mobile) .steam-range button{padding:6px 8px}
+}
+.gp-note .gp-window{color:var(--t2);font-variant-numeric:tabular-nums}
+.gp-note .gp-link{margin-left:auto}
+.gp-chart svg{touch-action:pan-y pinch-zoom}
 .gp-note .gp-mini-btn{padding:2px 8px}
 .gp-note .gp-sample{color:var(--t2);font-weight:600}
 </style>
@@ -879,6 +884,8 @@ html.is-mobile .steam-range button{padding:5px 10px}
         <button type="button" data-srange="7" aria-pressed="true">7 日</button>
         <button type="button" data-srange="30" aria-pressed="false">30 日</button>
         <button type="button" data-srange="180" aria-pressed="false">半年</button>
+        <button type="button" data-srange="365" aria-pressed="false">一年</button>
+        <button type="button" data-srange="all" aria-pressed="false">全部</button>
       </div>
       <span class="upd" id="steamUpd"></span>
       <button class="gp-add" id="gameAddBtn" type="button" aria-haspopup="dialog" aria-controls="gameDlg">
@@ -8516,7 +8523,7 @@ const DATA_VERSION = "2026-12-30T04:41";
 
 /* <<<STEAM_DATA_START>>> */
 const STEAM_DATA = {
-  "updatedAt": "2026-12-30T04:41",
+  "updatedAt": "2026-12-30T07:26",
   "window": "过去 7 天",
   "games": [
     {
@@ -8526,7 +8533,7 @@ const STEAM_DATA = {
       "abbr": "DF",
       "dev": "Team Jade / TiMi Studio Group",
       "icon": "https://shared.akamai.steamstatic.com/community_assets/images/apps/2507950/52bc6c4bf0c232cf30d66eb3d1638bf099bc6061.jpg",
-      "current": 27252,
+      "current": 23663,
       "peak24h": 76606,
       "allTimePeak": 246418,
       "allTimePeakDate": "2025-09",
@@ -8570,11 +8577,131 @@ const STEAM_DATA = {
         {
           "date": "2026-12-29",
           "peak": 76606,
-          "avg": 42522,
-          "n": 21
+          "avg": 40953,
+          "n": 23
         }
       ],
       "history": [
+        {
+          "date": "2024-12-01",
+          "peak": 118626,
+          "avg": 118626,
+          "n": 1
+        },
+        {
+          "date": "2025-01-01",
+          "peak": 131036,
+          "avg": 131036,
+          "n": 1
+        },
+        {
+          "date": "2025-02-01",
+          "peak": 130186,
+          "avg": 130186,
+          "n": 1
+        },
+        {
+          "date": "2025-03-01",
+          "peak": 107585,
+          "avg": 107585,
+          "n": 1
+        },
+        {
+          "date": "2025-04-01",
+          "peak": 131129,
+          "avg": 131129,
+          "n": 1
+        },
+        {
+          "date": "2025-05-01",
+          "peak": 154488,
+          "avg": 154488,
+          "n": 1
+        },
+        {
+          "date": "2025-06-01",
+          "peak": 161668,
+          "avg": 161668,
+          "n": 1
+        },
+        {
+          "date": "2025-07-01",
+          "peak": 198619,
+          "avg": 198619,
+          "n": 1
+        },
+        {
+          "date": "2025-08-01",
+          "peak": 210413,
+          "avg": 210413,
+          "n": 1
+        },
+        {
+          "date": "2025-09-01",
+          "peak": 246418,
+          "avg": 246418,
+          "n": 1
+        },
+        {
+          "date": "2025-10-01",
+          "peak": 233784,
+          "avg": 233784,
+          "n": 1
+        },
+        {
+          "date": "2025-11-01",
+          "peak": 193962,
+          "avg": 193962,
+          "n": 1
+        },
+        {
+          "date": "2025-12-01",
+          "peak": 163797,
+          "avg": 163797,
+          "n": 1
+        },
+        {
+          "date": "2026-01-01",
+          "peak": 162739,
+          "avg": 162739,
+          "n": 1
+        },
+        {
+          "date": "2026-02-01",
+          "peak": 160521,
+          "avg": 160521,
+          "n": 1
+        },
+        {
+          "date": "2026-03-01",
+          "peak": 168712,
+          "avg": 168712,
+          "n": 1
+        },
+        {
+          "date": "2026-04-01",
+          "peak": 171344,
+          "avg": 171344,
+          "n": 1
+        },
+        {
+          "date": "2026-05-01",
+          "peak": 183559,
+          "avg": 183559,
+          "n": 1
+        },
+        {
+          "date": "2026-06-01",
+          "peak": 149617,
+          "avg": 149617,
+          "n": 1
+        },
+        {
+          "date": "2026-07-01",
+          "peak": 143820,
+          "avg": 143820,
+          "n": 1
+        },
         {
           "date": "2026-08-01",
           "peak": 131021,
@@ -8944,8 +9071,8 @@ const STEAM_DATA = {
         {
           "date": "2026-11-29",
           "peak": 98473,
-          "avg": 42879,
-          "n": 4
+          "avg": 60402,
+          "n": 2
         },
         {
           "date": "2026-11-30",
@@ -9124,8 +9251,8 @@ const STEAM_DATA = {
         {
           "date": "2026-12-29",
           "peak": 76606,
-          "avg": 42522,
-          "n": 21
+          "avg": 40953,
+          "n": 23
         }
       ]
     },
@@ -9136,7 +9263,7 @@ const STEAM_DATA = {
       "abbr": "ABI",
       "dev": "Morefun Studios",
       "icon": "https://shared.akamai.steamstatic.com/community_assets/images/apps/2073620/3c3cb9ae001821040f4a5c255bc577fb0143dadd.jpg",
-      "current": 22173,
+      "current": 18192,
       "peak24h": 23507,
       "allTimePeak": 65944,
       "allTimePeakDate": "2025-09",
@@ -9180,11 +9307,77 @@ const STEAM_DATA = {
         {
           "date": "2026-12-29",
           "peak": 23507,
-          "avg": 16610,
-          "n": 21
+          "avg": 16846,
+          "n": 23
         }
       ],
       "history": [
+        {
+          "date": "2025-09-01",
+          "peak": 65944,
+          "avg": 65944,
+          "n": 1
+        },
+        {
+          "date": "2025-10-01",
+          "peak": 64757,
+          "avg": 64757,
+          "n": 1
+        },
+        {
+          "date": "2025-11-01",
+          "peak": 43012,
+          "avg": 43012,
+          "n": 1
+        },
+        {
+          "date": "2025-12-01",
+          "peak": 29830,
+          "avg": 29830,
+          "n": 1
+        },
+        {
+          "date": "2026-01-01",
+          "peak": 42986,
+          "avg": 42986,
+          "n": 1
+        },
+        {
+          "date": "2026-02-01",
+          "peak": 38236,
+          "avg": 38236,
+          "n": 1
+        },
+        {
+          "date": "2026-03-01",
+          "peak": 31880,
+          "avg": 31880,
+          "n": 1
+        },
+        {
+          "date": "2026-04-01",
+          "peak": 38295,
+          "avg": 38295,
+          "n": 1
+        },
+        {
+          "date": "2026-05-01",
+          "peak": 35820,
+          "avg": 35820,
+          "n": 1
+        },
+        {
+          "date": "2026-06-01",
+          "peak": 33839,
+          "avg": 33839,
+          "n": 1
+        },
+        {
+          "date": "2026-07-01",
+          "peak": 41704,
+          "avg": 41704,
+          "n": 1
+        },
         {
           "date": "2026-08-01",
           "peak": 38795,
@@ -9554,8 +9747,8 @@ const STEAM_DATA = {
         {
           "date": "2026-11-29",
           "peak": 28743,
-          "avg": 21473,
-          "n": 4
+          "avg": 22310,
+          "n": 2
         },
         {
           "date": "2026-11-30",
@@ -9734,8 +9927,8 @@ const STEAM_DATA = {
         {
           "date": "2026-12-29",
           "peak": 23507,
-          "avg": 16610,
-          "n": 21
+          "avg": 16846,
+          "n": 23
         }
       ]
     },
@@ -9746,8 +9939,8 @@ const STEAM_DATA = {
       "abbr": "TCSR",
       "dev": "Ubisoft Montreal",
       "icon": "https://shared.akamai.steamstatic.com/community_assets/images/apps/359550/624745d333ac54aedb1ee911013e2edb7722550e.jpg",
-      "current": 92711,
-      "peak24h": 98886,
+      "current": 98446,
+      "peak24h": 98446,
       "allTimePeak": 200476,
       "allTimePeakDate": "2024-03",
       "daily": [
@@ -9789,12 +9982,780 @@ const STEAM_DATA = {
         },
         {
           "date": "2026-12-29",
-          "peak": 92986,
-          "avg": 67407,
-          "n": 21
+          "peak": 98446,
+          "avg": 70074,
+          "n": 23
         }
       ],
       "history": [
+        {
+          "date": "2015-12-01",
+          "peak": 18130,
+          "avg": 18130,
+          "n": 1
+        },
+        {
+          "date": "2016-01-01",
+          "peak": 20006,
+          "avg": 20006,
+          "n": 1
+        },
+        {
+          "date": "2016-02-01",
+          "peak": 16044,
+          "avg": 16044,
+          "n": 1
+        },
+        {
+          "date": "2016-03-01",
+          "peak": 11234,
+          "avg": 11234,
+          "n": 1
+        },
+        {
+          "date": "2016-04-01",
+          "peak": 29170,
+          "avg": 29170,
+          "n": 1
+        },
+        {
+          "date": "2016-05-01",
+          "peak": 14447,
+          "avg": 14447,
+          "n": 1
+        },
+        {
+          "date": "2016-06-01",
+          "peak": 15295,
+          "avg": 15295,
+          "n": 1
+        },
+        {
+          "date": "2016-07-01",
+          "peak": 39382,
+          "avg": 39382,
+          "n": 1
+        },
+        {
+          "date": "2016-08-01",
+          "peak": 32084,
+          "avg": 32084,
+          "n": 1
+        },
+        {
+          "date": "2016-09-01",
+          "peak": 18099,
+          "avg": 18099,
+          "n": 1
+        },
+        {
+          "date": "2016-10-01",
+          "peak": 19467,
+          "avg": 19467,
+          "n": 1
+        },
+        {
+          "date": "2016-11-01",
+          "peak": 42265,
+          "avg": 42265,
+          "n": 1
+        },
+        {
+          "date": "2016-12-01",
+          "peak": 30859,
+          "avg": 30859,
+          "n": 1
+        },
+        {
+          "date": "2017-01-01",
+          "peak": 34616,
+          "avg": 34616,
+          "n": 1
+        },
+        {
+          "date": "2017-02-01",
+          "peak": 65189,
+          "avg": 65189,
+          "n": 1
+        },
+        {
+          "date": "2017-03-01",
+          "peak": 47994,
+          "avg": 47994,
+          "n": 1
+        },
+        {
+          "date": "2017-04-01",
+          "peak": 47040,
+          "avg": 47040,
+          "n": 1
+        },
+        {
+          "date": "2017-05-01",
+          "peak": 43606,
+          "avg": 43606,
+          "n": 1
+        },
+        {
+          "date": "2017-06-01",
+          "peak": 43057,
+          "avg": 43057,
+          "n": 1
+        },
+        {
+          "date": "2017-07-01",
+          "peak": 47328,
+          "avg": 47328,
+          "n": 1
+        },
+        {
+          "date": "2017-08-01",
+          "peak": 73641,
+          "avg": 73641,
+          "n": 1
+        },
+        {
+          "date": "2017-09-01",
+          "peak": 69988,
+          "avg": 69988,
+          "n": 1
+        },
+        {
+          "date": "2017-10-01",
+          "peak": 59895,
+          "avg": 59895,
+          "n": 1
+        },
+        {
+          "date": "2017-11-01",
+          "peak": 99110,
+          "avg": 99110,
+          "n": 1
+        },
+        {
+          "date": "2017-12-01",
+          "peak": 100433,
+          "avg": 100433,
+          "n": 1
+        },
+        {
+          "date": "2018-01-01",
+          "peak": 109103,
+          "avg": 109103,
+          "n": 1
+        },
+        {
+          "date": "2018-02-01",
+          "peak": 125133,
+          "avg": 125133,
+          "n": 1
+        },
+        {
+          "date": "2018-03-01",
+          "peak": 176208,
+          "avg": 176208,
+          "n": 1
+        },
+        {
+          "date": "2018-04-01",
+          "peak": 124813,
+          "avg": 124813,
+          "n": 1
+        },
+        {
+          "date": "2018-05-01",
+          "peak": 142362,
+          "avg": 142362,
+          "n": 1
+        },
+        {
+          "date": "2018-06-01",
+          "peak": 141630,
+          "avg": 141630,
+          "n": 1
+        },
+        {
+          "date": "2018-07-01",
+          "peak": 116054,
+          "avg": 116054,
+          "n": 1
+        },
+        {
+          "date": "2018-08-01",
+          "peak": 134159,
+          "avg": 134159,
+          "n": 1
+        },
+        {
+          "date": "2018-09-01",
+          "peak": 143866,
+          "avg": 143866,
+          "n": 1
+        },
+        {
+          "date": "2018-10-01",
+          "peak": 123794,
+          "avg": 123794,
+          "n": 1
+        },
+        {
+          "date": "2018-11-01",
+          "peak": 115820,
+          "avg": 115820,
+          "n": 1
+        },
+        {
+          "date": "2018-12-01",
+          "peak": 129558,
+          "avg": 129558,
+          "n": 1
+        },
+        {
+          "date": "2019-01-01",
+          "peak": 137434,
+          "avg": 137434,
+          "n": 1
+        },
+        {
+          "date": "2019-02-01",
+          "peak": 136018,
+          "avg": 136018,
+          "n": 1
+        },
+        {
+          "date": "2019-03-01",
+          "peak": 134776,
+          "avg": 134776,
+          "n": 1
+        },
+        {
+          "date": "2019-04-01",
+          "peak": 124989,
+          "avg": 124989,
+          "n": 1
+        },
+        {
+          "date": "2019-05-01",
+          "peak": 115381,
+          "avg": 115381,
+          "n": 1
+        },
+        {
+          "date": "2019-06-01",
+          "peak": 140274,
+          "avg": 140274,
+          "n": 1
+        },
+        {
+          "date": "2019-07-01",
+          "peak": 128458,
+          "avg": 128458,
+          "n": 1
+        },
+        {
+          "date": "2019-08-01",
+          "peak": 138827,
+          "avg": 138827,
+          "n": 1
+        },
+        {
+          "date": "2019-09-01",
+          "peak": 148365,
+          "avg": 148365,
+          "n": 1
+        },
+        {
+          "date": "2019-10-01",
+          "peak": 125590,
+          "avg": 125590,
+          "n": 1
+        },
+        {
+          "date": "2019-11-01",
+          "peak": 123848,
+          "avg": 123848,
+          "n": 1
+        },
+        {
+          "date": "2019-12-01",
+          "peak": 138681,
+          "avg": 138681,
+          "n": 1
+        },
+        {
+          "date": "2020-01-01",
+          "peak": 157948,
+          "avg": 157948,
+          "n": 1
+        },
+        {
+          "date": "2020-02-01",
+          "peak": 178824,
+          "avg": 178824,
+          "n": 1
+        },
+        {
+          "date": "2020-03-01",
+          "peak": 198567,
+          "avg": 198567,
+          "n": 1
+        },
+        {
+          "date": "2020-04-01",
+          "peak": 194102,
+          "avg": 194102,
+          "n": 1
+        },
+        {
+          "date": "2020-05-01",
+          "peak": 146359,
+          "avg": 146359,
+          "n": 1
+        },
+        {
+          "date": "2020-06-01",
+          "peak": 126733,
+          "avg": 126733,
+          "n": 1
+        },
+        {
+          "date": "2020-07-01",
+          "peak": 122438,
+          "avg": 122438,
+          "n": 1
+        },
+        {
+          "date": "2020-08-01",
+          "peak": 127249,
+          "avg": 127249,
+          "n": 1
+        },
+        {
+          "date": "2020-09-01",
+          "peak": 163478,
+          "avg": 163478,
+          "n": 1
+        },
+        {
+          "date": "2020-10-01",
+          "peak": 114281,
+          "avg": 114281,
+          "n": 1
+        },
+        {
+          "date": "2020-11-01",
+          "peak": 94968,
+          "avg": 94968,
+          "n": 1
+        },
+        {
+          "date": "2020-12-01",
+          "peak": 123374,
+          "avg": 123374,
+          "n": 1
+        },
+        {
+          "date": "2021-01-01",
+          "peak": 123637,
+          "avg": 123637,
+          "n": 1
+        },
+        {
+          "date": "2021-02-01",
+          "peak": 113338,
+          "avg": 113338,
+          "n": 1
+        },
+        {
+          "date": "2021-03-01",
+          "peak": 199830,
+          "avg": 199830,
+          "n": 1
+        },
+        {
+          "date": "2021-04-01",
+          "peak": 142422,
+          "avg": 142422,
+          "n": 1
+        },
+        {
+          "date": "2021-05-01",
+          "peak": 108281,
+          "avg": 108281,
+          "n": 1
+        },
+        {
+          "date": "2021-06-01",
+          "peak": 100214,
+          "avg": 100214,
+          "n": 1
+        },
+        {
+          "date": "2021-07-01",
+          "peak": 89513,
+          "avg": 89513,
+          "n": 1
+        },
+        {
+          "date": "2021-08-01",
+          "peak": 93643,
+          "avg": 93643,
+          "n": 1
+        },
+        {
+          "date": "2021-09-01",
+          "peak": 111554,
+          "avg": 111554,
+          "n": 1
+        },
+        {
+          "date": "2021-10-01",
+          "peak": 79691,
+          "avg": 79691,
+          "n": 1
+        },
+        {
+          "date": "2021-11-01",
+          "peak": 71142,
+          "avg": 71142,
+          "n": 1
+        },
+        {
+          "date": "2021-12-01",
+          "peak": 83292,
+          "avg": 83292,
+          "n": 1
+        },
+        {
+          "date": "2022-01-01",
+          "peak": 74819,
+          "avg": 74819,
+          "n": 1
+        },
+        {
+          "date": "2022-02-01",
+          "peak": 78263,
+          "avg": 78263,
+          "n": 1
+        },
+        {
+          "date": "2022-03-01",
+          "peak": 108630,
+          "avg": 108630,
+          "n": 1
+        },
+        {
+          "date": "2022-04-01",
+          "peak": 93429,
+          "avg": 93429,
+          "n": 1
+        },
+        {
+          "date": "2022-05-01",
+          "peak": 72038,
+          "avg": 72038,
+          "n": 1
+        },
+        {
+          "date": "2022-06-01",
+          "peak": 69997,
+          "avg": 69997,
+          "n": 1
+        },
+        {
+          "date": "2022-07-01",
+          "peak": 64470,
+          "avg": 64470,
+          "n": 1
+        },
+        {
+          "date": "2022-08-01",
+          "peak": 60463,
+          "avg": 60463,
+          "n": 1
+        },
+        {
+          "date": "2022-09-01",
+          "peak": 66141,
+          "avg": 66141,
+          "n": 1
+        },
+        {
+          "date": "2022-10-01",
+          "peak": 54769,
+          "avg": 54769,
+          "n": 1
+        },
+        {
+          "date": "2022-11-01",
+          "peak": 45282,
+          "avg": 45282,
+          "n": 1
+        },
+        {
+          "date": "2022-12-01",
+          "peak": 63872,
+          "avg": 63872,
+          "n": 1
+        },
+        {
+          "date": "2023-01-01",
+          "peak": 66780,
+          "avg": 66780,
+          "n": 1
+        },
+        {
+          "date": "2023-02-01",
+          "peak": 65006,
+          "avg": 65006,
+          "n": 1
+        },
+        {
+          "date": "2023-03-01",
+          "peak": 88146,
+          "avg": 88146,
+          "n": 1
+        },
+        {
+          "date": "2023-04-01",
+          "peak": 79348,
+          "avg": 79348,
+          "n": 1
+        },
+        {
+          "date": "2023-05-01",
+          "peak": 66908,
+          "avg": 66908,
+          "n": 1
+        },
+        {
+          "date": "2023-06-01",
+          "peak": 68292,
+          "avg": 68292,
+          "n": 1
+        },
+        {
+          "date": "2023-07-01",
+          "peak": 70979,
+          "avg": 70979,
+          "n": 1
+        },
+        {
+          "date": "2023-08-01",
+          "peak": 83901,
+          "avg": 83901,
+          "n": 1
+        },
+        {
+          "date": "2023-09-01",
+          "peak": 95149,
+          "avg": 95149,
+          "n": 1
+        },
+        {
+          "date": "2023-10-01",
+          "peak": 94953,
+          "avg": 94953,
+          "n": 1
+        },
+        {
+          "date": "2023-11-01",
+          "peak": 59597,
+          "avg": 59597,
+          "n": 1
+        },
+        {
+          "date": "2023-12-01",
+          "peak": 62190,
+          "avg": 62190,
+          "n": 1
+        },
+        {
+          "date": "2024-01-01",
+          "peak": 83645,
+          "avg": 83645,
+          "n": 1
+        },
+        {
+          "date": "2024-02-01",
+          "peak": 101985,
+          "avg": 101985,
+          "n": 1
+        },
+        {
+          "date": "2024-03-01",
+          "peak": 200476,
+          "avg": 200476,
+          "n": 1
+        },
+        {
+          "date": "2024-04-01",
+          "peak": 155546,
+          "avg": 155546,
+          "n": 1
+        },
+        {
+          "date": "2024-05-01",
+          "peak": 100331,
+          "avg": 100331,
+          "n": 1
+        },
+        {
+          "date": "2024-06-01",
+          "peak": 88626,
+          "avg": 88626,
+          "n": 1
+        },
+        {
+          "date": "2024-07-01",
+          "peak": 73646,
+          "avg": 73646,
+          "n": 1
+        },
+        {
+          "date": "2024-08-01",
+          "peak": 75457,
+          "avg": 75457,
+          "n": 1
+        },
+        {
+          "date": "2024-09-01",
+          "peak": 91165,
+          "avg": 91165,
+          "n": 1
+        },
+        {
+          "date": "2024-10-01",
+          "peak": 76108,
+          "avg": 76108,
+          "n": 1
+        },
+        {
+          "date": "2024-11-01",
+          "peak": 59030,
+          "avg": 59030,
+          "n": 1
+        },
+        {
+          "date": "2024-12-01",
+          "peak": 76821,
+          "avg": 76821,
+          "n": 1
+        },
+        {
+          "date": "2025-01-01",
+          "peak": 95600,
+          "avg": 95600,
+          "n": 1
+        },
+        {
+          "date": "2025-02-01",
+          "peak": 100940,
+          "avg": 100940,
+          "n": 1
+        },
+        {
+          "date": "2025-03-01",
+          "peak": 145490,
+          "avg": 145490,
+          "n": 1
+        },
+        {
+          "date": "2025-04-01",
+          "peak": 105998,
+          "avg": 105998,
+          "n": 1
+        },
+        {
+          "date": "2025-05-01",
+          "peak": 88409,
+          "avg": 88409,
+          "n": 1
+        },
+        {
+          "date": "2025-06-01",
+          "peak": 141309,
+          "avg": 141309,
+          "n": 1
+        },
+        {
+          "date": "2025-07-01",
+          "peak": 111052,
+          "avg": 111052,
+          "n": 1
+        },
+        {
+          "date": "2025-08-01",
+          "peak": 100140,
+          "avg": 100140,
+          "n": 1
+        },
+        {
+          "date": "2025-09-01",
+          "peak": 93669,
+          "avg": 93669,
+          "n": 1
+        },
+        {
+          "date": "2025-10-01",
+          "peak": 63002,
+          "avg": 63002,
+          "n": 1
+        },
+        {
+          "date": "2025-11-01",
+          "peak": 51335,
+          "avg": 51335,
+          "n": 1
+        },
+        {
+          "date": "2025-12-01",
+          "peak": 67233,
+          "avg": 67233,
+          "n": 1
+        },
+        {
+          "date": "2026-01-01",
+          "peak": 88076,
+          "avg": 88076,
+          "n": 1
+        },
+        {
+          "date": "2026-02-01",
+          "peak": 110858,
+          "avg": 110858,
+          "n": 1
+        },
+        {
+          "date": "2026-03-01",
+          "peak": 138483,
+          "avg": 138483,
+          "n": 1
+        },
+        {
+          "date": "2026-04-01",
+          "peak": 108907,
+          "avg": 108907,
+          "n": 1
+        },
+        {
+          "date": "2026-05-01",
+          "peak": 100533,
+          "avg": 100533,
+          "n": 1
+        },
+        {
+          "date": "2026-06-01",
+          "peak": 117909,
+          "avg": 117909,
+          "n": 1
+        },
+        {
+          "date": "2026-07-01",
+          "peak": 75845,
+          "avg": 75845,
+          "n": 1
+        },
         {
           "date": "2026-08-01",
           "peak": 102757,
@@ -10164,8 +11125,8 @@ const STEAM_DATA = {
         {
           "date": "2026-11-29",
           "peak": 76551,
-          "avg": 71374,
-          "n": 5
+          "avg": 69972,
+          "n": 2
         },
         {
           "date": "2026-11-30",
@@ -10343,9 +11304,9 @@ const STEAM_DATA = {
         },
         {
           "date": "2026-12-29",
-          "peak": 92986,
-          "avg": 67407,
-          "n": 21
+          "peak": 98446,
+          "avg": 70074,
+          "n": 23
         }
       ]
     },
@@ -10356,7 +11317,7 @@ const STEAM_DATA = {
       "abbr": "PBZ",
       "dev": "S-GAME Studio",
       "icon": "https://shared.akamai.steamstatic.com/community_assets/images/apps/4115450/ce420dc458dd3d7af276f48fbaa44a05876760dc.jpg",
-      "current": 9810,
+      "current": 8817,
       "peak24h": 36734,
       "allTimePeak": 823104,
       "allTimePeakDate": "2026-11",
@@ -10400,8 +11361,8 @@ const STEAM_DATA = {
         {
           "date": "2026-12-29",
           "peak": 36734,
-          "avg": 19076,
-          "n": 21
+          "avg": 18203,
+          "n": 23
         }
       ],
       "history": [
@@ -10588,8 +11549,8 @@ const STEAM_DATA = {
         {
           "date": "2026-11-29",
           "peak": 133174,
-          "avg": 48202,
-          "n": 4
+          "avg": 75412,
+          "n": 2
         },
         {
           "date": "2026-11-30",
@@ -10768,8 +11729,8 @@ const STEAM_DATA = {
         {
           "date": "2026-12-29",
           "peak": 36734,
-          "avg": 19076,
-          "n": 21
+          "avg": 18203,
+          "n": 23
         }
       ]
     }
@@ -11048,7 +12009,7 @@ const read=i=>!!STATE.read[stateKey(i)], starred=i=>!!STATE.star[stateKey(i)];
 const inTopic=(i,t)=>t==="star"?starred(i):t==="all"||i.topic===t;
 let range="all", category="", unreadOnly=false, newsDays=7;
 let compact=PREFS.compact===true;
-let steamRange=["7","30","180"].includes(PREFS.steamRange)?PREFS.steamRange:"7";
+let steamRange=["7","30","180","365","all"].includes(PREFS.steamRange)?PREFS.steamRange:"7";
 let selected=[], expanded=new Set(), lastDay="";
 function matchNews(){
   const terms=queryTerms(QUERY);
@@ -11459,7 +12420,9 @@ document.getElementById("ytPanel").addEventListener("click",e=>{
 /* ---------------- Steam 在线人数 ---------------- */
 function fmtN(n){ return (n===null || n===undefined) ? "—" : Number(n).toLocaleString("en-US"); }
 
+const steamPlots=new Map();
 function renderSteam(){
+  steamPlots.clear();
   const st=loadSteamStore(), all=STEAM_DATA.games||[], games=visibleSteam(st);
   const ids=[...boardGameIds(st)];
   const hasDefaults=games.some(g=>cloudGame(g.appId));
@@ -11525,22 +12488,17 @@ function restoreHiddenGames(){
   if(saveSteamStore(st)){redrawSteam();toast("已恢复默认游戏");}
 }
 
-/* 7 日 / 30 日 / 半年（180 天）视图：从 history（或旧的 daily）里截取对应范围 */
+/* 按最后一次采样所在的 UTC 日期回溯。历史中保留真实的日期间隔。 */
 function gameSeries(g, rangeDays){
-  const hist = (Array.isArray(g.history) ? g.history : []).filter(r=>r && typeof r.date==="string");
-  const daily = (Array.isArray(g.daily) ? g.daily : []).filter(r=>r && typeof r.date==="string");
-  const byDate = (a,b)=>a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
-  const src = (hist.length ? hist : daily).slice().sort(byDate);
-  if(!src.length) return [];
-  if(rangeDays <= 7) return daily.length ? daily.slice().sort(byDate) : src.slice(-7);
-  const end = Date.parse(src[src.length-1].date);
-  const from = end - (rangeDays - 1) * 86400000;
-  return src.filter(r=>Date.parse(r.date) >= from);
+  const src = Array.isArray(g.history) && g.history.length ? g.history : (g.daily || []);
+  if(!src.length || rangeDays==="all") return src;
+  const from = Date.parse(src[src.length-1].date) - (Number(rangeDays)-1)*86400000;
+  return src.filter(r=>Date.parse(r.date)>=from);
 }
 
 function gamePanelHTML(g, i){
   const c = GCOLORS[i % GCOLORS.length];
-  const rangeDays = Number(steamRange) || 7;
+  const rangeDays = steamRange==="all" ? "all" : Number(steamRange);
   const rows = gameSeries(g, rangeDays);
   const mine=!cloudGame(g.appId);
   return '<section class="gpanel" data-appid="'+esc(g.appId)+'">'+
@@ -11560,20 +12518,20 @@ function gamePanelHTML(g, i){
       '<div class="gkpi atp"><div class="n">'+fmtN(g.allTimePeak)+'</div><div class="l">历史峰值'+(g.allTimePeakDate?' '+esc(String(g.allTimePeakDate).replace("-","/")):'')+'</div></div>'+
     '</div>'+
     (g.liveOnly?'<div class="gp-pending">Steam 暂时只提供在线人数，历史走势稍后自动重试。</div>':
-      '<div class="gp-chart">'+gameChartSVG(g, rows, c)+'<div class="gtip"></div></div>')+
+      '<div class="gp-chart">'+gameChartSVG(g, rows, c)+'<div class="gtip" role="status"></div></div>')+
     '<div class="gp-note">'+(g.updatedAt?'<span class="gp-sample">'+(mine?'自选 · 北京时间 ':'上次获取 ')+esc(stamp(g.updatedAt))+'</span>':'')+
       (mine && steamProblems.has(g.appId)?'<span>保留上次数据</span>'+steamErrorHTML(g.appId):'')+
-      (g.liveOnly?'':gameNoteHTML(g, rangeDays))+
+      (g.liveOnly?'':gameNoteHTML(g, rangeDays, rows))+
       '<a class="gp-link" href="https://steamdb.info/app/'+encodeURIComponent(g.appId)+'/" target="_blank" rel="noopener noreferrer">SteamDB</a></div>'+
   '</section>';
 }
 
-/* 单个游戏的折线图：rows 为当前时间范围（7 日 / 30 日 / 半年）内的日度行 */
+/* 单个游戏的折线图，横轴与真实采样间隔成比例。 */
 function gameChartSVG(g, rows, c){
   if(!rows || rows.length < 2){
     return '<div style="color:var(--t3);font-size:12.5px;padding:22px 0;text-align:center">日度数据不足，无法绘制</div>';
   }
-  const W=560, H=190, pl=46, pr=16, pt=16, pb=28;
+  const W=560, H=190, pl=46, pr=22, pt=16, pb=28;
   const raw = Math.max(...rows.map(d=>Number(d.peak)||0).concat([1]));
   const mag = Math.pow(10, String(Math.floor(raw)).length - 2) || 1000;
   const yMax = Math.ceil(raw / (mag*2)) * (mag*2) || 1;
@@ -11599,7 +12557,9 @@ function gameChartSVG(g, rows, c){
     }
     return indices;
   }
-  const labelIdx=ticks(n<=8?8:6), dotIdx=ticks(15);
+  const showYear=span>=180*86400000 || (span>60*86400000 && rows[0].date.slice(0,4)!==rows[n-1].date.slice(0,4));
+  const labelIdx=ticks(showYear?5:n<=8?8:6), dotIdx=ticks(15);
+  const labelGap=showYear?76:48;
   let prevLabel=-Infinity;
   let axis = "", dots = "";
   rows.forEach((d,i)=>{
@@ -11607,69 +12567,78 @@ function gameChartSVG(g, rows, c){
     const pk = Number(d.peak) || 0;
     const av = (d.avg == null || d.avg === "") ? null : (Number(d.avg) || 0);
     const ns = Number(d.n) || 0;
-    if(labelIdx.has(i) && (isLast || (X(i)-prevLabel>=44 && X(n-1)-X(i)>=44))){
+    if(labelIdx.has(i) && (isLast || (X(i)-prevLabel>=labelGap && X(n-1)-X(i)>=labelGap))){
       prevLabel=X(i);
-      axis += '<text x="'+X(i).toFixed(1)+'" y="'+(H-9)+'" fill="'+(isLast?"#9AA5BC":"#68738C")+'" font-size="'+(n>8?"9":"9.5")+'" text-anchor="middle" font-weight="'+(isLast?"700":"400")+'" font-family="-apple-system,sans-serif">'+esc(String(d.date).slice(5).replace("-","/"))+'</text>';
+      const label=showYear?d.date.slice(0,7).replace("-","/"):d.date.slice(5).replace("-","/");
+      const anchor=showYear && isLast?"end":"middle";
+      axis += '<text x="'+X(i).toFixed(1)+'" y="'+(H-9)+'" fill="'+(isLast?"#9AA5BC":"#68738C")+'" font-size="'+(n>8?"9":"9.5")+'" text-anchor="'+anchor+'" font-weight="'+(isLast?"700":"400")+'" font-family="-apple-system,sans-serif">'+esc(label)+'</text>';
     }
     if(dotIdx.has(i)){
       dots += '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(pk).toFixed(1)+'" r="'+(isLast?4.5:(n>12?2.8:3.4))+'"'+
         ' fill="'+(isLast?"#0B0E14":c)+'" stroke="'+c+'" stroke-width="'+(isLast?2.4:1.8)+'"'+
-        ' tabindex="0" data-d="'+esc(d.date)+'" data-p="'+pk+'" data-a="'+(av==null?"":av)+'" data-n="'+ns+'">'+
+        ' tabindex="0" data-idx="'+i+'" data-d="'+esc(d.date)+'" data-p="'+pk+'" data-a="'+(av==null?"":av)+'" data-n="'+ns+'">'+
         '<title>'+esc(g.abbr||g.name)+' · '+esc(d.date)+'\n峰值 '+fmtN(pk)+'\n日均 '+fmtN(av)+(ns?'\n采样 '+ns+' 次':'')+'</title></circle>';
     }
   });
 
   const pts = rows.map((d,i)=>({x:X(i), y:Y(Number(d.peak)||0)}));
+  steamPlots.set(String(g.appId),{rows,pts});
   const dAll = pts.map((p,k)=>(k?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)).join(" ");
   const area = dAll + " L"+pts[pts.length-1].x.toFixed(1)+" "+(H-pb)+" L"+pts[0].x.toFixed(1)+" "+(H-pb)+" Z";
   const solid = pts.slice(0, pts.length-1).map((p,k)=>(k?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)).join(" ");
   const a = pts[pts.length-2], b = pts[pts.length-1];
   const dash = "M"+a.x.toFixed(1)+" "+a.y.toFixed(1)+" L"+b.x.toFixed(1)+" "+b.y.toFixed(1);
   const last = rows[n-1];
+  const incomplete=last.date===new Date().toISOString().slice(0,10);
   const valueLabel = '<text x="'+(b.x-7)+'" y="'+(b.y-9)+'" fill="'+c+'" font-size="11" text-anchor="end" font-weight="700" font-family="-apple-system,sans-serif">'+fmtN(last.peak)+'</text>';
 
-  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet">'+
+  return '<svg viewBox="0 0 '+W+' '+H+'" aria-label="'+esc((g.nameCn||g.name)+' 在线人数峰值，'+rows[0].date+' 至 '+last.date)+'" preserveAspectRatio="xMidYMid meet">'+
     grid+labels+
     '<path d="'+area+'" fill="'+c+'" opacity="0.09"/>'+
     '<path d="'+solid+'" fill="none" stroke="'+c+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'+
-    '<path d="'+dash+'" fill="none" stroke="'+c+'" stroke-width="2.2" stroke-dasharray="4 4" stroke-linecap="round"/>'+
-    axis+dots+valueLabel+
+    '<path d="'+dash+'" fill="none" stroke="'+c+'" stroke-width="2.2" stroke-dasharray="'+(incomplete?"4 4":"none")+'" stroke-linecap="round"/>'+
+    axis+dots+'<circle class="gp-probe" r="5" fill="'+c+'" stroke="var(--panel)" stroke-width="2" pointer-events="none" visibility="hidden"/>'+valueLabel+
   '</svg>';
 }
 
-function gameNoteHTML(g, rangeDays){
-  const rows = gameSeries(g, rangeDays);
-  const last = rows.length ? String(rows[rows.length-1].date) : "";
-  const hit = rangeDays <= 7 ? (g.daily||[]).find(x=>x.date === last) : null;
-  const n = hit && hit.n ? (Number(hit.n) || 0) : 0;
-  const label = rangeDays >= 180 ? "半年（180 天）" : rangeDays + " 天";
-  let out = '<span>过去 '+label+'每日峰值'+(rangeDays >= 180?'（较早月份为月度采样）':'')+' · 轻触或悬停圆点查看数据</span>';
-  if(last!==new Date().toISOString().slice(0,10)) return out+'<span>· 最后采样日 '+esc(last)+'（UTC）</span>';
-  if(rangeDays <= 7) out += '<span>· 末段虚线 = '+esc(last.slice(5).replace("-","/"))+' 未走完'+(n?'（采样 '+n+' 次）':'')+'</span>';
-  else out += '<span>· 末段虚线 = '+esc(last.slice(5).replace("-","/"))+' 当天未过完（UTC）</span>';
-  if(rangeDays > 7 && !(Array.isArray(g.history) && g.history.length)) out += '<span>· 该游戏暂无这种范围的历史数据，下次云端刷新后补全</span>';
+function gameNoteHTML(g, rangeDays, rows){
+  if(!rows.length) return '<span>暂无历史采样</span>';
+  const first=rows[0].date, last=rows[rows.length-1].date;
+  const label=rangeDays==="all"?"全部历史":rangeDays===365?"近一年":rangeDays===180?"近半年":"过去 "+rangeDays+" 天";
+  const period=first===last?first:first+" 至 "+last;
+  const sparse=rows.some((d,i)=>i>0 && Date.parse(d.date)-Date.parse(rows[i-1].date)>7*86400000);
+  let out='<span class="gp-window">'+label+' · '+esc(period.replaceAll("-","/"))+'</span>';
+  if(g.limitedHistory && (rangeDays===365 || rangeDays==="all")){
+    out+='<span>'+(steamProblems.has(g.appId)?'当前仅显示旧缓存':'正在补取更早的记录…')+'</span>';
+  }
+  out+='<span>'+(sparse?"较早记录为月度采样":"每日峰值")+' · 轻触或悬停查看数据</span>';
+  if(last===new Date().toISOString().slice(0,10)) out+='<span>末段虚线为当日未完数据（UTC）</span>';
   return out;
 }
 
 /* ---------------- 图表悬浮气泡 ---------------- */
 const WK = ["日","一","二","三","四","五","六"];
 function hideTips(){
-  document.querySelectorAll("#gpanels .gtip.on").forEach(t=>t.classList.remove("on"));
+  document.querySelectorAll("#gpanels .gtip.on").forEach(t=>{
+    t.classList.remove("on");
+    t.parentElement.querySelector(".gp-probe")?.setAttribute("visibility","hidden");
+  });
 }
 function showTip(circle){
   const wrap = circle.closest ? circle.closest(".gp-chart") : null;
   if(!wrap) return;
   const tip = wrap.querySelector(".gtip");
   if(!tip) return;
+  if(!circle.classList.contains("gp-probe")) wrap.querySelector(".gp-probe")?.setAttribute("visibility","hidden");
   const d = circle.getAttribute("data-d") || "";
   const p = circle.getAttribute("data-p");
   const a = circle.getAttribute("data-a");
   const n = circle.getAttribute("data-n");
   const wk = d ? "周" + WK[new Date(d+"T00:00:00Z").getUTCDay()] : "";
   tip.innerHTML =
-    '<div class="gt-d">'+esc(d.slice(5).replace("-","/"))+'<span>'+esc(wk)+'</span></div>'+
+    '<div class="gt-d">'+esc(d.replaceAll("-","/"))+'<span>'+esc(wk)+'</span></div>'+
     '<div class="gt-r"><span>峰值</span><b class="hl">'+fmtN(p)+'</b></div>'+
-    (a !== null && a !== "" ? '<div class="gt-r"><span>日均</span><b>'+fmtN(a)+'</b></div>' : '')+
+    (Number(n)>1 && a !== null && a !== "" ? '<div class="gt-r"><span>日均</span><b>'+fmtN(a)+'</b></div>' : '')+
     (n ? '<div class="gt-r"><span>采样</span><b>'+esc(n)+' 次</b></div>' : '');
   tip.classList.add("on");
   const cr = circle.getBoundingClientRect();
@@ -11679,6 +12648,34 @@ function showTip(circle){
   x = Math.max(half + 4, Math.min(wr.width - half - 4, x));
   tip.style.left = x + "px";
   tip.style.top = (cr.top - wr.top) + "px";
+}
+// 圆点只是刻度。按日期找到光标附近的真实采样，长时间段也能逐条查看。
+function inspectSteamPoint(svg,clientX,step=0){
+  const plot=steamPlots.get(svg.closest(".gpanel").dataset.appid);
+  const probe=svg.querySelector(".gp-probe");
+  if(!plot || !probe) return;
+  const {rows,pts}=plot;
+  let i=0;
+  if(step){
+    const current=probe.getAttribute("visibility")==="visible"?probe:svg.querySelector(":focus");
+    i=Math.min(pts.length-1,Math.max(0,Number(current?.dataset.idx||0)+step));
+  }else{
+    const rect=svg.getBoundingClientRect();
+    const x=(clientX-rect.left)*svg.viewBox.baseVal.width/rect.width;
+    let hi=pts.length-1;
+    while(i<hi){
+      const mid=(i+hi)>>1;
+      if(x>(pts[mid].x+pts[mid+1].x)/2) i=mid+1;
+      else hi=mid;
+    }
+  }
+  if(probe.getAttribute("visibility")==="visible" && probe.dataset.idx===String(i)) return;
+  const d=rows[i];
+  Object.assign(probe.dataset,{idx:i,d:d.date,p:d.peak,a:d.avg??"",n:d.n});
+  probe.setAttribute("cx",pts[i].x);
+  probe.setAttribute("cy",pts[i].y);
+  probe.setAttribute("visibility","visible");
+  showTip(probe);
 }
 function bindChartTips(){
   const gp = document.getElementById("gpanels");
@@ -11691,8 +12688,27 @@ function bindChartTips(){
   gp.addEventListener("focusin",e=>{const c=pick(e);if(c) showTip(c);});
   gp.addEventListener("focusout",hideTips);
   gp.addEventListener("mouseover", e=>{ const c = pick(e); if(c) showTip(c); });
-  gp.addEventListener("mouseout",  e=>{ const c = pick(e); if(c) hideTips(); });
-  gp.addEventListener("click",     e=>{ const c = pick(e); if(c) showTip(c); else hideTips(); });
+  gp.addEventListener("pointermove",e=>{
+    const svg=e.target.closest(".gp-chart svg");
+    if(svg && !pick(e)) inspectSteamPoint(svg,e.clientX);
+  });
+  gp.addEventListener("pointerout",e=>{
+    const svg=e.target.closest(".gp-chart svg");
+    if(svg && e.pointerType!=="touch" && !svg.contains(e.relatedTarget)) hideTips();
+  });
+  gp.addEventListener("click",e=>{
+    const svg=e.target.closest(".gp-chart svg");
+    hideTips();
+    if(pick(e)) showTip(pick(e));
+    else if(svg) inspectSteamPoint(svg,e.clientX);
+  });
+  gp.addEventListener("keydown",e=>{
+    if(e.key==="Escape") hideTips();
+    const dot=pick(e);
+    if(!dot || !["ArrowLeft","ArrowRight"].includes(e.key)) return;
+    e.preventDefault();
+    inspectSteamPoint(dot.ownerSVGElement,0,e.key==="ArrowRight"?1:-1);
+  });
   window.addEventListener("scroll", hideTips, true);
 }
 
@@ -11712,7 +12728,7 @@ function cloudGameIds(){ return new Set((STEAM_DATA.games||[]).map(g=>String(g.a
 function cloudGame(appId){ return (STEAM_DATA.games||[]).find(g=>String(g.appId)===String(appId)) || null; }
 
 // 浏览器记录关注的 AppID，数字单独缓存。默认游戏保留页面自带的快照。
-const STEAM_LOOKUP="https://steam-lookup-sr2100.ciaociaodarcy.chatgpt.site/v1/steam/";
+const STEAM_LOOKUP="https://steam-lookup-sr2100.ciaociaodarcy.chatgpt.site/v2/steam/";
 const STEAM_CACHE="wb_newshub_stats_v1:";
 const STEAM_MAX=40;
 const steamLoads=new Map(), steamProblems=new Map(), steamMemory=new Map();
@@ -11761,7 +12777,7 @@ function parseGameAppId(q){
 function asSteamGame(data,id){
   const validCount=n=>Number.isSafeInteger(n)&&n>=0&&n<1e9;
   if(!data || data.appId!==id || !validCount(data.current) || !Array.isArray(data.history)
-    || data.history.length>180 || !Number.isFinite(Date.parse(data.sampleAt))) return null;
+    || data.history.length>30000 || !Number.isFinite(Date.parse(data.sampleAt))) return null;
   const liveOnly=data.source==="Steam" && !data.history.length;
   if(!liveOnly && (data.source!=="SteamCharts" || !data.history.length ||
     !validCount(data.peak24h) || !validCount(data.allTimePeak))) return null;
@@ -11789,6 +12805,8 @@ function steamSnapshot(id){
   if(!stored || !Number.isFinite(stored.at) || stored.at>Date.now()) return null;
   const game=asSteamGame(stored.data,id);
   if(!game) return null;
+  // 老缓存仅含半年。可先展示，但首次打开就获取完整历史。
+  game.limitedHistory=stored.version!==2;
   const result={at:stored.at,game};
   steamMemory.set(id,result);
   return result;
@@ -11807,7 +12825,7 @@ function refreshSteam(){
   for(const id of boardGameIds(st)){
     if(cloudGame(id)||steamLoads.has(id)) continue;
     const old=steamSnapshot(id);
-    if(old && Date.now()-old.at<(old.game.liveOnly?120000:600000)) continue;
+    if(old && !old.game.limitedHistory && Date.now()-old.at<(old.game.liveOnly?120000:600000)) continue;
     const issue=steamProblems.get(id);
     if(issue && (issue.manual || Date.now()-issue.at<120000)) continue;
     if(steamLoads.size>=3) break;
@@ -11831,7 +12849,7 @@ async function getSteamStats(id){
     if(game.liveOnly && old && !old.game.liveOnly) throw Error("history");
     const at=Date.now();
     steamMemory.set(id,{game,at});
-    writeJSON(STEAM_CACHE+id,{at,data});
+    writeJSON(STEAM_CACHE+id,{version:2,at,data});
   }catch(error){
     if(steamLoads.get(id)!==controller) return;
     const label=error.message==="not_game"?"这个编号不是游戏，请核对 AppID。":

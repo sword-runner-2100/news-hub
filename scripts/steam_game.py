@@ -10,7 +10,7 @@
     python3 scripts/steam_game.py --action add --appid 730 --dry-run
 
 添加：用 Steam 官方 IStoreBrowseService 取简中名、英文名、开发商与方形图标，用 SteamCharts 取近 7 天
-      与近 180 天（30 日 / 半年视图用）的日度数据，整页校验通过后才写回；最多同时保留 MAX_GAMES 款。
+      与全部可用历史采样，整页校验通过后才写回；最多同时保留 MAX_GAMES 款。
 移除：从 STEAM_DATA.games 删除对应 AppID（至少保留一款游戏）；不做网络请求。
 结果写入 GITHUB_OUTPUT（changed / summary / game / revision 由工作流补），工作流负责提交、推送与 Pages 构建。
 """
@@ -162,7 +162,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--action", required=True, choices=("add", "remove"))
     parser.add_argument("--appid", required=True, help="Steam AppID，3~9 位数字")
-    parser.add_argument("--days", type=int, default=7, help="daily 字段保留天数，默认 7（history 固定 180 天）")
+    parser.add_argument("--days", type=int, default=7, help="daily 字段保留天数，默认 7，history 保留所有可用采样")
     parser.add_argument("--dry-run", action="store_true", help="只打印结果，不修改页面")
     args = parser.parse_args()
 
@@ -235,7 +235,7 @@ def main():
         write_output(changed="false", summary=message)
         return
 
-    detail = "「%s」（%s）当前 %s 人在线，24 小时峰值 %s 人，历史序列 %d 天" % (
+    detail = "「%s」（%s）当前 %s 人在线，24 小时峰值 %s 人，历史序列 %d 条" % (
         entry["nameCn"], entry["name"], format(entry["current"], ","),
         format(entry["peak24h"], ","), len(entry.get("history") or []))
     if args.dry_run:

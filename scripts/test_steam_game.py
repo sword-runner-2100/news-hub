@@ -1,4 +1,4 @@
-"""离线验证云端增删脚本：元数据解析、带 180 天历史的追加、移除、幂等与上限。"""
+"""离线验证默认游戏增删脚本的元数据解析、全量历史、移除、幂等与上限。"""
 import unittest
 from datetime import datetime, timedelta, timezone
 
@@ -56,7 +56,7 @@ class MetaTest(unittest.TestCase):
 
 class ApplyAddTest(unittest.TestCase):
     def test_adds_game_with_history(self):
-        html, entry, status = sg.apply_add(fixture(), "730", META, series(), NOW)
+        html, entry, status = sg.apply_add(fixture(), "730", META, series(days=366), NOW)
         self.assertEqual(status, "added")
         data, _ = check_page(html)
         games = data["STEAM"]["games"]
@@ -65,8 +65,10 @@ class ApplyAddTest(unittest.TestCase):
         self.assertEqual(added["abbr"], "CS2")
         self.assertEqual(added["icon"], ICON)
         self.assertEqual(len(added["daily"]), 7)
-        self.assertEqual(len(added["history"]), 180)
+        self.assertEqual(len(added["history"]), 366)
+        self.assertEqual(added["history"][0]["date"], "2025-12-29")
         self.assertEqual(added["history"][-1]["date"], "2026-12-29")
+        self.assertTrue(upd.valid_counts(added))
         self.assertEqual([g.get("updatedAt") for g in games[:2]], ["2026-12-29T09:00"] * 2)
         self.assertEqual(data["STEAM"]["updatedAt"], "2026-12-29T19:40")
         self.assertEqual(games[0]["current"], 1)

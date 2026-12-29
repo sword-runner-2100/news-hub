@@ -22,8 +22,8 @@
     allTimePeak      全量数据里的最大值
     allTimePeakDate  峰值所在月份（数据为月度点，只能精确到月，格式 YYYY-MM）
     daily            [{date, peak, avg, n}, ...] 最近 --days 天（默认 7）按日期升序，页面默认视图用
-    history          最近 180 天的日度聚合（SteamCharts 近 ~30 天为小时点、~90 天为日点、更早为月度点，
-                     所以更早的日期会是 n=1 的月度采样），供页面 30 日 / 半年视图使用
+    history          全部可用采样按 UTC 日期聚合，供 30 日、半年、一年和全部视图使用。
+                     较早的数据可能只有月度采样，保留原日期，不填充缺失日期。
 """
 
 import argparse
@@ -51,7 +51,6 @@ DEFAULT_APPS = [
 ]
 ENDPOINT = "https://steamcharts.com/app/{appId}/chart-data.json"
 META_KEYS = ("appId", "name", "nameCn", "abbr", "dev", "icon")
-HISTORY_DAYS = 180
 
 
 def load_apps(html_path=HTML_PATH):
@@ -101,33 +100,23 @@ def fetch_series(app_id, timeout=25):
 def summarize(app, series, days):
     if not series:
         return None
-    last_ts = series[-1][0]
+    last_ts, cur = max(series, key=lambda point: point[0])
     last_dt = datetime.fromtimestamp(last_ts / 1000, UTC)
 
-    cur = series[-1][1]
     peak24h = max(v for ts, v in series if ts >= last_ts - 86400000)
     ap_ts, ap_val = max(series, key=lambda x: x[1])
     ap_month = datetime.fromtimestamp(ap_ts / 1000, UTC).strftime("%Y-%m")
 
-    end_day = last_dt.date()
-    start_day = end_day - timedelta(days=days - 1)
+    start_day = (last_dt.date() - timedelta(days=days - 1)).isoformat()
     buckets = {}
-    history_start = end_day - timedelta(days=HISTORY_DAYS - 1)
-    history_buckets = {}
     for ts, v in series:
-        d = datetime.fromtimestamp(ts / 1000, UTC).date()
-        if start_day <= d <= end_day:
-            buckets.setdefault(d, []).append(v)
-        if history_start <= d <= end_day:
-            history_buckets.setdefault(d, []).append(v)
+        d = datetime.fromtimestamp(ts / 1000, UTC).date().isoformat()
+        buckets.setdefault(d, []).append(v)
 
-    def rows(source):
-        return [{"date": str(d), "peak": max(vals),
-                 "avg": round(sum(vals) / len(vals)), "n": len(vals)}
-                for d, vals in sorted(source.items())]
-
-    daily = rows(buckets)
-    history = rows(history_buckets)
+    history = [{"date": d, "peak": max(vals),
+                "avg": round(sum(vals) / len(vals)), "n": len(vals)}
+               for d, vals in sorted(buckets.items())]
+    daily = [row for row in history if row["date"] >= start_day]
 
     info = {k: app[k] for k in META_KEYS if app.get(k) not in (None, "")}
     info.update({

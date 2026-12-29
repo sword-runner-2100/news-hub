@@ -105,8 +105,9 @@ def run_checks(files):
         chk("Steam 游戏列表（至少 1 款且 AppID 唯一）",
             len(games) >= 1 and len(game_ids) == len(set(game_ids)))
         chk("Steam 近 7 天窗口", len(games) >= 1 and all(len(g.get("daily", [])) <= 7 for g in games))
-        chk("Steam 历史序列（30 日 / 半年视图）",
-            all(isinstance(g.get("history"), list) and len(g["history"]) > 7
+        chk("Steam 历史序列覆盖近期采样",
+            all(isinstance(g.get("history"), list) and g.get("daily")
+                and g["history"][-len(g["daily"]):] == g["daily"]
                 and all(len(r.get("date", "")) == 10 for r in g["history"]) for g in games))
         chk("YouTube videoId 唯一", len({v.get("videoId") for v in vids}) == len(vids), "%d 条" % len(vids))
         chk("评论区总结为精简结论（不重复统计数字）",
@@ -194,8 +195,10 @@ def run_checks(files):
             "wb_newshub_local_games_v1", 'data-gdel=')))
     chk("添加游戏：站内只读取数", all(x in html for x in (
             "async function getSteamStats", "fetch(STEAM_LOOKUP+id", "function gameSeries",
-            'data-srange="180"', "wb_newshub_steam_v3", 'credentials:"omit"'))
+            "wb_newshub_steam_v3", 'credentials:"omit"'))
         and all(x not in html for x in ("personal-access-tokens/new", "/dispatches", "saveGhToken", "api.github.com/repos/")))
+    chk("Steam 时间范围（7 日、30 日、半年、一年、全部）",
+        re.findall(r'<button\b[^>]*\bdata-srange="([^"]+)"', html) == ["7", "30", "180", "365", "all"])
     chk("Steam 卡片图标与数据源链接", "gavatar-img" in html and "steamSources" in html)
     return R
 
@@ -225,7 +228,9 @@ SELF_TESTS = [
         r'\1"An English summary"', h, count=1), "含 AI 总结"),
     ("删掉添加游戏入口", lambda h: h.replace('id="gameAddBtn"', 'id="x"', 1), "添加游戏："),
     ("删掉站内取数函数", lambda h: h.replace("async function getSteamStats(", "async function removedDispatch(", 1), "站内只读取数"),
-    ("删掉时间范围按钮", lambda h: h.replace('data-srange="180"', 'data-srange="x"', 1), "站内只读取数"),
+    ("删掉半年按钮", lambda h: h.replace('data-srange="180"', 'data-srange="x"', 1), "Steam 时间范围"),
+    ("删掉一年按钮", lambda h: h.replace('data-srange="365"', 'data-srange="x"', 1), "Steam 时间范围"),
+    ("删掉全部按钮", lambda h: h.replace('data-srange="all"', 'data-srange="x"', 1), "Steam 时间范围"),
 ]
 
 

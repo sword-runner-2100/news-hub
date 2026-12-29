@@ -4,6 +4,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const page = fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
+const history=['2012-07-01','2026-04-01','2026-10-01',...Array.from({length:30},(_,i)=>
+  new Date(Date.UTC(2026,11,i)).toISOString().slice(0,10)
+)].map(date=>({date,peak:10,avg:10,n:1}));
 const take=(a,b)=>page.slice(page.indexOf(a),page.indexOf(b,page.indexOf(a)+a.length));
 const site=[
   take('/* <<<STEAM_DATA_START','/* <<<STEAM_DATA_END'),
@@ -29,13 +32,49 @@ function create(box = new Map()){
     fetch:async (url,options)=>{
       calls.push({url,options});
       const id=url.split('/').at(-1);
-      return {ok:true,json:async()=>({...ctx.db.games[0],appId:id,nameCn:'测试游戏',sampleAt:'2026-12-29T20:00:00Z',source:'SteamCharts'})};
+      return {ok:true,json:async()=>({appId:id,nameCn:'测试游戏',current:10,peak24h:10,allTimePeak:10,
+        history,sampleAt:'2026-12-29T20:00:00Z',source:'SteamCharts'})};
     }};
   vm.runInNewContext(site,ctx);
   return {ctx,get,calls,box};
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-test('link handling and read-only fetch, three ranges, refresh, error, remove',async()=>{
+test('five UTC windows preserve sparse dates and include the first day of each range',()=>{
+  const {ctx}=create();
+  const end=Date.UTC(2026,11,29);
+  const ages=[4100,730,365,364,270,180,179,30,29,7,6,2,0];
+  const history=ages.map(age=>({date:new Date(end-age*86400000).toISOString().slice(0,10),peak:5,avg:5,n:1}));
+  const game={history,daily:history.slice(-3)};
+  for(const [range,count] of [[7,3],[30,5],[180,7],[365,10],['all',13]]){
+    const rows=ctx.gameSeries(game,range);
+    assert.deepEqual(Array.from(rows,r=>r.date),history.slice(-count).map(r=>r.date),String(range));
+  }
+  assert.deepEqual(ctx.gameSeries({daily:game.daily},'all'),game.daily);
+});
+test('old snapshots stay visible during a v2 refresh and are replaced by a versioned cache',async()=>{
+  const id='730', key='wb_newshub_stats_v1:'+id;
+  const {ctx,get,calls,box}=create();
+  const cached={...ctx.db.games[0],appId:id,nameCn:'旧快照',sampleAt:'2026-12-29T20:00:00Z',source:'SteamCharts'};
+  cached.history=history.slice(-31);
+  box.set(ctx.key,JSON.stringify({ids:[id],hidden:[]}));
+  box.set(key,JSON.stringify({at:Date.now(),data:cached}));
+  ctx.steamRange='all';
+  ctx.renderSteam();
+  assert.match(get('gpanels').innerHTML,/旧快照/);
+  assert.equal(ctx.steamSnapshot(id).game.limitedHistory,true);
+  assert.equal(calls.length,1);
+  assert.match(calls[0].url,/\/v2\/steam\/730$/);
+  await tick();
+  assert.match(get('gpanels').innerHTML,/测试游戏/);
+  const updated=JSON.parse(box.get(key));
+  assert.equal(updated.version,2);
+  assert.deepEqual(updated.data.history,history);
+  const next=create(box);
+  next.ctx.renderSteam();
+  assert.equal(next.calls.length,0);
+  assert.equal(next.ctx.steamSnapshot(id).game.limitedHistory,false);
+});
+test('link handling and read-only fetch, refresh, error, remove',async()=>{
   const {ctx,get,calls,box}=create();
   const id='730', n=ctx.db.games.length;
   for(const input of [id,'https://steamdb.info/app/730/charts/','store.steampowered.com/app/730/CS2/','https://steamcharts.com/app/730?ref=x'])assert.equal(ctx.parseGameAppId(input),id);
@@ -45,7 +84,9 @@ test('link handling and read-only fetch, three ranges, refresh, error, remove',a
   assert.equal(calls[0].options.credentials,'omit');assert.equal(calls[0].options.headers,undefined);
   await tick();assert.match(get('gpanels').innerHTML,/测试游戏/);
   const game=ctx.visibleSteam().find(g=>g.appId===id);
-  assert.equal(ctx.gameSeries(game,7).length,7);assert.equal(ctx.gameSeries(game,30).length,30);assert.ok(ctx.gameSeries(game,180).length>30);
+  for(const [range,count] of [[7,7],[30,30],[180,31],[365,32],['all',33]]){
+    assert.equal(ctx.gameSeries(game,range).length,count);
+  }
   const next=create(box);next.ctx.renderSteam();
   assert.equal(next.calls.length,0);assert.equal(next.ctx.visibleSteam().length,n+1);
   next.ctx.fetch=async()=>{throw Error('offline')};await next.ctx.getSteamStats(id);

@@ -1,4 +1,4 @@
-"""离线验证 fetch_steam 读取页面关注列表、回退逻辑与 180 天历史聚合（不联网）。"""
+"""离线验证 fetch_steam 读取页面关注列表、回退逻辑与全量历史聚合。"""
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -27,20 +27,38 @@ class FetchSteamListTest(unittest.TestCase):
         apps = fetch_steam.load_apps("/nonexistent/index.html")
         self.assertEqual([a["appId"] for a in apps], ["2507950", "2073620"])
 
-    def test_summarize_builds_180_day_history(self):
+    def test_summarize_keeps_all_available_history(self):
         end = datetime(2026, 12, 29, 12, tzinfo=timezone.utc)
-        series = [[int((end - timedelta(days=n)).timestamp() * 1000), 1000 + (199 - n) * 10] for n in range(199, -1, -1)]
+        series = [[int((end - timedelta(days=n)).timestamp() * 1000), 1000 + (365 - n) * 10]
+                  for n in range(365, -1, -1)]
         app = {"appId": "730", "name": "Counter-Strike 2", "nameCn": "CS2", "abbr": "CS2", "dev": "Valve"}
         info = fetch_steam.summarize(app, series, 7)
         self.assertEqual(len(info["daily"]), 7)
-        self.assertEqual(len(info["history"]), 180)
-        self.assertEqual(info["history"][0]["date"], "2026-07-03")
+        self.assertEqual(len(info["history"]), 366)
+        self.assertEqual(info["history"][0]["date"], "2025-12-29")
         self.assertEqual(info["history"][-1]["date"], "2026-12-29")
         dates = [r["date"] for r in info["history"]]
         self.assertEqual(dates, sorted(set(dates)))
         self.assertEqual(info["history"][-7:], info["daily"])
-        self.assertEqual(info["current"], 2990)
-        self.assertEqual(info["peak24h"], 2990)
+        self.assertEqual(info["current"], 4650)
+        self.assertEqual(info["peak24h"], 4650)
+
+    def test_sparse_history_uses_utc_sampling_dates_without_filling_gaps(self):
+        def sample(iso, count):
+            return [int(datetime.fromisoformat(iso + "+00:00").timestamp() * 1000), count]
+
+        series = [sample("2012-07-01T00:00", 700), sample("2026-12-22T23:59", 80),
+                  sample("2026-12-23T00:00", 30), sample("2026-12-29T01:00", 10),
+                  sample("2026-12-29T00:00", 20)]
+        info = fetch_steam.summarize({"appId": "730"}, series, 7)
+        self.assertEqual([r["date"] for r in info["history"]],
+                         ["2012-07-01", "2026-12-22", "2026-12-23", "2026-12-29"])
+        self.assertEqual(info["daily"], [{"date": "2026-12-23", "peak": 30, "avg": 30, "n": 1},
+                                         {"date": "2026-12-29", "peak": 20, "avg": 15, "n": 2}])
+        self.assertEqual(info["allTimePeak"], 700)
+        self.assertEqual(info["allTimePeakDate"], "2012-07")
+        self.assertEqual(info["current"], 10)
+        self.assertEqual(info["peak24h"], 20)
 
 
 if __name__ == "__main__":

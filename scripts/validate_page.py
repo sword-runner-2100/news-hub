@@ -68,7 +68,7 @@ def check_page(html):
         require(isinstance(section, dict) and valid_minute(section.get("updatedAt")),
                 "更新日期缺失或格式异常")
     games = steam.get("games")
-    # 云端清单可增删（页面「添加游戏 / 删除」），但至少保留一款且 AppID 不重复。
+    # 默认清单由维护者管理，至少保留一款且 AppID 不重复。
     require(isinstance(games, list) and len(games) >= 1, "Steam 游戏缺失或格式错误")
     game_ids = [str(g.get("appId")) if isinstance(g, dict) else "" for g in games]
     require(all(re.fullmatch(r"\d{3,9}", gid) for gid in game_ids)
@@ -87,7 +87,7 @@ def check_page(html):
         require(all(map(valid_day, dates)) and dates == sorted(set(dates)), "Steam 日期错误或重复")
         history = game.get("history")
         if history is not None:
-            require(isinstance(history, list) and 0 < len(history) <= 200, "Steam 历史序列长度异常")
+            require(isinstance(history, list) and history, "Steam 历史序列为空或格式错误")
             hdates = []
             for row in history:
                 require(isinstance(row, dict) and valid_day(row.get("date"))

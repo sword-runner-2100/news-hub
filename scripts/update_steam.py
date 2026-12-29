@@ -94,7 +94,7 @@ def valid_counts(game):
     for key in SERIES_FIELDS:
         if not valid_series(game.get(key), detailed=key in ("daily", "history")):
             return False
-    return len(game.get("history") or []) <= 200
+    return True
 
 
 def main():
@@ -154,7 +154,7 @@ def main():
             if isinstance(rows, list) and rows:
                 if g.get(fld) != rows:
                     g[fld] = rows
-                    touched.append("%s %d 天" % (SERIES_LABELS.get(fld, fld), len(rows)))
+                    touched.append("%s %d 条" % (SERIES_LABELS.get(fld, fld), len(rows)))
         if touched:
             changed.append((g.get("abbr") or aid, touched))
 

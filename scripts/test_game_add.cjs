@@ -5,10 +5,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 
 const pageURL = 'https://news-hub.test/';
-const history = Array.from({ length: 180 }, (_, i) => ({
+// 早期每月一个采样，近期逐日聚合。末日为 2026-06-29，1 年从 2025-06-30 起。
+const history = Array.from({ length: 72 }, (_, i) => ({
+  date: new Date(Date.UTC(2020, i, 1)).toISOString().slice(0, 10),
+  peak: 1000 + i, avg: 1000 + i, n: 1
+})).concat(Array.from({ length: 180 }, (_, i) => ({
   date: new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10),
   peak: 1000 + i, avg: 800 + i, n: 24
-}));
+})));
 function sample(appId, current = 1012) {
   return { appId, current, source: 'SteamCharts', history,
     sampleAt: history.at(-1).date + 'T12:00:00Z', peak24h: 1179, allTimePeak: 3500, allTimePeakDate: '2025-09' };
@@ -24,7 +28,7 @@ async function main() {
     await ctx.route(/^https?:/, route => {
       const req = route.request(), url = new URL(req.url());
       if (url.href === pageURL) return route.fulfill({ path: path.resolve(__dirname, '../index.html') });
-      const match = url.pathname.match(/^\/v1\/steam\/(\d+)$/);
+      const match = url.pathname.match(/^\/v2\/steam\/(\d+)$/);
       if (/(^|\.)(github\.com|githubusercontent\.com)$/.test(url.hostname) || req.headers().authorization ||
           req.method() !== 'GET' || (!match && ['fetch', 'xhr'].includes(req.resourceType()))) {
         unexpected.push(req.method() + ' ' + url.origin + url.pathname);
@@ -63,7 +67,7 @@ async function main() {
       return JSON.parse(await fs.readFile(await (await download).path(), 'utf8'));
     };
 
-    // 按名称搜索，再从 SteamDB 链接直接添加。校验当前人数、峰值和三种时间范围。
+    // 按名称搜索，再从 SteamDB 链接直接添加。校验当前人数、峰值和五种时间范围。
     await p.click('#gameAddBtn');
     await p.fill('#gameQ', 'Counter-Strike 2');
     await p.locator('.gres-txt b').filter({ hasText: 'Counter-Strike 2' }).first().waitFor();
@@ -75,17 +79,37 @@ async function main() {
     assert.deepEqual(requests, [id]);
     assert.deepEqual(await mine.locator('.gkpi .n').allTextContents(), ['1,012', '1,179', '3,500']);
     assert.equal(await p.locator('#ghTokenInput,.gdlg-connect').count(), 0);
-    const firstPoint = mine.locator('.gp-chart circle').first();
-    for (const days of [7, 30, 180]) {
+    const points = mine.locator('.gp-chart circle[data-d]:not(.gp-probe)');
+    const firstPoint = points.first();
+    const windows = [[7, '2026-06-23'], [30, '2026-05-31'], [180, '2026-01-01'],
+      [365, '2025-07-01'], ['all', '2020-01-01']];
+    assert.deepEqual(await p.locator('#steamRange button').allTextContents(), ['7 日', '30 日', '半年', '一年', '全部']);
+    for (const [days, start] of windows) {
       await p.click('[data-srange="' + days + '"]');
-      assert.equal(await firstPoint.getAttribute('data-d'), history.at(-days).date);
+      assert.equal(await p.getAttribute('#steamRange [aria-pressed="true"]', 'data-srange'), String(days));
+      assert.equal(await firstPoint.getAttribute('data-d'), start);
+      assert.equal(await points.last().getAttribute('data-d'), '2026-06-29');
+      if (days === 365 || days === 'all') {
+        const labels = await mine.locator('.gp-chart svg text').allTextContents();
+        assert.ok(labels.includes(start.slice(0, 7).replace('-', '/')));
+        assert.ok(labels.includes('2026/06'));
+      }
     }
     // 滚动时提示会收起，核对悬浮时填入的峰值即可。
     await firstPoint.dispatchEvent('mouseover');
     assert.equal(await mine.locator('.gtip .hl').textContent(), '1,000');
+    assert.match(await mine.locator('.gtip .gt-d').textContent(), /2020\/01\/01/);
+    // 键盘可逐条查看没有画出圆点的采样。
+    await firstPoint.press('ArrowRight');
+    assert.match(await mine.locator('.gtip .gt-d').textContent(), /2020\/02\/01/);
+    await firstPoint.press('ArrowLeft');
+    assert.match(await mine.locator('.gtip .gt-d').textContent(), /2020\/01\/01/);
+    assert.deepEqual(await p.evaluate(id => steamPlots.get(id).rows.map(row => row.date), id),
+      history.map(row => row.date));
     await p.reload();
     await live.waitFor();
-    assert.equal(await p.getAttribute('[data-srange="180"]', 'aria-pressed'), 'true');
+    assert.equal(await p.getAttribute('[data-srange="all"]', 'aria-pressed'), 'true');
+    assert.equal(await firstPoint.getAttribute('data-d'), history[0].date);
     assert.deepEqual(requests, [id], '刷新时应复用有效缓存');
     await p.click('#gameAddBtn');
     await p.fill('#gameQ', id);
