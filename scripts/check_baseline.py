@@ -188,17 +188,14 @@ def run_checks(files):
     chk("窄屏 .yt-body min-width:0", "flex:1;min-width:0}" in html)
     chk("筛选与搜索偏好持久化", "wb_newshub_prefs_v1" in html and "savePrefs()" in html)
     chk("手机断点单一来源", "window.WB_MOBILE_BP" in html)
-    ag = files.get(".github/workflows/add-game.yml", "")
     chk("添加游戏：入口、目录与本机增删", all(x in html for x in (
             'id="gameAddBtn"', "function addGameFromCatalog", "const STEAM_CATALOG = [",
             "function requestDeleteGame", "function restoreHiddenGames",
             "wb_newshub_local_games_v1", 'data-gdel=')))
-    sg = files.get(".github/workflows/steam-game.yml", "")
-    chk("添加游戏：一次连接后自动云端取数", all(x in html for x in (
-            "async function dispatchSteam", "actions/workflows/steam-game.yml/dispatches",
-            "personal-access-tokens/new", "async function syncSteamCloud", "function gameSeries",
-            'data-srange="180"', "wb_newshub_steam_v2"))
-        and "scripts/steam_game.py" in sg and "pages: write" in sg and "workflow_dispatch" in sg)
+    chk("添加游戏：站内只读取数", all(x in html for x in (
+            "async function getSteamStats", "fetch(STEAM_LOOKUP+id", "function gameSeries",
+            'data-srange="180"', "wb_newshub_steam_v3", 'credentials:"omit"'))
+        and all(x not in html for x in ("personal-access-tokens/new", "/dispatches", "saveGhToken", "api.github.com/repos/")))
     chk("Steam 卡片图标与数据源链接", "gavatar-img" in html and "steamSources" in html)
     return R
 
@@ -227,8 +224,8 @@ SELF_TESTS = [
     ("把 AI 总结改回外文", lambda h: re.sub(r'("aiSummary"\s*:\s*)"[^"]*"',
         r'\1"An English summary"', h, count=1), "含 AI 总结"),
     ("删掉添加游戏入口", lambda h: h.replace('id="gameAddBtn"', 'id="x"', 1), "添加游戏："),
-    ("删掉云端提交函数", lambda h: h.replace("async function dispatchSteam(", "async function removedDispatch(", 1), "一次连接后自动云端取数"),
-    ("删掉时间范围按钮", lambda h: h.replace('data-srange="180"', 'data-srange="x"', 1), "一次连接后自动云端取数"),
+    ("删掉站内取数函数", lambda h: h.replace("async function getSteamStats(", "async function removedDispatch(", 1), "站内只读取数"),
+    ("删掉时间范围按钮", lambda h: h.replace('data-srange="180"', 'data-srange="x"', 1), "站内只读取数"),
 ]
 
 

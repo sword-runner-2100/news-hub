@@ -578,23 +578,14 @@ html.is-mobile .yt-card.read .yt-rating{display:none}
 .gp-del{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:8px;font-size:12px;color:var(--t3);transition:.15s}
 .gp-del .ico{width:15px;height:15px}
 .gp-del:hover{color:var(--red);background:var(--bg2)}
-.gp-add{display:flex;align-items:center;gap:11px;width:100%;margin-top:13px;padding:11px 14px;border:1px dashed var(--border2);border-radius:var(--r);color:var(--t2);text-align:left;transition:border-color .16s,background .16s}
-.gp-add:hover{border-color:var(--acc1);background:var(--soft)}
-.gp-add>.ico{width:21px;height:21px;flex:none;color:var(--acc1)}
-.gp-add b{display:block;font-size:13.5px;font-weight:680;line-height:1.4}
-.gp-add small{display:block;font-size:11.5px;color:var(--t3);margin-top:1px}
-.gp-add:hover small{color:var(--acc1)}
-.gp-add .go{margin-left:auto;font-size:12px;color:var(--t3);flex:none}
-.gp-add:hover .go{color:var(--acc1)}
+.gp-add{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;color:var(--panel);background:var(--acc1);font-size:14px;font-weight:650;white-space:nowrap}
+.gp-add:hover{filter:brightness(1.09)}
+.gp-add .ico{width:17px;height:17px}
+.gpanel{scroll-margin-top:calc(var(--header) + 14px)}
 .gp-hidden-note{display:flex;align-items:center;gap:10px;margin-top:9px;padding:0 2px;font-size:12px;color:var(--t3)}
 .gp-hidden-note .plain{color:var(--acc1);font-size:12px;gap:4px}
-.gpanel.local{align-self:start;background:var(--panel)}
-.gp-local{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:14px 15px 15px;font-size:12.5px;color:var(--t2);line-height:1.65}
-.gp-tag{flex:none;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:650;color:var(--acc1);background:var(--soft)}
-.gp-local-txt{flex:1;min-width:200px}
-.gp-local-links{display:inline-flex;gap:12px;flex:none}
-.gp-local-links a,.gp-note .gp-link{color:var(--t2);text-decoration:underline;text-decoration-color:var(--border2);text-underline-offset:2px}
-.gp-local-links a:hover,.gp-note .gp-link:hover{color:var(--acc1)}
+.gp-note .gp-link{color:var(--t2);text-decoration:underline;text-decoration-color:var(--border2);text-underline-offset:2px}
+.gp-note .gp-link:hover{color:var(--acc1)}
 #steamSources{display:inline-flex;gap:6px;flex-wrap:wrap}
 .gdlg{width:min(560px,calc(100vw - 28px));max-height:min(690px,calc(100dvh - 40px));padding:0;border:1px solid var(--border);border-radius:16px;background:var(--panel);color:var(--t1);box-shadow:var(--shadow);overflow:hidden}
 .gdlg[open]{display:flex;flex-direction:column}
@@ -623,16 +614,39 @@ html.is-mobile .yt-card.read .yt-rating{display:none}
 .gres-empty{padding:26px 12px;text-align:center;color:var(--t3);font-size:12.5px;line-height:1.75}
 .gdlg-foot{flex:none;padding:10px 18px 14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--t3);line-height:1.65}
 .gdlg-foot a{color:var(--acc1)}
-html.is-mobile .gp-add{padding:10px 12px}
+html.is-mobile .steam-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 6px;margin-bottom:14px}
+html.is-mobile .gp-add{padding:8px 10px;margin-left:auto}
+html.is-mobile .steam-head .upd{order:4;max-width:144px;text-align:right}
+html.is-mobile .steam-head .steam-range{margin:0;justify-self:start}
+html.is-mobile .gdlg-search input{font-size:16px}
+html.is-mobile .gkpi .l{white-space:normal}
+html.is-mobile .steam-head h2{white-space:nowrap;width:max-content}
+html.is-mobile .gp-chart text{font-size:15px}
+html.is-mobile .gp-chart text:last-child{font-size:16px}
+html.is-mobile .gp-chart circle[data-d]{r:5px}
+html.is-mobile .gp-chart{padding:12px 16px 5px}
+html.is-mobile .gp-note{font-size:12px;line-height:1.5}
+html.is-mobile .gkpi .n{font-size:clamp(12px,3.9vw,16px)}
+html.is-mobile .gkpi{min-width:0}
+html.is-mobile .gkpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:370px){
+ html.is-mobile .steam-head h2{font-size:15px;letter-spacing:-.15px}
+ html.is-mobile .steam-head h2 svg,html.is-mobile .livedot{display:none}
+ html.is-mobile .steam-head .steam-range button{padding:5px 7px}
+ html.is-mobile .steam-head .upd{font-size:10px}
+ html.is-mobile .gp-add{font-size:13px}
+}
+
 html.is-mobile .gp-del{padding:7px;min-width:32px;min-height:32px;justify-content:center}
 html.is-mobile .gp-del span{display:none}
 html.is-mobile .gdlg{width:calc(100vw - 20px);max-height:calc(100dvh - 28px)}
 html.is-mobile .gdlg-head{padding:15px 14px 10px}
 html.is-mobile .gdlg-search{margin:0 14px}
 html.is-mobile .gdlg-foot{padding:9px 14px 12px}
-html.is-mobile .gres-add{min-height:32px}
+html.is-mobile .gres-add{min-height:38px}
+@media(max-height:490px){.gdlg-list{min-height:60px}.gdlg-head p,.gdlg-foot{display:none}}
 
-/* ---------- Steam 时间范围、云端同步与待取数卡片 ---------- */
+/* ---------- Steam 时间范围与查询状态 ---------- */
 .steam-head .steam-range{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--border);border-radius:9px;background:var(--panel2);margin-left:2px}
 .steam-range button{padding:4px 10px;border-radius:7px;font-size:12px;line-height:1.4;color:var(--t2);transition:.15s}
 .steam-range button:hover{color:var(--t1)}
@@ -641,32 +655,12 @@ html.is-mobile .gres-add{min-height:32px}
 .gp-pending{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:14px 15px 16px;font-size:12.5px;color:var(--t2);line-height:1.65}
 .gp-mini-btn{flex:none;padding:6px 11px;border-radius:8px;font-size:12px;font-weight:650;color:var(--acc1);background:var(--soft);border:1px solid transparent;transition:.15s}
 .gp-mini-btn:hover{background:var(--acc1);color:var(--panel)}
-.gp-mini-btn.ghost{background:transparent;border-color:var(--border2);color:var(--t2)}
-.gp-mini-btn.ghost:hover{border-color:var(--acc1);color:var(--acc1);background:transparent}
 .spinner{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--border2);border-top-color:var(--acc1);animation:spin .8s linear infinite;flex:none;vertical-align:-2px}
 @keyframes spin{to{transform:rotate(360deg)}}
-.gp-note-spin{display:inline-flex;align-items:center;gap:5px}
-.gdlg-list.is-plain{padding:0}
-.gdlg-connect{padding:4px 20px 20px;font-size:12.5px;color:var(--t2);line-height:1.75}
-.gdlg-connect h4{margin:0 0 6px;font-size:14px;color:var(--t1)}
-.gdlg-connect p{margin:0 0 8px}
-.gdlg-connect ol{margin:0 0 10px;padding-left:20px}
-.gdlg-connect li{margin:3px 0}
-.gdlg-connect a{color:var(--acc1);text-decoration:underline;text-underline-offset:2px}
-.gdlg-connect code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg2);padding:1px 5px;border-radius:5px}
-.gdlg-connect input{display:block;width:100%;height:40px;margin:4px 0 10px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg2);font:13px ui-monospace,SFMono-Regular,Menlo,monospace;outline:none}
-.gdlg-connect input:focus{border-color:var(--acc1);box-shadow:0 0 0 3px var(--soft);background:var(--panel)}
-.gdlg-connect .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
-.gdlg-connect .msg{min-height:18px;margin-top:8px;font-size:12px;color:var(--t3)}
-.gdlg-connect .msg.err{color:var(--red)}
-.gdlg-foot button.link{color:var(--acc1);text-decoration:underline;text-underline-offset:2px;font-size:11.5px}
-.gdlg-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 14px;border-radius:9px;font-size:12.5px;font-weight:650;border:1px solid var(--border2);color:var(--t1);background:var(--panel)}
-.gdlg-btn:hover{border-color:var(--acc1);color:var(--acc1)}
-.gdlg-btn.primary{background:var(--acc1);border-color:var(--acc1);color:var(--panel)}
-.gdlg-btn.primary:hover{opacity:.9;color:var(--panel)}
 html.is-mobile .steam-head .steam-range{order:3}
 html.is-mobile .steam-range button{padding:5px 10px}
-html.is-mobile .gdlg-connect{padding:4px 14px 16px}
+.gp-note .gp-mini-btn{padding:2px 8px}
+.gp-note .gp-sample{color:var(--t2);font-weight:600}
 </style>
 </head>
 <body>
@@ -887,19 +881,18 @@ html.is-mobile .gdlg-connect{padding:4px 14px 16px}
         <button type="button" data-srange="180" aria-pressed="false">半年</button>
       </div>
       <span class="upd" id="steamUpd"></span>
+      <button class="gp-add" id="gameAddBtn" type="button" aria-haspopup="dialog" aria-controls="gameDlg">
+        <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>
+        添加游戏
+      </button>
     </div>
     <div class="gpanels" id="gpanels"></div>
-    <button class="gp-add" id="gameAddBtn" type="button" aria-haspopup="dialog">
-      <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-      <span><b>添加游戏</b><small>搜索 Steam 游戏，加入看板并自动获取在线人数与走势</small></span>
-      <span class="go">打开搜索 →</span>
-    </button>
     <div class="gp-hidden-note" id="steamHiddenNote" hidden></div>
     <div class="srcnote">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:13px;height:13px"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
       数据来源
       <span id="steamSources"></span>
-      <span>· 每日峰值 = 当天最高同时在线，均值 = 当天已有采样的平均；按 UTC 日期分日</span>
+      <span>按 UTC 日期统计峰值与均值。不同平台采样频率不同，峰值可能有差异。</span>
     </div>
   </section>
 
@@ -912,15 +905,15 @@ html.is-mobile .gdlg-connect{padding:4px 14px 16px}
   <div class="gdlg-head">
     <div>
       <h3 id="gdlgTitle">添加游戏</h3>
-      <p>搜索 Steam 游戏，点「添加」后云端自动获取在线人数与 7 日 / 30 日 / 半年走势。</p>
+      <p>添加后自动获取在线人数、峰值和走势。</p>
     </div>
     <button class="iconbtn" id="gdlgClose" type="button" aria-label="关闭"><svg class="ico" aria-hidden="true"><use href="#ic-x"/></svg></button>
   </div>
   <div class="gdlg-search">
     <svg class="ico" aria-hidden="true"><use href="#ic-search"/></svg>
-    <input id="gameQ" type="search" placeholder="搜索游戏名，或粘贴 SteamDB 链接 / AppID" autocomplete="off" spellcheck="false" aria-label="搜索 Steam 游戏">
+    <input id="gameQ" type="search" placeholder="游戏名、SteamDB 链接或 AppID" autocomplete="off" spellcheck="false" aria-label="搜索 Steam 游戏">
   </div>
-  <div class="gdlg-list" id="gameResults"></div>
+  <div class="gdlg-list" id="gameResults" role="list" aria-label="可选游戏"></div>
   <div class="gdlg-foot" id="gdlgFoot"></div>
 </dialog>
 
@@ -10797,7 +10790,7 @@ const TOPICS = {
   temu:    {name:"拼多多 Temu",  short:"Temu", color:"#34D399"}
 };
 const GCOLORS = ["#547bfa", "#11ac95", "#e0893a", "#a26bf0", "#d9526e", "#3fa9c9"];
-const K = {items:"wb_newshub_items_v1", state:"wb_newshub_state_v1", view:"wb_newshub_view_v1", prefs:"wb_newshub_prefs_v1", steam:"wb_newshub_steam_v2"};
+const K = {items:"wb_newshub_items_v1", state:"wb_newshub_state_v1", view:"wb_newshub_view_v1", prefs:"wb_newshub_prefs_v1", steam:"wb_newshub_steam_v3"};
 const LEGACY_STEAM_KEY = "wb_newshub_local_games_v1"; // 旧版本机清单，读取时迁移，不再写入
 
 /* ---------------- 数据层 ---------------- */
@@ -11123,7 +11116,7 @@ function renderChart(){
   $("legend").innerHTML='<span><i class="dot ubi"></i>育碧 '+ubi+'</span><span><i class="dot temu"></i>Temu '+temu+'</span>';
 }
 function renderMiniGames(){
-  const games=STEAM_DATA.games || [];
+  const games=visibleSteam();
   $("gamesCard").hidden=!games.length;
   $("miniGames").innerHTML=games.map((g,i)=>{
     const peaks=(g.daily||[]).map(d=>Number(d.peak)).filter(Number.isFinite);
@@ -11135,7 +11128,7 @@ function renderMiniGames(){
       '<stop stop-color="'+color+'" stop-opacity=".22"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs>'+
       '<polygon fill="url(#curve'+i+')" points="3,42 '+line+' 107,42"/><polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>')+'</a>';
   }).join("");
-  $("gamesTime").textContent=stamp(STEAM_DATA.updatedAt)+(games.some(g=>g.updatedAt)?" 部分更新":" 更新")+" · 折线为每日峰值";
+  $("gamesTime").textContent=(games.some(g=>cloudGame(g.appId))?"默认游戏 "+stamp(STEAM_DATA.updatedAt)+" 更新 · ":"")+"折线为每日峰值";
 }
 function renderOverview(){
   lastDay=todayStr();
@@ -11467,26 +11460,69 @@ document.getElementById("ytPanel").addEventListener("click",e=>{
 function fmtN(n){ return (n===null || n===undefined) ? "—" : Number(n).toLocaleString("en-US"); }
 
 function renderSteam(){
-  const all = STEAM_DATA.games || [];
-  const st = loadSteamStore();
-  const hidden = new Set(st.hidden);
-  const cloud = all.filter(g=>!hidden.has(String(g.appId)));
-  const ids = new Set(all.map(g=>String(g.appId)));
-  const pendAdd = st.pending.filter(p=>p.action==="add" && !ids.has(p.appId));
-  const pendRemove = st.pending.filter(p=>p.action==="remove");
-  const u = String(STEAM_DATA.updatedAt || "").replace("T", " ");
-  document.getElementById("steamUpd").innerHTML = (all.some(g=>g.updatedAt)?"部分更新于 <b>":"数据更新于 <b>") + esc(u || "—") + "</b>";
-  document.querySelectorAll("[data-srange]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.srange===steamRange)));
-  updateSteamSources(cloud.length ? cloud : all);
-  const localHidden = all.filter(g=>hidden.has(String(g.appId)) && !pendRemove.some(p=>p.appId===String(g.appId))).length;
-  renderHiddenNote(localHidden, pendRemove);
-  if(!cloud.length && !pendAdd.length){
-    $("gpanels").innerHTML = all.length ? '<div class="empty">看板里的游戏暂时都隐藏了，点「恢复显示」可以找回。</div>' : '<div class="empty">暂无在线数据</div>';
-    return;
-  }
-  $("gpanels").innerHTML = cloud.map(g=>gamePanelHTML(g, all.indexOf(g))).join("") + pendAdd.map(p=>pendingAddHTML(p, !!st.token)).join("");
+  const st=loadSteamStore(), all=STEAM_DATA.games||[], games=visibleSteam(st);
+  const ids=[...boardGameIds(st)];
+  const hasDefaults=games.some(g=>cloudGame(g.appId));
+  $("steamUpd").textContent=hasDefaults?"默认游戏 "+stamp(STEAM_DATA.updatedAt)+" 更新":"自选游戏保存在本机";
+  document.querySelectorAll("[data-srange]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.srange===steamRange)));
+  updateSteamSources(games);
+  renderHiddenNote(all.filter(g=>st.hidden.includes(String(g.appId))).length);
+  $("gpanels").innerHTML=ids.map((id,i)=>{
+    const game=games.find(g=>String(g.appId)===id);
+    return game?gamePanelHTML(game,i):pendingAddHTML(id);
+  }).join("")||'<div class="empty">点击「添加游戏」开始追踪，或恢复默认游戏。</div>';
   bindChartTips();
-  ensureSteamWatch();
+  refreshSteam();
+}
+function steamErrorHTML(id){
+  const issue=steamProblems.get(id);
+  return issue?'<span role="status">'+esc(issue.label)+'</span><button type="button" class="gp-mini-btn" data-gretryadd="'+esc(id)+'">重试</button>':"";
+}
+function pendingAddHTML(id){
+  const m=catalogGame(id), title=m.nameZh||m.nameEn||("AppID "+id);
+  const img=m.icon?'<img class="gavatar-img" src="'+esc(m.icon)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':"";
+  return '<section class="gpanel pending" data-appid="'+esc(id)+'">'+
+    '<div class="gp-head"><div class="gavatar"><span>'+esc(gameInitials(title))+'</span>'+img+'</div>'+
+    '<div class="gtitle"><div class="n">'+esc(title)+'</div><div class="s">App '+esc(id)+'</div></div>'+
+    deleteButtonHTML(id,title)+'</div><div class="gp-pending" aria-live="polite">'+
+    (steamErrorHTML(id)||'<span class="spinner"></span>正在读取在线人数和历史走势…')+'</div></section>';
+}
+function renderHiddenNote(n){
+  const el=$("steamHiddenNote");
+  el.hidden=!n;
+  el.innerHTML=n?'<span>已隐藏 '+n+' 款默认游戏</span><button class="plain" type="button" data-grestore>恢复显示</button>':"";
+}
+function addGameFromCatalog(id){
+  if(!validSteamId(id)) return;
+  const st=loadSteamStore();
+  if(boardGameIds(st).has(id)){closeGameDialog();toast("这款游戏已在看板");return;}
+  if(!cloudGame(id)&&st.ids.length>=STEAM_MAX){gdlgFoot.textContent="最多自选 "+STEAM_MAX+" 款，请先移除一款。";return;}
+  st.hidden=st.hidden.filter(value=>value!==id);
+  if(!cloudGame(id)) st.ids.unshift(id);
+  if(!saveSteamStore(st)){gdlgFoot.textContent="无法保存，请检查浏览器存储空间和权限。";return;}
+  closeGameDialog(); redrawSteam();
+  const added=document.querySelector('[data-appid="'+id+'"]');
+  if(added && added.getBoundingClientRect().top>window.innerHeight/2) added.scrollIntoView({block:"start"});
+  toast("已添加到本机看板",()=>removeFromBoard(id));
+}
+function removeFromBoard(id){
+  const st=loadSteamStore();
+  st.ids=st.ids.filter(value=>value!==id);
+  if(cloudGame(id)) st.hidden.push(id);
+  if(!saveSteamStore(st)) return false;
+  forgetSteam(id); redrawSteam();return true;
+}
+function requestDeleteGame(id){
+  if(!validSteamId(id)||!boardGameIds().has(id))return;
+  const game=cloudGame(id)||steamSnapshot(id)?.game||catalogGame(id);
+  const title=game.nameCn||game.nameZh||game.name||id;
+  if(!confirm("从当前浏览器的看板移除「"+title+"」？")) return;
+  if(removeFromBoard(id)) toast("已从本机看板移除",()=>addGameFromCatalog(id));
+}
+function restoreHiddenGames(){
+  const st=loadSteamStore();
+  st.hidden=[];
+  if(saveSteamStore(st)){redrawSteam();toast("已恢复默认游戏");}
 }
 
 /* 7 日 / 30 日 / 半年（180 天）视图：从 history（或旧的 daily）里截取对应范围 */
@@ -11506,26 +11542,29 @@ function gamePanelHTML(g, i){
   const c = GCOLORS[i % GCOLORS.length];
   const rangeDays = Number(steamRange) || 7;
   const rows = gameSeries(g, rangeDays);
-  const canDelete = (STEAM_DATA.games || []).length > 1;
-  return '<section class="gpanel">'+
+  const mine=!cloudGame(g.appId);
+  return '<section class="gpanel" data-appid="'+esc(g.appId)+'">'+
     '<div class="gp-bar" style="background:linear-gradient(90deg,'+c+','+c+'55)"></div>'+
     '<div class="gp-head">'+
       '<div class="gavatar" style="background:linear-gradient(135deg,'+c+','+c+'99)"><span>'+esc(g.abbr||"?")+'</span>'+
         (g.icon?'<img class="gavatar-img" src="'+esc(g.icon)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'')+'</div>'+
       '<div class="gtitle">'+
         '<div class="n">'+esc(g.nameCn || g.name)+'</div>'+
-        '<div class="s">'+esc(g.name)+' · App '+esc(g.appId)+' · '+esc(g.dev||"")+'</div>'+
+        '<div class="s">'+esc([g.name!==(g.nameCn||g.name)?g.name:"","App "+g.appId,g.dev].filter(Boolean).join(" · "))+'</div>'+
       '</div>'+
-      (canDelete ? deleteButtonHTML(g.appId, g.nameCn || g.name) : "")+
+      deleteButtonHTML(g.appId, g.nameCn || g.name)+
     '</div>'+
     '<div class="gkpis">'+
-      '<div class="gkpi live"><div class="n"><span class="livedot"></span>'+fmtN(g.current)+'</div><div class="l">采样时在线</div></div>'+
+      '<div class="gkpi live"><div class="n"><span class="livedot"></span>'+fmtN(g.current)+'</div><div class="l">'+(g.live?'当前在线':'采样时在线')+'</div></div>'+
       '<div class="gkpi d24"><div class="n">'+fmtN(g.peak24h)+'</div><div class="l">24 小时峰值</div></div>'+
       '<div class="gkpi atp"><div class="n">'+fmtN(g.allTimePeak)+'</div><div class="l">历史峰值'+(g.allTimePeakDate?' '+esc(String(g.allTimePeakDate).replace("-","/")):'')+'</div></div>'+
     '</div>'+
-    '<div class="gp-chart">'+gameChartSVG(g, rows, c)+'<div class="gtip"></div></div>'+
-    '<div class="gp-note">'+(g.updatedAt?'<span>上次获取 '+esc(stamp(g.updatedAt))+'</span>':'')+gameNoteHTML(g, rangeDays)+
-      '<a class="gp-link" href="https://steamdb.info/app/'+encodeURIComponent(g.appId)+'/" target="_blank" rel="noopener noreferrer">SteamDB ↗</a></div>'+
+    (g.liveOnly?'<div class="gp-pending">Steam 暂时只提供在线人数，历史走势稍后自动重试。</div>':
+      '<div class="gp-chart">'+gameChartSVG(g, rows, c)+'<div class="gtip"></div></div>')+
+    '<div class="gp-note">'+(g.updatedAt?'<span class="gp-sample">'+(mine?'自选 · 北京时间 ':'上次获取 ')+esc(stamp(g.updatedAt))+'</span>':'')+
+      (mine && steamProblems.has(g.appId)?'<span>保留上次数据</span>'+steamErrorHTML(g.appId):'')+
+      (g.liveOnly?'':gameNoteHTML(g, rangeDays))+
+      '<a class="gp-link" href="https://steamdb.info/app/'+encodeURIComponent(g.appId)+'/" target="_blank" rel="noopener noreferrer">SteamDB</a></div>'+
   '</section>';
 }
 
@@ -11539,29 +11578,40 @@ function gameChartSVG(g, rows, c){
   const mag = Math.pow(10, String(Math.floor(raw)).length - 2) || 1000;
   const yMax = Math.ceil(raw / (mag*2)) * (mag*2) || 1;
   const n = rows.length;
-  const X = i => pl + (W-pl-pr) * i / (n-1);
+  // 历史点可能相隔一小时、一天或一个月，按日历间距排列。
+  const dates=rows.map(d=>Date.parse(d.date));
+  const span=dates[n-1]-dates[0];
+  const X = i => pl + (W-pl-pr) * (span>0?(dates[i]-dates[0])/span:i/(n-1));
   const Y = v => pt + (H-pt-pb) * (1 - v/yMax);
   let grid = "", labels = "";
   for(let k=0;k<=4;k++){
     const v = yMax/4*k, y = Y(v);
     grid += '<line x1="'+pl+'" y1="'+y.toFixed(1)+'" x2="'+(W-pr)+'" y2="'+y.toFixed(1)+'" stroke="#232B3D" stroke-width="1"/>';
-    labels += '<text x="'+(pl-7)+'" y="'+(y+3.5).toFixed(1)+'" fill="#68738C" font-size="9" text-anchor="end" font-family="-apple-system,sans-serif">'+(v>=10000?(v/1000)+"k":fmtN(v))+'</text>';
+    labels += '<text x="'+(pl-7)+'" y="'+(y+3.5).toFixed(1)+'" fill="#68738C" font-size="9" text-anchor="end" font-family="-apple-system,sans-serif">'+(v>=1e6?(v/1e6)+"M":v>=10000?(v/1000)+"k":fmtN(v))+'</text>';
   }
-  const labelIdx = new Set();
-  if(n <= 8) rows.forEach((_,i)=>labelIdx.add(i));
-  else for(let k=0;k<6;k++) labelIdx.add(Math.round(k*(n-1)/5));
-  const dotEvery = n <= 12 ? 1 : Math.max(1, Math.ceil(n/14));
-
+  function ticks(limit){
+    if(n<=limit) return new Set(rows.map((_,i)=>i));
+    const indices=new Set([0,n-1]);
+    for(let k=1,i=0;k<limit-1;k++){
+      const target=dates[0]+span*k/(limit-1);
+      while(i<n-1 && Math.abs(dates[i+1]-target)<Math.abs(dates[i]-target)) i++;
+      indices.add(i);
+    }
+    return indices;
+  }
+  const labelIdx=ticks(n<=8?8:6), dotIdx=ticks(15);
+  let prevLabel=-Infinity;
   let axis = "", dots = "";
   rows.forEach((d,i)=>{
     const isLast = i === n-1;
     const pk = Number(d.peak) || 0;
     const av = (d.avg == null || d.avg === "") ? null : (Number(d.avg) || 0);
     const ns = Number(d.n) || 0;
-    if(labelIdx.has(i)){
+    if(labelIdx.has(i) && (isLast || (X(i)-prevLabel>=44 && X(n-1)-X(i)>=44))){
+      prevLabel=X(i);
       axis += '<text x="'+X(i).toFixed(1)+'" y="'+(H-9)+'" fill="'+(isLast?"#9AA5BC":"#68738C")+'" font-size="'+(n>8?"9":"9.5")+'" text-anchor="middle" font-weight="'+(isLast?"700":"400")+'" font-family="-apple-system,sans-serif">'+esc(String(d.date).slice(5).replace("-","/"))+'</text>';
     }
-    if(isLast || i % dotEvery === 0){
+    if(dotIdx.has(i)){
       dots += '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(pk).toFixed(1)+'" r="'+(isLast?4.5:(n>12?2.8:3.4))+'"'+
         ' fill="'+(isLast?"#0B0E14":c)+'" stroke="'+c+'" stroke-width="'+(isLast?2.4:1.8)+'"'+
         ' tabindex="0" data-d="'+esc(d.date)+'" data-p="'+pk+'" data-a="'+(av==null?"":av)+'" data-n="'+ns+'">'+
@@ -11594,6 +11644,7 @@ function gameNoteHTML(g, rangeDays){
   const n = hit && hit.n ? (Number(hit.n) || 0) : 0;
   const label = rangeDays >= 180 ? "半年（180 天）" : rangeDays + " 天";
   let out = '<span>过去 '+label+'每日峰值'+(rangeDays >= 180?'（较早月份为月度采样）':'')+' · 轻触或悬停圆点查看数据</span>';
+  if(last!==new Date().toISOString().slice(0,10)) return out+'<span>· 最后采样日 '+esc(last)+'（UTC）</span>';
   if(rangeDays <= 7) out += '<span>· 末段虚线 = '+esc(last.slice(5).replace("-","/"))+' 未走完'+(n?'（采样 '+n+' 次）':'')+'</span>';
   else out += '<span>· 末段虚线 = '+esc(last.slice(5).replace("-","/"))+' 当天未过完（UTC）</span>';
   if(rangeDays > 7 && !(Array.isArray(g.history) && g.history.length)) out += '<span>· 该游戏暂无这种范围的历史数据，下次云端刷新后补全</span>';
@@ -11645,15 +11696,10 @@ function bindChartTips(){
   window.addEventListener("scroll", hideTips, true);
 }
 
-/* ---------------- Steam 添加 / 删除游戏：本机清单 + 云端工作流取数（一次性连接 GitHub 令牌） ---------------- */
-const GAME_REPO="sword-runner-2100/news-hub", GAME_BRANCH="main";
+/* ---------------- Steam 添加 / 删除游戏 ---------------- */
 const GAME_ICON_BASE="https://shared.akamai.steamstatic.com/community_assets/images/apps/";
-const GAME_POLL_MS=6000, GAME_POLL_MAX=40;
-const TOKEN_NEW_URL="https://github.com/settings/personal-access-tokens/new?name=news-hub-steam&description=news-hub+Steam+game+watchlist&target_name=sword-runner-2100&expires_in=90&actions=write";
 const gdlg=document.getElementById("gameDlg"), gameQ=document.getElementById("gameQ");
 const gameResults=document.getElementById("gameResults"), gdlgFoot=document.getElementById("gdlgFoot");
-let gameTimer=null, dlgMode="browse", connectAfter=null, dlgMsg="";
-let steamWatchTimer=null, steamWatchBusy=false, steamWatchTicks=0;
 
 function gameIconURL(appId, icon){ return GAME_ICON_BASE+encodeURIComponent(appId)+"/"+encodeURIComponent(icon)+".jpg"; }
 function gameInitials(name){
@@ -11665,68 +11711,154 @@ function gameInitials(name){
 function cloudGameIds(){ return new Set((STEAM_DATA.games||[]).map(g=>String(g.appId))); }
 function cloudGame(appId){ return (STEAM_DATA.games||[]).find(g=>String(g.appId)===String(appId)) || null; }
 
+// 浏览器记录关注的 AppID，数字单独缓存。默认游戏保留页面自带的快照。
+const STEAM_LOOKUP="https://steam-lookup-sr2100.ciaociaodarcy.chatgpt.site/v1/steam/";
+const STEAM_CACHE="wb_newshub_stats_v1:";
+const STEAM_MAX=40;
+const steamLoads=new Map(), steamProblems=new Map(), steamMemory=new Map();
+const validSteamId=id=>/^[1-9]\d{0,8}$/.test(String(id));
 function cleanSteamStore(box){
-  const out={token:"", pending:[], hidden:[]};
+  const out={ids:[],hidden:[]};
   if(!box || typeof box!=="object") return out;
-  if(typeof box.token==="string" && box.token.length<=400) out.token=box.token.trim();
-  for(const raw of Array.isArray(box.hidden)?box.hidden:[]){
-    const id=String(raw);
-    if(/^\d{3,9}$/.test(id) && out.hidden.indexOf(id)<0) out.hidden.push(id);
+  function add(list,value){
+    const id=String(value||"");
+    if(validSteamId(id) && !list.includes(id) && list.length<STEAM_MAX) list.push(id);
   }
-  for(const p of Array.isArray(box.pending)?box.pending:[]){
-    if(!p || !/^\d{3,9}$/.test(String(p.appId))) continue;
-    if(p.action!=="add" && p.action!=="remove") continue;
-    const id=String(p.appId);
-    if(out.pending.some(x=>x.appId===id && x.action===p.action)) continue;
-    const m=p.meta||{};
-    out.pending.push({appId:id, action:p.action,
-      meta:{nameZh:String(m.nameZh||"").slice(0,120), nameEn:String(m.nameEn||"").slice(0,120), dev:String(m.dev||"").slice(0,120),
-            icon:typeof m.icon==="string" && m.icon.indexOf("https://")===0 ? m.icon : ""},
-      at:Number(p.at)||Date.now(), sent:!!p.sent});
-  }
-  return out;
-}
-function loadSteamStore(){
-  const store=cleanSteamStore(readJSON(K.steam,{}));
-  let legacyRaw=null;
-  try{ legacyRaw=localStorage.getItem(LEGACY_STEAM_KEY); }catch{}
-  if(legacyRaw){
-    let v1=null;
-    try{ v1=JSON.parse(legacyRaw); }catch{}
-    if(v1 && typeof v1==="object"){
-      const cloud=cloudGameIds();
-      for(const raw of Array.isArray(v1.hidden)?v1.hidden:[]){
-        const id=String(raw);
-        if(/^\d{3,9}$/.test(id) && store.hidden.indexOf(id)<0) store.hidden.push(id);
-      }
-      for(const g of Array.isArray(v1.games)?v1.games:[]){
-        if(!g || !/^\d{3,9}$/.test(String(g.appId))) continue;
-        const id=String(g.appId);
-        if(cloud.has(id) || store.pending.some(p=>p.appId===id)) continue;
-        store.pending.push({appId:id, action:"add",
-          meta:{nameZh:String(g.nameZh||"").slice(0,120), nameEn:String(g.nameEn||"").slice(0,120), dev:String(g.dev||"").slice(0,120),
-                icon:typeof g.icon==="string" && g.icon.indexOf("https://")===0 ? g.icon : ""},
-          at:Number(g.at)||Date.now(), sent:false});
-      }
-      try{ localStorage.removeItem(LEGACY_STEAM_KEY); }catch{}
-      saveSteamStore(store);
+  for(const key of ["ids","hidden","games","pending"]){
+    if(!Array.isArray(box[key])) continue;
+    for(const item of box[key]){
+      if(key==="hidden" || (key==="pending" && item?.action==="remove")) add(out.hidden,item?.appId||item);
+      else if(key!=="pending" || item?.action==="add") add(out.ids,item?.appId||item);
     }
   }
-  return store;
-}
-function saveSteamStore(store){ return writeJSON(K.steam, {token:store.token, hidden:store.hidden, pending:store.pending}); }
-function boardGameIds(){
-  const st=loadSteamStore(), cloud=cloudGameIds(), hidden=new Set(st.hidden), out=new Set();
-  cloud.forEach(id=>{ if(!hidden.has(id)) out.add(id); });
-  st.pending.forEach(p=>{ if(p.action==="add" && !cloud.has(p.appId)) out.add(p.appId); });
+  out.ids=out.ids.filter(id=>!out.hidden.includes(id));
   return out;
 }
-
-function parseGameAppId(q){
-  const text=String(q||"").trim();
-  const m=text.match(/(?:steamdb\.info|store\.steampowered\.com|steamcharts\.com)\/app\/(\d{3,9})/i) || text.match(/^(\d{3,9})$/);
-  return m?m[1]:"";
+function saveSteamStore(st){ return writeJSON(K.steam,cleanSteamStore(st)); }
+function loadSteamStore(){
+  const existing=readJSON(K.steam,null);
+  if(existing) return cleanSteamStore(existing);
+  const oldKey="wb_newshub_steam_v2", v2=readJSON(oldKey,null), v1=readJSON(LEGACY_STEAM_KEY,null);
+  const st=cleanSteamStore({games:v1?.games,pending:v2?.pending,
+    hidden:[...(Array.isArray(v1?.hidden)?v1.hidden:[]),...(Array.isArray(v2?.hidden)?v2.hidden:[])]});
+  if((v1||v2) && saveSteamStore(st)){
+    try{
+      if(v2) localStorage.removeItem(oldKey);
+      if(v1) localStorage.removeItem(LEGACY_STEAM_KEY);
+    }catch{}
+  }
+  return st;
 }
+function boardGameIds(st=loadSteamStore()){
+  return new Set([...st.ids,...cloudGameIds()].filter(id=>!st.hidden.includes(id)));
+}
+function parseGameAppId(q){
+  const raw=String(q||"").trim();
+  if(validSteamId(raw)) return raw;
+  const match=raw.match(/^(?:https?:\/\/)?(?:www\.)?(?:steamdb\.info|store\.steampowered\.com|steamcharts\.com|steamcommunity\.com)\/app\/([1-9]\d{0,8})(?=[/?#]|$)/i);
+  return match?match[1]:"";
+}
+function asSteamGame(data,id){
+  const validCount=n=>Number.isSafeInteger(n)&&n>=0&&n<1e9;
+  if(!data || data.appId!==id || !validCount(data.current) || !Array.isArray(data.history)
+    || data.history.length>180 || !Number.isFinite(Date.parse(data.sampleAt))) return null;
+  const liveOnly=data.source==="Steam" && !data.history.length;
+  if(!liveOnly && (data.source!=="SteamCharts" || !data.history.length ||
+    !validCount(data.peak24h) || !validCount(data.allTimePeak))) return null;
+  let previous="";
+  const history=[];
+  for(const r of data.history){
+    if(!r||!/^\d{4}-\d\d-\d\d$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||r.date<=previous||
+       !validCount(r.peak)||!validCount(r.avg)||!validCount(r.n)||!r.n) return null;
+    history.push({date:r.date,peak:r.peak,avg:r.avg,n:r.n}); previous=r.date;
+  }
+  const item=catalogGame(id), known=catalogRow(id);
+  const nameCn=String(data.nameCn||item.nameZh).slice(0,140);
+  const name=(known && item.nameEn)||nameCn,dev=String(data.dev||item.dev||"").slice(0,140);
+  const icon=known?item.icon:/^[0-9a-f]{32,64}$/.test(data.iconHash)?gameIconURL(id,data.iconHash):"";
+  const cutoff=Date.parse(previous)-6*86400000;
+  return {appId:id,nameCn,name,dev,icon,abbr:gameInitials(name),current:data.current,liveOnly,live:liveOnly||data.live===true,
+    peak24h:liveOnly?null:data.peak24h,allTimePeak:liveOnly?null:data.allTimePeak,
+    allTimePeakDate:!liveOnly && /^\d{4}-\d\d$/.test(data.allTimePeakDate)?data.allTimePeakDate:"",
+    history,daily:history.filter(r=>Date.parse(r.date)>=cutoff),
+    updatedAt:new Date(Date.parse(data.sampleAt)+28800000).toISOString().slice(0,16)};
+}
+function steamSnapshot(id){
+  if(steamMemory.has(id)) return steamMemory.get(id);
+  const stored=readJSON(STEAM_CACHE+id,null);
+  if(!stored || !Number.isFinite(stored.at) || stored.at>Date.now()) return null;
+  const game=asSteamGame(stored.data,id);
+  if(!game) return null;
+  const result={at:stored.at,game};
+  steamMemory.set(id,result);
+  return result;
+}
+function visibleSteam(st=loadSteamStore()){
+  return [...boardGameIds(st)].map(id=>cloudGame(id)||steamSnapshot(id)?.game).filter(Boolean);
+}
+function redrawSteam(){
+  if(current==="steamPanel") renderSteam(); else initialized.delete("steamPanel");
+  if(initialized.has("newsPanel")) renderMiniGames();
+  if(gdlg.open) renderGameResults();
+}
+function refreshSteam(){
+  if(document.hidden || current!=="steamPanel") return;
+  const st=loadSteamStore();
+  for(const id of boardGameIds(st)){
+    if(cloudGame(id)||steamLoads.has(id)) continue;
+    const old=steamSnapshot(id);
+    if(old && Date.now()-old.at<(old.game.liveOnly?120000:600000)) continue;
+    const issue=steamProblems.get(id);
+    if(issue && (issue.manual || Date.now()-issue.at<120000)) continue;
+    if(steamLoads.size>=3) break;
+    getSteamStats(id);
+  }
+}
+async function getSteamStats(id){
+  if(!validSteamId(id)||steamLoads.has(id)||cloudGame(id)||!boardGameIds().has(id)) return;
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),20000);
+  steamLoads.set(id,controller);
+  steamProblems.delete(id);
+  try{
+    const response=await fetch(STEAM_LOOKUP+id,{credentials:"omit",referrerPolicy:"no-referrer",redirect:"error",signal:controller.signal});
+    const data=await response.json();
+    if(!response.ok) throw Error(data?.error||"failed");
+    const game=asSteamGame(data,id);
+    if(!game) throw Error("invalid");
+    if(steamLoads.get(id)!==controller || !boardGameIds().has(id)) return;
+    const old=steamSnapshot(id);
+    if(game.liveOnly && old && !old.game.liveOnly) throw Error("history");
+    const at=Date.now();
+    steamMemory.set(id,{game,at});
+    writeJSON(STEAM_CACHE+id,{at,data});
+  }catch(error){
+    if(steamLoads.get(id)!==controller) return;
+    const label=error.message==="not_game"?"这个编号不是游戏，请核对 AppID。":
+      error.message==="no_samples"?"这款游戏暂无在线记录。":"暂时取不到数据，请稍后重试。";
+    steamProblems.set(id,{at:Date.now(),label,manual:["not_game","no_samples"].includes(error.message)});
+  }finally{
+    clearTimeout(timer);
+    if(steamLoads.get(id)===controller){
+      steamLoads.delete(id);
+      redrawSteam();
+    }
+  }
+}
+function forgetSteam(id){
+  steamLoads.get(id)?.abort();
+  steamLoads.delete(id); steamMemory.delete(id); steamProblems.delete(id);
+  try{ localStorage.removeItem(STEAM_CACHE+id); }catch{}
+}
+document.addEventListener("visibilitychange",refreshSteam);
+window.addEventListener("online",()=>{steamProblems.clear();refreshSteam();});
+window.addEventListener("storage",e=>{
+  if(e.key===K.steam || e.key?.startsWith(STEAM_CACHE)){
+    steamMemory.clear(); steamProblems.clear(); redrawSteam();
+  }
+});
+setInterval(refreshSteam,60000);
+
 function gameCatalog(){ return Array.isArray(STEAM_CATALOG)? STEAM_CATALOG : []; }
 function catalogRow(appId){ return gameCatalog().find(r=>String(r[0])===String(appId)) || null; }
 function rowToGame(row){
@@ -11734,7 +11866,9 @@ function rowToGame(row){
 }
 function catalogGame(appId){
   const row=catalogRow(appId);
-  return row? rowToGame(row) : {appId:String(appId), nameZh:"Steam AppID "+appId, nameEn:"", dev:"", icon:""};
+  if(row) return rowToGame(row);
+  const g=cloudGame(appId);
+  return {appId:String(appId), nameZh:g?.nameCn||"Steam AppID "+appId, nameEn:g?.name||"", dev:g?.dev||"", icon:g?.icon||""};
 }
 function gameRowHTML(g, inBoard){
   const title=g.nameZh||g.nameEn||("AppID "+g.appId);
@@ -11748,21 +11882,15 @@ function gameRowHTML(g, inBoard){
   '</div>';
 }
 function renderGameFoot(){
-  if(dlgMode==="connect") return;
-  const st=loadSteamStore();
-  gdlgFoot.innerHTML = (st.token
-      ? '云端同步：已连接 GitHub · <button class="link" type="button" data-ghopen>更换令牌</button> · '
-      : '云端同步：未连接 · <button class="link" type="button" data-ghopen>连接 GitHub</button>（只需一次） · ')
-    + '目录来自 Steam 公开榜单与商店接口，图标为 Steam 方形游戏图标。';
+  gdlgFoot.textContent="自选游戏只保存在当前浏览器。换设备时，请在右上角菜单导出或导入 JSON 备份。";
 }
 function renderGameResults(){
-  if(dlgMode==="connect"){ renderConnectView(); return; }
   const raw=gameQ.value.trim(), q=raw.toLowerCase(), board=boardGameIds(), catalog=gameCatalog();
   let html="";
   if(!raw){
     const hot=catalog.filter(r=>!board.has(String(r[0]))).slice(0,14);
     html=hot.length
-      ? '<div class="gres-sec">热门游戏 · 输入名称可搜索全部 '+catalog.length+' 款</div>'+hot.map(r=>gameRowHTML(rowToGame(r),false)).join("")
+      ? '<div class="gres-sec">热门游戏 · 内置目录共 '+catalog.length+' 款</div>'+hot.map(r=>gameRowHTML(rowToGame(r),false)).join("")
       : '<div class="gres-empty">输入游戏名开始搜索。</div>';
   }else{
     const direct=parseGameAppId(raw);
@@ -11792,7 +11920,6 @@ function renderGameResults(){
 }
 function openGameDialog(){
   if(!gdlg) return;
-  dlgMode="browse"; connectAfter=null; dlgMsg="";
   gameQ.value="";
   renderGameResults();
   if(!gdlg.open){ try{ gdlg.showModal(); }catch{ gdlg.setAttribute("open",""); } }
@@ -11803,314 +11930,30 @@ function closeGameDialog(){
   if(gdlg.open || gdlg.hasAttribute("open")){ try{ gdlg.close(); }catch{ gdlg.removeAttribute("open"); } }
 }
 
-/* ---------- 一次性连接 GitHub（触发云端工作流的令牌保存在本机） ---------- */
-async function verifyGhToken(token){
-  try{
-    const res=await fetch("https://api.github.com/repos/"+GAME_REPO,{headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json"}});
-    return {ok:res.ok, status:res.status};
-  }catch(e){ return {ok:false, status:0}; }
-}
-function openConnectView(afterAppId){
-  connectAfter=afterAppId||null;
-  dlgMode="connect"; dlgMsg="";
-  renderConnectView();
-}
-function renderConnectView(){
-  const st=loadSteamStore();
-  gameResults.className="gdlg-list is-plain";
-  gameResults.innerHTML='<div class="gdlg-connect">'+
-    '<h4>连接 GitHub 云端（只需一次）</h4>'+
-    '<p>在线人数和 7 日 / 30 日 / 半年走势来自云端抓取的 SteamCharts（浏览器不能直接读取）。连接一次之后，点「添加」就会自动让云端取数，约 1 分钟出图表，不用再去 GitHub 确认。</p>'+
-    '<ol>'+
-      '<li>打开 <a href="'+TOKEN_NEW_URL+'" target="_blank" rel="noopener noreferrer">GitHub 新建令牌页（已预填名称与 Actions 权限）</a>，Repository access 选 <b>Only select repositories</b> → <code>sword-runner-2100/news-hub</code>，点 Generate token 并复制。</li>'+
-      '<li>把令牌粘到下面，点「保存并连接」。令牌只存在这台浏览器里，只用于触发本仓库的取数工作流。</li>'+
-    '</ol>'+
-    '<input id="ghTokenInput" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="github_pat_… 或 ghp_…" aria-label="GitHub 令牌">'+
-    '<div class="row"><button class="gdlg-btn primary" type="button" data-ghsave>保存并连接</button>'+
-      '<button class="gdlg-btn" type="button" data-ghback>返回搜索</button>'+
-      (st.token?'<button class="gdlg-btn" type="button" data-ghforget>断开当前连接</button>':'')+'</div>'+
-    '<div class="msg'+(dlgMsg && dlgMsg.indexOf("失败")>=0?" err":"")+'" id="ghMsg" role="status">'+esc(dlgMsg||"")+'</div>'+
-  '</div>';
-  gdlgFoot.textContent="令牌权限只需 Actions: Read and write（外加默认的 Metadata 只读），建议有效期 90 天；过期后在这里重新粘贴即可。";
-}
-async function saveGhToken(){
-  const input=document.getElementById("ghTokenInput");
-  const token=((input && input.value)||"").trim();
-  if(!token){ dlgMsg="请先粘贴令牌"; renderConnectView(); return; }
-  if(!/^(github_pat_|ghp_|gho_|ghu_|ghs_)[A-Za-z0-9_]{16,}$/.test(token)){ dlgMsg="令牌格式看起来不对，请确认复制完整"; renderConnectView(); return; }
-  dlgMsg="正在验证令牌…"; renderConnectView();
-  const check=await verifyGhToken(token);
-  if(!check.ok){
-    dlgMsg=(check.status===401||check.status===404) ? "验证失败：令牌无效，或没有选中 sword-runner-2100/news-hub 仓库" : "验证失败（HTTP "+(check.status||"网络错误")+"），请稍后重试";
-    renderConnectView(); return;
-  }
-  const st=loadSteamStore(); st.token=token; saveSteamStore(st);
-  const after=connectAfter; connectAfter=null; dlgMode="browse"; dlgMsg="";
-  closeGameDialog();
-  renderSteam();
-  if(after) addGameFromCatalog(after);
-  else toast("已连接 GitHub 云端");
-}
-
-/* ---------- 云端工作流触发与轮询 ---------- */
-async function dispatchSteam(action, appId){
-  const st=loadSteamStore();
-  if(!st.token) return {ok:false, reason:"no-token"};
-  try{
-    const res=await fetch("https://api.github.com/repos/"+GAME_REPO+"/actions/workflows/steam-game.yml/dispatches",{
-      method:"POST",
-      headers:{Authorization:"Bearer "+st.token, Accept:"application/vnd.github+json", "Content-Type":"application/json"},
-      body:JSON.stringify({ref:GAME_BRANCH, inputs:{action:action, appid:String(appId)}})
-    });
-    if(res.status===204 || res.ok) return {ok:true};
-    if(res.status===401) return {ok:false, reason:"bad-token", status:res.status};
-    if(res.status===403 || res.status===404) return {ok:false, reason:"forbidden", status:res.status};
-    return {ok:false, reason:"http", status:res.status};
-  }catch(e){ return {ok:false, reason:"network"}; }
-}
-function dispatchErrorText(res){
-  if(res.reason==="bad-token") return "令牌已失效，请更换令牌";
-  if(res.reason==="forbidden") return "令牌缺少 Actions: Read and write 权限，或未选中本仓库";
-  if(res.reason==="network") return "网络异常";
-  return "GitHub 返回 HTTP "+(res.status||"?");
-}
-const CLOUD_START="/* <<<"+"STEAM_DATA_START"+">>> */", CLOUD_END="/* <<<"+"STEAM_DATA_END"+">>> */";
-function parseCloudSteamData(text){
-  const a=text.indexOf(CLOUD_START), b=text.indexOf(CLOUD_END);
-  if(a<0 || b<0 || b<a) return null;
-  let block=text.slice(a+CLOUD_START.length, b).trim();
-  if(!block.startsWith("const STEAM_DATA")) return null;
-  block=block.slice(block.indexOf("=")+1).trim().replace(/;$/,"");
-  try{
-    const data=JSON.parse(block);
-    return data && Array.isArray(data.games) ? data : null;
-  }catch{ return null; }
-}
-async function syncSteamCloud(){
-  if(steamWatchBusy) return {added:[], removed:[], doneAdds:[], doneRemoves:[]};
-  steamWatchBusy=true;
-  try{
-    const res=await fetch("https://raw.githubusercontent.com/"+GAME_REPO+"/"+GAME_BRANCH+"/index.html?ts="+Date.now(), {cache:"no-store"});
-    if(!res.ok) return {added:[], removed:[], doneAdds:[], doneRemoves:[]};
-    const data=parseCloudSteamData(await res.text());
-    if(!data) return {added:[], removed:[], doneAdds:[], doneRemoves:[]};
-    const had=cloudGameIds();
-    const has=new Set(data.games.map(g=>String(g.appId)));
-    const added=data.games.filter(g=>!had.has(String(g.appId)));
-    const removed=Array.from(had).filter(id=>!has.has(id));
-    const st=loadSteamStore();
-    const before=JSON.stringify(st.pending)+"|"+JSON.stringify(st.hidden);
-    const keep=[], doneAdds=[], doneRemoves=[];
-    for(const p of st.pending){
-      if(p.action==="add"){ if(has.has(p.appId)) doneAdds.push(p.appId); else keep.push(p); }
-      else { if(!has.has(p.appId)) doneRemoves.push(p.appId); else keep.push(p); }
-    }
-    st.pending=keep;
-    st.hidden=st.hidden.filter(id=> has.has(id) && doneAdds.indexOf(id)<0);
-    const nowState=JSON.stringify(st.pending)+"|"+JSON.stringify(st.hidden);
-    if(nowState!==before) saveSteamStore(st);
-    const cloudChanged=JSON.stringify(STEAM_DATA.games)!==JSON.stringify(data.games);
-    if(cloudChanged){
-      STEAM_DATA.games=data.games; STEAM_DATA.updatedAt=data.updatedAt;
-      if(data.window) STEAM_DATA.window=data.window;
-    }
-    if(cloudChanged || nowState!==before){ renderSteam(); if(cloudChanged){ try{ renderMiniGames(); }catch{} } }
-    return {added, removed, doneAdds, doneRemoves};
-  }catch(e){ return {added:[], removed:[], doneAdds:[], doneRemoves:[]}; }
-  finally{ steamWatchBusy=false; }
-}
-function ensureSteamWatch(){
-  if(steamWatchTimer || steamWatchBusy) return;
-  const st=loadSteamStore();
-  if(!st.pending.some(p=>p.sent)) return;
-  steamWatchTicks=0;
-  steamWatchTimer=setInterval(async()=>{
-    steamWatchTicks++;
-    const res=await syncSteamCloud();
-    const cur=loadSteamStore();
-    const left=cur.pending.filter(p=>p.sent);
-    if(res && res.doneAdds && res.doneAdds.length){
-      const g=cloudGame(res.doneAdds[0]);
-      toast("已获取"+(g?"「"+(g.nameCn||g.name)+"」":"")+"的在线人数与走势");
-    }else if(res && res.doneRemoves && res.doneRemoves.length){
-      toast("云端删除已完成");
-    }
-    if(!left.length || steamWatchTicks>=GAME_POLL_MAX){
-      clearInterval(steamWatchTimer); steamWatchTimer=null;
-      if(left.length){
-        // 超时：标记为未完成，方便重试；不自动无限轮询
-        for(const p of cur.pending){ if(p.sent) p.sent=false; }
-        saveSteamStore(cur); renderSteam();
-        toast("云端取数超时了，可点卡片上的「重试」或稍后刷新本页");
-      }
-    }
-  }, GAME_POLL_MS);
-}
-
-/* ---------- 卡片：删除按钮、待取数卡片、隐藏/移除提示 ---------- */
 function deleteButtonHTML(appId, title){
   return '<button class="gp-del" type="button" data-gdel="'+esc(appId)+'" title="从看板删除" aria-label="删除 '+(title?esc(title):"这个游戏")+'">'+
     '<svg class="ico" aria-hidden="true"><use href="#ic-trash"/></svg><span>删除</span></button>';
 }
-function pendingAddHTML(p, hasToken){
-  const m=p.meta||{}, title=m.nameZh||m.nameEn||("AppID "+p.appId);
-  const en=m.nameEn && m.nameEn!==title ? m.nameEn : "";
-  const sub=[en, "App "+p.appId, m.dev].filter(Boolean).join(" · ");
-  const img=m.icon?'<img class="gavatar-img" src="'+esc(m.icon)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'';
-  let act="";
-  if(p.sent){
-    act='<span class="spinner"></span><span>云端正在获取在线人数与走势，约 1 分钟…</span>';
-  }else if(hasToken){
-    act='<span>还没送到云端，点「重试」重新发送</span><button class="gp-mini-btn" type="button" data-gretryadd="'+esc(p.appId)+'">重试</button>';
-  }else{
-    act='<span>连接 GitHub 后会自动获取在线人数与走势</span><button class="gp-mini-btn" type="button" data-gconnect="'+esc(p.appId)+'">连接云端</button>'+
-        '<button class="gp-mini-btn ghost" type="button" data-gdropadd="'+esc(p.appId)+'">移除</button>';
-  }
-  return '<section class="gpanel pending">'+
-    '<div class="gp-bar" style="background:linear-gradient(90deg,#8a97b5,#8a97b555)"></div>'+
-    '<div class="gp-head">'+
-      '<div class="gavatar" style="background:linear-gradient(135deg,#5f7bb8,#8a97b599)"><span>'+esc(gameInitials(title))+'</span>'+img+'</div>'+
-      '<div class="gtitle"><div class="n">'+esc(title)+'</div><div class="s">'+esc(sub)+'</div></div>'+
-    '</div>'+
-    '<div class="gp-pending">'+act+'</div>'+
-  '</section>';
-}
-function renderHiddenNote(localHidden, removes){
-  const el=document.getElementById("steamHiddenNote");
-  if(!el) return;
-  const list=removes||[];
-  if(!localHidden && !list.length){ el.hidden=true; el.innerHTML=""; return; }
-  let html="";
-  if(localHidden) html+='<span>已隐藏 '+localHidden+' 款看板游戏</span><button class="plain" type="button" data-grestore>恢复显示</button>';
-  for(const p of list){
-    const n=(p.meta&&(p.meta.nameZh||p.meta.nameEn))||("AppID "+p.appId);
-    html+='<span class="gp-note-spin">'+(p.sent?'<span class="spinner"></span>':'')+'删除「'+esc(n)+'」'+(p.sent?'云端处理中…':'未完成')+'</span>'+
-      (!p.sent?'<button class="plain" type="button" data-gretryremove="'+esc(p.appId)+'">重试</button>':'')+
-      '<button class="plain" type="button" data-gdropremove="'+esc(p.appId)+'">不再等待</button>';
-  }
-  el.hidden=false;
-  el.innerHTML=html;
-}
 function updateSteamSources(games){
   const el=document.getElementById("steamSources");
   if(!el) return;
-  el.innerHTML=(games||STEAM_DATA.games||[]).map(g=>
+  const list=games||STEAM_DATA.games||[];
+  el.innerHTML=(list.some(g=>g.live)?'<a href="https://partner.steamgames.com/doc/webapi/ISteamUserStats#GetNumberOfCurrentPlayers" target="_blank" rel="noopener noreferrer">Steam 在线人数</a>':'')+list.map(g=>
+    g.liveOnly?'<a href="https://store.steampowered.com/app/'+encodeURIComponent(g.appId)+'/" target="_blank" rel="noopener noreferrer">Steam · '+esc(g.nameCn||g.name)+'</a>':
     '<a href="https://steamcharts.com/app/'+encodeURIComponent(g.appId)+'" target="_blank" rel="noopener noreferrer">SteamCharts · '+esc(g.nameCn||g.name)+'</a>'
   ).join("");
 }
 
-/* ---------- 添加 / 删除流程 ---------- */
-function addGameFromCatalog(appId){
-  const id=String(appId||"");
-  if(!/^\d{3,9}$/.test(id)) return;
-  const st=loadSteamStore(), c=catalogGame(id), name=c.nameZh||("AppID "+id);
-  if(cloudGameIds().has(id)){
-    const removing=st.pending.some(p=>p.appId===id && p.action==="remove");
-    if(removing){ toast("「"+name+"」正在从云端移除，稍后再试"); return; }
-    if(st.hidden.indexOf(id)>=0){
-      st.hidden=st.hidden.filter(x=>x!==id); saveSteamStore(st); renderSteam(); closeGameDialog();
-      toast("已恢复显示「"+name+"」");
-    }else toast("「"+name+"」已经在看板里了");
-    return;
-  }
-  if(st.pending.some(p=>p.appId===id && p.action==="add")){ toast("「"+name+"」已在云端取数中"); closeGameDialog(); ensureSteamWatch(); return; }
-  if(!st.token){ openConnectView(id); return; }
-  st.pending=st.pending.filter(p=>p.appId!==id);
-  st.hidden=st.hidden.filter(x=>x!==id);
-  st.pending.push({appId:id, action:"add", meta:{nameZh:c.nameZh||"", nameEn:c.nameEn||"", dev:c.dev||"", icon:c.icon||""}, at:Date.now(), sent:true});
-  saveSteamStore(st); renderSteam(); closeGameDialog();
-  toast("已提交，云端正在获取「"+name+"」的在线数据（约 1 分钟）…");
-  sendPendingAdd(id);
-}
-function sendPendingAdd(appId){
-  dispatchSteam("add", appId).then(res=>{
-    if(res.ok){ ensureSteamWatch(); return; }
-    const cur=loadSteamStore(); const item=cur.pending.find(p=>p.appId===appId && p.action==="add");
-    if(item){ item.sent=false; saveSteamStore(cur); }
-    renderSteam();
-    toast("提交失败："+dispatchErrorText(res));
-  });
-}
-function retryPendingAdd(appId){
-  const st=loadSteamStore(); const item=st.pending.find(p=>p.appId===appId && p.action==="add");
-  if(!item) return;
-  if(!st.token){ openGameDialog(); openConnectView(appId); return; }
-  item.sent=true; saveSteamStore(st); renderSteam();
-  sendPendingAdd(appId);
-}
-function dropPendingAdd(appId){
-  const st=loadSteamStore();
-  st.pending=st.pending.filter(p=>!(p.appId===appId && p.action==="add"));
-  saveSteamStore(st); renderSteam();
-}
-function requestDeleteGame(appId){
-  const id=String(appId||"");
-  const cloud=cloudGame(id); if(!cloud) return;
-  const name=cloud.nameCn||cloud.name||("AppID "+id);
-  const st=loadSteamStore();
-  if((STEAM_DATA.games||[]).length<=1){ toast("至少保留一款游戏"); return; }
-  if(st.pending.some(p=>p.appId===id && p.action==="remove")){ toast("「"+name+"」正在从云端移除中…"); return; }
-  if(!st.token){
-    if(!confirm("从看板移除「"+name+"」？\n还没连接 GitHub：只在这台浏览器隐藏，可用「恢复显示」找回。")) return;
-    if(st.hidden.indexOf(id)<0) st.hidden.push(id);
-    saveSteamStore(st); renderSteam();
-    toast("已在本机隐藏「"+name+"」", ()=>{
-      const cur=loadSteamStore();
-      cur.hidden=cur.hidden.filter(x=>x!==id);
-      saveSteamStore(cur); renderSteam();
-    });
-    return;
-  }
-  if(!confirm("从看板删除「"+name+"」？\n会从云端清单移除（约 1 分钟，所有设备同步生效），之后可以在「添加游戏」里重新加回。")) return;
-  st.pending=st.pending.filter(p=>p.appId!==id);
-  if(st.hidden.indexOf(id)<0) st.hidden.push(id);
-  st.pending.push({appId:id, action:"remove", meta:{nameZh:cloud.nameCn||"", nameEn:cloud.name||"", dev:cloud.dev||"", icon:cloud.icon||""}, at:Date.now(), sent:true});
-  saveSteamStore(st); renderSteam();
-  toast("已提交删除「"+name+"」，云端处理中…");
-  sendPendingRemove(id);
-}
-function sendPendingRemove(appId){
-  dispatchSteam("remove", appId).then(res=>{
-    if(res.ok){ ensureSteamWatch(); return; }
-    const cur=loadSteamStore(); const item=cur.pending.find(p=>p.appId===appId && p.action==="remove");
-    if(item){ item.sent=false; saveSteamStore(cur); }
-    renderSteam();
-    toast("提交失败："+dispatchErrorText(res));
-  });
-}
-function retryPendingRemove(appId){
-  const st=loadSteamStore(); const item=st.pending.find(p=>p.appId===appId && p.action==="remove");
-  if(!item) return;
-  if(!st.token){ openGameDialog(); openConnectView(null); return; }
-  item.sent=true; saveSteamStore(st); renderSteam();
-  sendPendingRemove(appId);
-}
-function dropPendingRemove(appId){
-  const st=loadSteamStore();
-  st.pending=st.pending.filter(p=>!(p.appId===appId && p.action==="remove"));
-  st.hidden=st.hidden.filter(x=>x!==appId);
-  saveSteamStore(st); renderSteam();
-}
-function restoreHiddenGames(){
-  const st=loadSteamStore();
-  const keep=new Set(st.pending.filter(p=>p.action==="remove").map(p=>p.appId));
-  const n=st.hidden.filter(id=>!keep.has(id)).length;
-  if(!n) return;
-  st.hidden=st.hidden.filter(id=>keep.has(id));
-  saveSteamStore(st); renderSteam();
-  toast("已恢复显示 "+n+" 款游戏");
-}
-
 if(gdlg){
   gdlg.addEventListener("click",e=>{ if(e.target===gdlg) closeGameDialog(); });
-  gameQ.addEventListener("input",e=>{
-    if(e.isComposing) return;
-    dlgMode="browse"; connectAfter=null;
-    clearTimeout(gameTimer);
-    gameTimer=setTimeout(renderGameResults, 110);
+  gameQ.addEventListener("input",e=>{ if(!e.isComposing) renderGameResults(); });
+  gameQ.addEventListener("compositionend",renderGameResults);
+  gameQ.addEventListener("keydown",e=>{
+    if(e.key!=="Enter" || e.isComposing || !gameQ.value.trim()) return;
+    e.preventDefault();
+    const rows=gameResults.querySelectorAll(".gres");
+    if(rows.length===1) rows[0].querySelector("button[data-gadd]")?.click();
   });
-  gameQ.addEventListener("compositionend",()=>{ dlgMode="browse"; renderGameResults(); });
-  gdlg.addEventListener("close",()=>{ clearTimeout(gameTimer); });
 }
 // 卡片图标加载失败时移除图片，露出底下的字母占位
 document.addEventListener("error",e=>{
@@ -12135,7 +11978,7 @@ function download(name, content, type){
 }
 function exportJSON(){
   const st=loadSteamStore();
-  const data = {app:"news-hub", version:DATA_VERSION, exportedAt:new Date().toISOString(), items:ITEMS, state:STATE, steam:{hidden:st.hidden, pending:st.pending}};
+  const data = {app:"news-hub", version:DATA_VERSION, exportedAt:new Date().toISOString(), items:ITEMS, state:STATE, steam:st};
   download("news-hub-backup-"+todayStr()+".json",JSON.stringify(data,null,2));
 }
 function csvCell(value){
@@ -12180,15 +12023,18 @@ function importBackup(data){
     toast("导入未完成，请检查浏览器存储空间或权限");
     return;
   }
+  let steamStatus="";
   if(data.steam && typeof data.steam === "object"){
     const incomingSteam = cleanSteamStore(data.steam);
     const current = loadSteamStore();
-    const have = new Set(current.pending.map(p=>p.action+":"+p.appId));
-    current.pending = current.pending.concat(incomingSteam.pending.filter(p=>!have.has(p.action+":"+p.appId)));
+    current.ids=Array.from(new Set(current.ids.concat(incomingSteam.ids)));
     current.hidden = Array.from(new Set(current.hidden.concat(incomingSteam.hidden)));
-    saveSteamStore(current);
+    if(!saveSteamStore(current)) steamStatus="游戏清单保存失败，请检查浏览器存储空间";
+    else if(current.ids.length>STEAM_MAX) steamStatus="已导入新闻，自选清单仅保留前 "+STEAM_MAX+" 款";
+    else steamStatus="备份已导入，共有 "+loadSteamStore().ids.length+" 款自选游戏";
   }
   renderAll();
+  if(steamStatus){ toast(steamStatus); return; }
   toast("导入完成，新增 " + added + " 条，共 " + ITEMS.length + " 条新闻");
 }
 const fileIn = document.getElementById("fileIn");
@@ -12241,7 +12087,7 @@ function visit(id, top=false){
     if(a.hash==="#"+id) a.setAttribute("aria-current","page");
     else a.removeAttribute("aria-current");
   });
-  if(!initialized.has(id)) renderPanel(id);
+  if(!initialized.has(id) || id==="steamPanel") renderPanel(id);
   else if(id==="newsPanel"){ if(lastDay!==todayStr()) renderPanel(id); else checkSummaries(); }
   window.scrollTo(0,top?0:positions.get(id)||0);
 }
@@ -12352,15 +12198,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.srange){ steamRange=b.dataset.srange; savePrefs(); renderSteam(); return; }
   if(b.dataset.gadd){ addGameFromCatalog(b.dataset.gadd); return; }
   if(b.dataset.gdel){ requestDeleteGame(b.dataset.gdel); return; }
-  if(b.hasAttribute("data-ghopen")){ if(!(gdlg && (gdlg.open||gdlg.hasAttribute("open")))) openGameDialog(); openConnectView(null); return; }
-  if(b.hasAttribute("data-ghsave")){ saveGhToken(); return; }
-  if(b.hasAttribute("data-ghback")){ dlgMode="browse"; connectAfter=null; dlgMsg=""; renderGameResults(); return; }
-  if(b.hasAttribute("data-ghforget")){ const st=loadSteamStore(); st.token=""; saveSteamStore(st); dlgMode="browse"; renderGameResults(); renderSteam(); toast("已断开 GitHub 云端连接"); return; }
-  if(b.dataset.gretryadd){ retryPendingAdd(b.dataset.gretryadd); return; }
-  if(b.dataset.gdropadd){ dropPendingAdd(b.dataset.gdropadd); return; }
-  if(b.dataset.gconnect){ if(!(gdlg && (gdlg.open||gdlg.hasAttribute("open")))) openGameDialog(); openConnectView(b.dataset.gconnect); return; }
-  if(b.dataset.gretryremove){ retryPendingRemove(b.dataset.gretryremove); return; }
-  if(b.dataset.gdropremove){ dropPendingRemove(b.dataset.gdropremove); return; }
+  if(b.dataset.gretryadd){ getSteamStats(b.dataset.gretryadd); renderSteam(); return; }
   if(b.hasAttribute("data-grestore")){ restoreHiddenGames(); return; }
   if(b.tagName==="A"){
     if(sections.includes(b.hash.slice(1)) && b.getAttribute("href").startsWith("#") &&

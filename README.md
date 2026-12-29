@@ -1,6 +1,6 @@
 # 每日新闻汇总台
 
-追踪育碧、拼多多 / Temu、Temu 相关视频和两款游戏的 Steam 在线人数。打开 `index.html` 即可阅读快照。页面脚本、样式和数据全部内联，原文、视频和远程封面需要联网。旧站点的升级步骤和回归测试见 [HANDOFF.md](HANDOFF.md)。
+追踪育碧、拼多多 / Temu、Temu 相关视频和游戏的 Steam 在线人数。打开 `index.html` 即可阅读快照。页面脚本、样式和数据全部内联，原文、视频和远程封面需要联网。旧站点的升级步骤和回归测试见 [HANDOFF.md](HANDOFF.md)。
 
 ## 阅读方式
 
@@ -96,16 +96,20 @@ https://steamcharts.com/app/<appId>/chart-data.json
 |---|---|
 | Delta Force（三角洲行动） | 2507950 |
 | Arena Breakout: Infinite（暗区突围：无限） | 2073620 |
+| 彩虹六号：围攻 | 359550 |
+| 影之刃零 | 4115450 |
 
-**添加与删除游戏**：Steam 面板底部有「添加游戏」按钮，弹窗里可以搜索内置的 Steam 游戏目录（957 款热门游戏，简中/英文名、AppID 均可搜），也可以直接粘贴 SteamDB 链接或 AppID。每款结果带 Steam 方形游戏图标（`community_assets/images/apps/<appid>/<hash>.jpg`）。点「添加」后云端会自动抓取在线人数与走势，约 1 分钟看板出现完整卡片（图标、在线、24h/历史峰值、7 日 / 30 日 / 半年折线），不需要在 GitHub 上逐次确认。
+**添加与删除游戏**
 
-- **一次性连接**：在线数据来自 SteamCharts，浏览器不能直接读取（无 CORS），静态页也没有写仓库的凭据。所以第一次添加时弹窗会引导你粘一个 GitHub 细粒度令牌（只需 `Actions: Read and write` 权限，页面已预填名称/权限/90 天有效期的创建链接，仓库只选 `sword-runner-2100/news-hub`）。令牌只存在本机 `localStorage`（`wb_newshub_steam_v2`），只用于调 `workflow_dispatch`；之后每次点「添加」都直接触发 `steam-game.yml`，页面每 6 秒拉 `raw.githubusercontent.com` 上的 `STEAM_DATA` 合并，取到后卡片自动变成带图表的云端卡片。找不到令牌或过期时弹窗底部会提示重新连接。
-- **删除**：每张卡片右上角有删除按钮。已连接令牌时，确认后立刻隐藏并在云端清单移除（`action=remove`，约 1 分钟，所有设备同步）；尚未连接时只在当前浏览器隐藏，可用「已隐藏 N 款看板游戏 · 恢复显示」找回。至少保留一款游戏。
-- **时间范围**：Steam 面板标题旁的 `7 日 / 30 日 / 半年` 切换全部卡片，选择记在 `prefs.steamRange`。数据来自每款游戏的 `history`（`fetch_steam.py` 聚合 SteamCharts 近 180 天：近约 30 天小时点、约 90 天日点、更早为月度点，所以半年视图较早月份是月度采样，卡片脚注有说明）；没有 `history` 的旧数据会退回 `daily` 并提示下次刷新补全。
-- **云端脚本**：`.github/workflows/steam-game.yml`（`workflow_dispatch`，输入 `action=add|remove` 与 `appid`）调用 `scripts/steam_game.py`：添加时取 Steam 商店元数据（简中名、英文名、开发商、图标）+ SteamCharts 7/180 天数据，整页校验后写入 `STEAM_DATA.games`（最多 10 款；旧游戏记 `updatedAt=原顶层时间`，下次定时刷新会清掉 partial 标记）；移除时直接删条目。工作流负责提交推送与 Pages 构建，令牌权限只能触发工作流，不能改仓库内容。
-- `fetch_steam.py` 的关注列表读取页面 `STEAM_DATA.games`，云端清单里的游戏会被 09:00 / 21:00 的定时刷新带着走（也会补齐 `history`）。
-- 旧版「本机清单」`wb_newshub_local_games_v1` 会自动迁移成待取数项，连接令牌后自动补数据；「导出 JSON 备份」带 `steam.hidden` 与 `steam.pending`（不含令牌），导入时合并。
-- 弹窗搜索用的是内联在 `index.html` 的 `STEAM_CATALOG` 块，由 `scripts/build_steam_catalog.py` 从 Steam 官方榜单/接口与 SteamSpy 公开榜单生成（不抓 SteamDB 页面，SteamDB 对所有抓取 IP 返回 403）。需要更新目录时手动运行该脚本。
+在 [Steam 在线看板](https://sword-runner-2100.github.io/news-hub/#steamPanel) 顶部点击「添加游戏」，搜索内置目录里的中英文名称，或粘贴 SteamDB 游戏链接、Steam 商店链接或 AppID。目录外游戏也可以用编号添加。只有一个匹配项时，按回车即可添加。添加和移除均在当前浏览器完成，无需登录或创建 GitHub 令牌。
+
+- 自选游戏排在默认游戏之前，最多 40 款。移除默认游戏只在本机隐藏，可点「恢复显示」。移除自选游戏会清除该游戏的缓存。
+- 右上角菜单的 JSON 备份包含自选和隐藏的 AppID。导入时合并，游戏数据按需重新获取。浏览器首次读取时会把旧版清单及待添加游戏迁移到 `wb_newshub_steam_v3`，迁移成功后移除旧存储项。旧令牌不进入新清单和备份，也不会自动在 GitHub 注销。
+- 网站按 AppID 调用[只读查询接口](https://steam-lookup-sr2100.ciaociaodarcy.chatgpt.site/v1/steam/730)。该接口只允许 GET，固定访问 Steam 和 SteamCharts，浏览器跨域来源限原站。请求不附带令牌、收藏列表、用户粘贴的完整链接或搜索词。
+- 当前在线优先采用 Steam 官方接口，走势图使用 SteamCharts 历史数据。SteamDB 链接用来识别 AppID。不同站点的采样频率和峰值可能有差异。7 日、30 日、半年视图按 UTC 日期显示，早期可能只有月度采样。无历史时只显示可用的在线人数。
+- 打开看板时查询自选游戏，正常缓存 10 分钟。仅有当前人数时约 2 分钟后重试历史数据。刷新失败保留旧图表和时间，可点「重试」。关闭页面后不在后台上传或同步自选清单。
+- 默认游戏仍由 `scripts/fetch_steam.py` 在定时刷新时读取 `STEAM_DATA.games`。维护者可手动运行 `.github/workflows/steam-game.yml` 增删默认游戏。普通页面操作不会触发工作流。
+- 内置目录 `STEAM_CATALOG` 由 `scripts/build_steam_catalog.py` 根据 Steam 商店和公开榜单生成。
 
 ### YouTube · Temu 视频速览
 
@@ -177,7 +181,7 @@ scripts/
   compose_page.py               用指定的现有数据生成独立候选页
   test_reader.cjs               可选浏览器回归
   test_browser_features.cjs     可选浏览器回归：搜索高亮、徽标、视频最热排行、导出筛选
-  test_game_add.cjs             可选浏览器回归：时间范围、令牌连接、云端取数、删除/恢复、导出
+  test_game_add.cjs             可选浏览器回归：站内添加、只读查询、时间范围、迁移、删除与备份
   test_fetch_steam.py           离线验证 fetch_steam 的关注列表读取与 180 天历史聚合
   test_steam_game.py            离线验证 steam_game 的元数据解析、追加/移除与上限
 .github/workflows/refresh.yml   定时刷新及 Pages 构建
@@ -354,6 +358,7 @@ python3 scripts/check_baseline.py --map         # 输出不含数据的逻辑骨
 # 可选：浏览器离线交互回归（需安装 Playwright，拦截全部外网请求）
 node scripts/test_reader.cjs
 node scripts/test_browser_features.cjs
+node --test scripts/test_steam_panel.cjs
 node scripts/test_game_add.cjs
 ```
 
@@ -361,7 +366,7 @@ node scripts/test_game_add.cjs
 去重阈值 0.45、官方帖免去重、官方徽章、`loadItems` 补新 / `noReseed` / 复合键防 id 碰撞、
 09:00 / 21:00 排期、导入导出与清空二次确认、AI 总结优先级、幂等语义、
 评论区总结精简、YouTube 内容全中文与 `titleOriginal` 原文留存；浏览器回归另外覆盖
-多关键词搜索与高亮、导出当前筛选、导航今日未读徽标、视频最热排行与名次、7 日 / 30 日 / 半年时间范围、令牌连接与云端取数卡片、删除与恢复。
+多关键词搜索与高亮、导出当前筛选、导航今日未读徽标、视频最热排行与名次、7 日 / 30 日 / 半年时间范围、站内添加、自选游戏缓存、删除与恢复。
 脚本只读、零依赖，**不挂在 Actions 上**，避免误报阻断数据刷新。
 
 > 运行时不引入任何付费 LLM / 新密钥。Hy4 这类模型只在**会话侧改代码**和**离线内容审阅**环节使用，

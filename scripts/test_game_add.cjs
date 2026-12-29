@@ -1,185 +1,151 @@
-// 可选的浏览器离线回归：Steam「添加游戏 / 删除」走云端工作流（一次性令牌连接、无需 GitHub 确认）、
-// 7 日 / 30 日 / 半年 时间范围、删除后的待移除状态与恢复。全部外网请求被拦截或用 mock 替换。
+// Steam 看板离线回归。使用浏览器真实的跨域 fetch，页面和只读接口都由 Playwright 拦截。
 const { chromium } = require('playwright');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
-const { pathToFileURL } = require('node:url');
-const pageURL = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
+
+const pageURL = 'https://news-hub.test/';
+const history = Array.from({ length: 180 }, (_, i) => ({
+  date: new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10),
+  peak: 1000 + i, avg: 800 + i, n: 24
+}));
+function sample(appId, current = 1012) {
+  return { appId, current, source: 'SteamCharts', history,
+    sampleAt: history.at(-1).date + 'T12:00:00Z', peak24h: 1179, allTimePeak: 3500, allTimePeakDate: '2025-09' };
+}
 
 async function main() {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined });
   try {
-    const ctx = await browser.newContext({ viewport: { width: 1320, height: 920 }, locale: 'zh-CN', timezoneId: 'Asia/Shanghai', acceptDownloads: true });
-    const errors = [];
-    await ctx.route(/^https?:/, r => r.abort());
-    ctx.on('page', p => p.on('pageerror', e => errors.push(e.message)));
+    const ctx = await browser.newContext({ locale: 'zh-CN', timezoneId: 'Asia/Shanghai', acceptDownloads: true });
     ctx.setDefaultTimeout(6000);
-    const p = await ctx.newPage();
-    const confirms = [];
-    p.on('dialog', async d => { confirms.push(d.message()); await d.accept(); });
-    await p.goto(pageURL);
-    const click = s => p.locator(s).first().click();
-    const count = s => p.locator(s).count();
-
-    // 1. 初始：云端游戏数量跟随数据；每张卡片都有 7 / 30 / 半年 切换与删除按钮
-    const base = await p.evaluate(() => STEAM_DATA.games.length);
-    assert.ok(base >= 1);
-    assert.ok(await p.evaluate(() => STEAM_DATA.games[0].history.length) > 30, '页面数据应带 180 天历史序列');
-    await click('#sections a[href="#steamPanel"]');
-    assert.equal(await count('.gpanel'), base);
-    assert.equal(await count('[data-srange]'), 3);
-    assert.equal(await count('.gpanel .gp-del'), base);
-
-    // 2. 时间范围：7 日 → 30 日 → 半年，图上的点数依次增加
-    const dots = () => p.locator('.gpanel').first().locator('.gp-chart circle').count();
-    const dots7 = await dots();
-    await click('[data-srange="30"]'); await p.waitForTimeout(200);
-    const dots30 = await dots();
-    assert.equal(await p.getAttribute('[data-srange="30"]', 'aria-pressed'), 'true');
-    assert.match(await p.textContent('.gpanel .gp-note'), /过去 30 天/);
-    await click('[data-srange="180"]'); await p.waitForTimeout(200);
-    const dots180 = await dots();
-    assert.match(await p.textContent('.gpanel .gp-note'), /半年/);
-    console.log('点数 7/30/半年:', dots7, dots30, dots180);
-    assert.ok(dots30 > dots7 && dots180 > dots30);
-    await p.locator('.gp-chart circle').first().hover();
-    assert.equal(await count('.gtip.on'), 1);
-    await click('[data-srange="7"]'); await p.waitForTimeout(200);
-    assert.match(await p.textContent('.gpanel .gp-note'), /过去 7 天/);
-    await p.reload();
-    await click('#sections a[href="#steamPanel"]');
-    assert.equal(await p.getAttribute('[data-srange="7"]', 'aria-pressed'), 'true');
-
-    // 3. 未连接令牌：点「添加」先进入一次性连接视图
-    await click('#gameAddBtn');
-    await p.fill('#gameQ', 'apex'); await p.waitForTimeout(220);
-    assert.match(await p.textContent('.gres-txt b'), /Apex Legends/);
-    await click('.gres-add');
-    assert.equal(await count('.gdlg-connect'), 1);
-    assert.match(await p.getAttribute('.gdlg-connect a', 'href'), /personal-access-tokens\/new/);
-    assert.equal(await count('#ghTokenInput'), 1);
-    assert.equal(await count('.gpanel.pending'), 0);
-
-    // 4. 安装 fetch mock：令牌校验 / workflow_dispatch / raw index.html
-    await p.evaluate(() => {
-      window.__calls = [];
-      window.__cloud = null;
-      const realFetch = window.fetch.bind(window);
-      window.fetch = async (url, opts) => {
-        url = String(url); opts = opts || {};
-        window.__calls.push({url, method: opts.method || 'GET', body: opts.body || '', auth: (opts.headers || {}).Authorization || ''});
-        if (url.startsWith('https://api.github.com/repos/sword-runner-2100/news-hub/actions/workflows/steam-game.yml/dispatches')) {
-          return new Response(null, {status: 204});
-        }
-        if (url.startsWith('https://api.github.com/repos/sword-runner-2100/news-hub')) {
-          return new Response(JSON.stringify({full_name: 'sword-runner-2100/news-hub'}), {status: 200});
-        }
-        if (url.startsWith('https://raw.githubusercontent.com/sword-runner-2100/news-hub/main/index.html')) {
-          const data = window.__cloud || JSON.parse(JSON.stringify(STEAM_DATA));
-          const mk = m => '/* <<<' + m + '>>> */';
-          const text = mk('STEAM_DATA_START') + '\nconst STEAM_DATA = ' + JSON.stringify(data, null, 2) + ';\n' + mk('STEAM_DATA_END');
-          return new Response(text, {status: 200});
-        }
-        return realFetch(url, opts);
-      };
-    });
-
-    // 5. 保存令牌 → 验证通过 → 自动继续添加 Apex → 触发 workflow_dispatch
-    await p.fill('#ghTokenInput', 'github_pat_TESTONLY_1234567890abcdef');
-    await click('[data-ghsave]');
-    await p.waitForFunction(() => document.querySelectorAll('.gpanel.pending').length === 1);
-    const calls = await p.evaluate(() => window.__calls.map(c => c.method + ' ' + c.url.replace('https://api.github.com', '')));
-    assert.ok(calls.includes('GET /repos/sword-runner-2100/news-hub'));
-    assert.ok(calls.includes('POST /repos/sword-runner-2100/news-hub/actions/workflows/steam-game.yml/dispatches'));
-    const post = await p.evaluate(() => window.__calls.find(c => c.method === 'POST'));
-    assert.equal(post.auth, 'Bearer github_pat_TESTONLY_1234567890abcdef');
-    assert.deepEqual(JSON.parse(post.body), {ref: 'main', inputs: {action: 'add', appid: '1172470'}});
-    assert.equal(await count('.gpanel.pending'), 1);
-    assert.match(await p.textContent('.gpanel.pending'), /Apex Legends/);
-    assert.equal(await p.evaluate(() => document.getElementById('gameDlg').open), false);
-    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('wb_newshub_steam_v2')).token), 'github_pat_TESTONLY_1234567890abcdef');
-
-    // 6. 模拟云端工作流完成（raw index 里已有 Apex 及 180 天历史）→ 卡片带图表出现
-    const merged = await p.evaluate(async () => {
-      if (steamWatchTimer) { clearInterval(steamWatchTimer); steamWatchTimer = null; }
-      const g = JSON.parse(JSON.stringify(STEAM_DATA));
-      const hist = [];
-      const end = Date.parse('2026-12-29');
-      for (let i = 179; i >= 0; i--) {
-        const d = new Date(end - i * 86400000).toISOString().slice(0, 10);
-        hist.push({date: d, peak: 1000000 + i * 1000, avg: 500000, n: i >= 150 ? 1 : 24});
+    const errors = [], requests = [], unexpected = [];
+    const replies = new Map();
+    await ctx.route(/^https?:/, route => {
+      const req = route.request(), url = new URL(req.url());
+      if (url.href === pageURL) return route.fulfill({ path: path.resolve(__dirname, '../index.html') });
+      const match = url.pathname.match(/^\/v1\/steam\/(\d+)$/);
+      if (/(^|\.)(github\.com|githubusercontent\.com)$/.test(url.hostname) || req.headers().authorization ||
+          req.method() !== 'GET' || (!match && ['fetch', 'xhr'].includes(req.resourceType()))) {
+        unexpected.push(req.method() + ' ' + url.origin + url.pathname);
       }
-      g.games.push({appId: '1172470', name: 'Apex Legends', nameCn: 'Apex Legends', abbr: 'AL', dev: 'Respawn',
-        icon: 'https://shared.akamai.steamstatic.com/community_assets/images/apps/1172470/x.jpg',
-        current: 123456, peak24h: 234567, allTimePeak: 345678, allTimePeakDate: '2026-01',
-        daily: hist.slice(-7), history: hist});
-      g.updatedAt = '2026-12-29T20:00';
-      window.__cloud = g;
-      const res = await syncSteamCloud();
-      return {added: res.added.map(x => x.appId), doneAdds: res.doneAdds, pending: loadSteamStore().pending.length,
-              cards: document.querySelectorAll('.gpanel:not(.pending)').length, local: document.querySelectorAll('.gpanel.local').length,
-              pendingCards: document.querySelectorAll('.gpanel.pending').length};
+      if (!match) return route.abort();
+      const id = match[1];
+      requests.push(id);
+      const reply = replies.get(id) || { json: sample(id) };
+      return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, ...reply });
     });
-    assert.deepEqual(merged, {added: ['1172470'], doneAdds: ['1172470'], pending: 0, cards: base + 1, local: 0, pendingCards: 0});
-    const newCard = p.locator('.gpanel').last();
-    assert.ok(await newCard.locator('.gp-chart circle').count() > 5, '新卡片应有折线图');
-    assert.equal(await newCard.locator('.gp-del').count(), 1);
-    await click('[data-srange="180"]'); await p.waitForTimeout(200);
-    assert.ok(await newCard.locator('.gp-chart circle').count() > dots7, '半年视图应可用');
-    await click('[data-srange="7"]'); await p.waitForTimeout(150);
 
-    // 7. 导出备份包含 steam.hidden / pending，不含令牌
-    const dlPromise = p.waitForEvent('download');
-    await click('#menuBtn'); await click('[data-act="export-json"]');
-    const backup = JSON.parse(await fs.readFile(await (await dlPromise).path(), 'utf8'));
-    assert.ok(backup.steam && Array.isArray(backup.steam.hidden) && Array.isArray(backup.steam.pending));
-    assert.equal(JSON.stringify(backup).includes('github_pat_TESTONLY'), false);
+    const p = await ctx.newPage();
+    p.on('pageerror', e => errors.push(e.message));
+    p.on('dialog', d => d.accept());
+    await p.clock.install();
+    await p.goto(pageURL);
+    await p.click('#sections a[href="#steamPanel"]');
+    const defaults = await p.locator('.gpanel').evaluateAll(cards => cards.map(c => c.dataset.appid));
+    assert.ok(defaults.length > 0);
+    // 即使默认游戏以后增加，也选一款尚未跟踪的目录游戏。
+    const id = ['730', '570', '1172470', '578080'].find(value => !defaults.includes(value));
+    const card = value => p.locator('.gpanel[data-appid="' + value + '"]');
+    const mine = card(id);
+    const live = mine.locator('.live .n');
+    const add = async (query, value) => {
+      await p.click('#gameAddBtn');
+      await p.fill('#gameQ', query);
+      await p.locator('#gameResults .gres-sec').filter({ hasText: '按 AppID' }).waitFor();
+      await p.click('[data-gadd="' + value + '"]');
+      await p.locator('#gameDlg').waitFor({ state: 'hidden' });
+    };
+    const exportJSON = async () => {
+      await p.click('#menuBtn');
+      const download = p.waitForEvent('download');
+      await p.click('[data-act="export-json"]');
+      return JSON.parse(await fs.readFile(await (await download).path(), 'utf8'));
+    };
 
-    // 8. 删除云端游戏：确认 → 立刻隐藏并显示「云端处理中」→ 云端数据缺席后同步完成
-    await click('#sections a[href="#steamPanel"]');
-    await p.locator('.gpanel').last().locator('.gp-del').click();
-    await p.waitForTimeout(300);
-    assert.match(confirms.at(-1), /Apex Legends/);
-    assert.equal(await count('.gpanel'), base);
-    assert.match(await p.textContent('#steamHiddenNote'), /删除「Apex Legends/);
-    const removePost = await p.evaluate(() => JSON.parse(window.__calls.filter(c => c.method === 'POST').pop().body));
-    assert.deepEqual(removePost, {ref: 'main', inputs: {action: 'remove', appid: '1172470'}});
-    const afterRemove = await p.evaluate(async () => {
-      if (steamWatchTimer) { clearInterval(steamWatchTimer); steamWatchTimer = null; }
-      const g = JSON.parse(JSON.stringify(window.__cloud));
-      g.games = g.games.filter(x => x.appId !== '1172470');
-      g.updatedAt = '2026-12-29T20:05';
-      window.__cloud = g;
-      const res = await syncSteamCloud();
-      return {doneRemoves: res.doneRemoves, pending: loadSteamStore().pending.length, hidden: loadSteamStore().hidden,
-              cards: document.querySelectorAll('.gpanel').length};
-    });
-    assert.deepEqual(afterRemove, {doneRemoves: ['1172470'], pending: 0, hidden: [], cards: base});
-    assert.equal(await count('.gp-hidden-note:visible'), 0);
+    // 按名称搜索，再从 SteamDB 链接直接添加。校验当前人数、峰值和三种时间范围。
+    await p.click('#gameAddBtn');
+    await p.fill('#gameQ', 'Counter-Strike 2');
+    await p.locator('.gres-txt b').filter({ hasText: 'Counter-Strike 2' }).first().waitFor();
+    await p.fill('#gameQ', 'https://other.example/app/730');
+    await p.locator('.gres-empty').waitFor();
+    await p.click('#gdlgClose');
+    await add('https://steamdb.info/app/' + id + '/charts/#max', id);
+    await live.waitFor();
+    assert.deepEqual(requests, [id]);
+    assert.deepEqual(await mine.locator('.gkpi .n').allTextContents(), ['1,012', '1,179', '3,500']);
+    assert.equal(await p.locator('#ghTokenInput,.gdlg-connect').count(), 0);
+    const firstPoint = mine.locator('.gp-chart circle').first();
+    for (const days of [7, 30, 180]) {
+      await p.click('[data-srange="' + days + '"]');
+      assert.equal(await firstPoint.getAttribute('data-d'), history.at(-days).date);
+    }
+    // 滚动时提示会收起，核对悬浮时填入的峰值即可。
+    await firstPoint.dispatchEvent('mouseover');
+    assert.equal(await mine.locator('.gtip .hl').textContent(), '1,000');
+    await p.reload();
+    await live.waitFor();
+    assert.equal(await p.getAttribute('[data-srange="180"]', 'aria-pressed'), 'true');
+    assert.deepEqual(requests, [id], '刷新时应复用有效缓存');
+    await p.click('#gameAddBtn');
+    await p.fill('#gameQ', id);
+    await p.locator('.gres-on').waitFor();
+    await p.click('#gdlgClose');
 
-    // 9. 未连接令牌时删除：只在本机隐藏，可恢复
-    await p.evaluate(() => { const st = loadSteamStore(); st.token = ''; saveSteamStore(st); renderSteam(); });
-    await p.locator('.gpanel').first().locator('.gp-del').click();
-    await p.waitForTimeout(300);
-    assert.equal(await count('.gpanel'), base - 1);
-    assert.match(await p.textContent('#steamHiddenNote'), /已隐藏 1 款/);
-    await click('[data-grestore]');
-    assert.equal(await count('.gpanel'), base);
-    assert.equal(await count('.gp-hidden-note:visible'), 0);
+    // 缓存到期后自动刷新。接口暂时不可用时仍显示上次的曲线，可以手动重试。
+    replies.set(id, { status: 503, json: { error: 'unavailable' } });
+    await p.clock.fastForward(11 * 60 * 1000);
+    const retry = mine.locator('[data-gretryadd]');
+    await retry.waitFor();
+    assert.equal(await live.textContent(), '1,012');
+    assert.ok(await firstPoint.isVisible());
+    replies.set(id, { json: sample(id, 1099) });
+    await retry.click();
+    await live.filter({ hasText: '1,099' }).waitFor();
 
-    // 10. 未连接时弹窗底部提示连接；已在本机/云端的游戏标「已在看板」
-    await click('#gameAddBtn');
-    assert.match(await p.textContent('#gdlgFoot'), /连接 GitHub/);
-    await p.fill('#gameQ', '三角洲'); await p.waitForTimeout(220);
-    assert.equal(await count('.gres-on'), 1);
-    await p.fill('#gameQ', 'zzzzzz-not-a-game'); await p.waitForTimeout(220);
-    assert.match(await p.textContent('.gres-empty'), /没有找到/);
-    await p.fill('#gameQ', 'steamdb.info/app/570'); await p.waitForTimeout(220);
-    assert.match(await p.textContent('.gres-txt b'), /Dota 2/);
+    // 目录外 AppID 可添加。没有历史时只显示 Steam 人数，峰值不能造零。
+    const extra = '999999999';
+    replies.set(extra, { json: { appId: extra, nameCn: '新游戏', source: 'Steam', current: 0,
+      history: [], sampleAt: '2026-06-29T12:00:00Z' } });
+    await add(extra, extra);
+    await card(extra).locator('.live .n').waitFor();
+    assert.deepEqual(await card(extra).locator('.gkpi .n').allTextContents(), ['0', '—', '—']);
+    await card(extra).locator('.gp-del').click();
+    await card(extra).waitFor({ state: 'detached' });
 
+    // 备份只保存关注与隐藏清单，删除后可以通过文件导入恢复。
+    await card(defaults[0]).locator('.gp-del').click();
+    const backup = await exportJSON();
+    assert.deepEqual(backup.steam, { ids: [id], hidden: [defaults[0]] });
+    await p.click('[data-grestore]');
+    await mine.locator('.gp-del').click();
+    await p.reload();
+    assert.equal(await mine.count(), 0);
+    await card(defaults[0]).waitFor();
+    await p.setInputFiles('#fileIn', { name: 'backup.json', mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup)) });
+    await live.waitFor();
+    assert.equal(await card(defaults[0]).count(), 0);
+    await p.click('[data-grestore]');
+    await card(defaults[0]).waitFor();
+
+    // 模拟旧设备，合并 v1 本机游戏、v2 待处理操作。旧令牌必须清除且不进入备份。
+    await p.evaluate(({ id, extra, hidden }) => {
+      localStorage.clear();
+      localStorage.setItem('wb_newshub_local_games_v1', JSON.stringify({ games: [{ appId: extra }] }));
+      localStorage.setItem('wb_newshub_steam_v2', JSON.stringify({ token: 'legacy-test-value',
+        pending: [{ appId: id, action: 'add' }, { appId: hidden, action: 'remove' }] }));
+    }, { id, extra, hidden: defaults[0] });
+    await p.reload();
+    await live.waitFor();
+    await card(extra).locator('.live .n').waitFor();
+    assert.equal(await card(defaults[0]).count(), 0);
+    assert.equal(await p.evaluate(() => JSON.stringify(localStorage).includes('legacy-test-value')), false);
+    assert.equal(JSON.stringify(await exportJSON()).includes('legacy-test-value'), false);
+    assert.deepEqual(unexpected, [], '不应访问 GitHub、携带令牌或调用写入接口');
+    assert.equal(ctx.pages().length, 1);
     assert.deepEqual(errors, []);
-    console.log('通过 · 时间范围(7/30/半年)、令牌连接、云端取数卡片、删除与恢复、导出备份');
+    console.log('通过 · 站内添加、只读查询、走势、缓存与重试、增删恢复、备份和旧版迁移');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exitCode = 1; });

@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """Actions 专用：根据工作流输入在云端清单（index.html 的 STEAM_DATA.games）里添加或移除一款 Steam 游戏。
 
-由 .github/workflows/steam-game.yml 的 workflow_dispatch 调用。页面在站长一次性连接 GitHub 令牌后
-会直接触发该工作流，不需要在 GitHub 上确认；本地也可手动运行调试：
+由 .github/workflows/steam-game.yml 的 workflow_dispatch 调用。仅维护全站默认清单。
+网页上的自选添加和删除留在本机，不触发该工作流。可在本地手动运行调试。
 
     python3 scripts/steam_game.py --action add --appid 730
     python3 scripts/steam_game.py --action remove --appid 730
