@@ -97,9 +97,10 @@ https://steamcharts.com/app/<appId>/chart-data.json
 | Delta Force（三角洲行动） | 2507950 |
 | Arena Breakout: Infinite（暗区突围：无限） | 2073620 |
 
-**添加游戏**：Steam 面板底部有「添加游戏」按钮，弹窗里可以搜索内置的 Steam 游戏目录（957 款热门游戏，简中/英文名、AppID 均可搜），也可以直接粘贴 SteamDB 链接或 AppID。每款结果带 Steam 方形游戏图标（`community_assets/images/apps/<appid>/<hash>.jpg`）。选中「添加」后页面会在新标签打开一条预填好的 GitHub Issue 请求；站长账号点 **Create** 提交后，`add-game.yml` 自动抓取 Steam 商店元数据与 SteamCharts 数据、校验并写入 `STEAM_DATA.games`，推送后请求 Pages 构建，再评论并关闭该 Issue（一般 1 分钟内完成，页面会轮询 `raw.githubusercontent.com` 自动刷新）。看板最多同时跟踪 8 款游戏。
+**添加与删除游戏**：Steam 面板底部有「添加游戏」按钮，弹窗里可以搜索内置的 Steam 游戏目录（957 款热门游戏，简中/英文名、AppID 均可搜），也可以直接粘贴 SteamDB 链接或 AppID。每款结果带 Steam 方形游戏图标（`community_assets/images/apps/<appid>/<hash>.jpg`）。点「添加」**立即**在看板出现卡片，不跳转、不需要任何确认；卡片保存在本机浏览器（与已读、星标同一套本地存储），只在本机生效。每张卡片（包括两款云端游戏）右上角都有「删除」：本机添加的卡片直接删除（弹窗确认，提示条可撤销）；云端游戏的删除是「本机隐藏」，下方会出现「恢复显示」，或在弹窗里对同一款再点「添加」即可恢复。本机添加的卡片带图标、名称、开发商、AppID 与 SteamCharts / SteamDB 链接——浏览器无法直接读取 SteamCharts（跨域限制），所以不显示在线人数和 7 日走势；如需让某款游戏也出现在云端清单（带人数、走势、随定时任务刷新），把它告诉维护者用脚本加进 `STEAM_DATA.games` 即可。
 
-- `fetch_steam.py` 的关注列表直接读取页面 `STEAM_DATA.games`，新加的游戏下次定时刷新会一起更新。
+- `fetch_steam.py` 的关注列表读取页面 `STEAM_DATA.games`，云端清单里的游戏会被定时刷新带着走。
+- 「导出 JSON 备份」现在也包含 `steam` 字段（本机添加的游戏与隐藏列表），导入备份会一并恢复，用来跨设备带走。
 - 弹窗搜索用的是内联在 `index.html` 的 `STEAM_CATALOG` 块，由 `scripts/build_steam_catalog.py` 从 Steam 官方榜单/接口与 SteamSpy 公开榜单生成（不抓 SteamDB 页面，SteamDB 对所有抓取 IP 返回 403）。需要更新目录时手动运行该脚本。
 
 ### YouTube · Temu 视频速览
@@ -155,7 +156,6 @@ scripts/
   fetch_youtube.py              抓 Temu 视频 + 字幕 + 热评（需 YOUTUBE_API_KEY）
   update_news.py                把新闻合并进 index.html（去重、排序、备份、幂等）
   update_steam.py               把 Steam 数据合并进 index.html
-  add_steam_game.py             处理「添加游戏」Issue：取 Steam 元数据与 SteamCharts 数据并追加到看板
   build_steam_catalog.py        生成「添加游戏」弹窗的内联搜索目录（STEAM_CATALOG 块）
   update_youtube.py             把视频合并进 index.html（总结来源优先级继承）
   push_wechat.py                企业微信群机器人早报（读 inbox/added.json）
@@ -172,9 +172,8 @@ scripts/
   compose_page.py               用指定的现有数据生成独立候选页
   test_reader.cjs               可选浏览器回归
   test_browser_features.cjs     可选浏览器回归：搜索高亮、徽标、视频最热排行、导出筛选
-  test_game_add.cjs             可选浏览器回归：添加游戏弹窗、Issue 请求、待抓取卡片
+  test_game_add.cjs             可选浏览器回归：添加/删除游戏、隐藏恢复、导出备份
 .github/workflows/refresh.yml   定时刷新及 Pages 构建
-.github/workflows/add-game.yml  「添加游戏」Issue 触发：抓取、提交、Pages 构建与回复
 ```
 
 数据在 HTML 里用标记块包裹。脚本按标记整段替换，**仅在新闻数据变化时**更新 `DATA_VERSION`，视频和 Steam 各自使用 `updatedAt`（空变化不写文件、不备份）：
@@ -354,7 +353,7 @@ node scripts/test_game_add.cjs
 去重阈值 0.45、官方帖免去重、官方徽章、`loadItems` 补新 / `noReseed` / 复合键防 id 碰撞、
 09:00 / 21:00 排期、导入导出与清空二次确认、AI 总结优先级、幂等语义、
 评论区总结精简、YouTube 内容全中文与 `titleOriginal` 原文留存；浏览器回归另外覆盖
-多关键词搜索与高亮、导出当前筛选、导航今日未读徽标、视频最热排行与名次、添加游戏弹窗与待抓取卡片。
+多关键词搜索与高亮、导出当前筛选、导航今日未读徽标、视频最热排行与名次、添加/删除游戏与隐藏恢复。
 脚本只读、零依赖，**不挂在 Actions 上**，避免误报阻断数据刷新。
 
 > 运行时不引入任何付费 LLM / 新密钥。Hy4 这类模型只在**会话侧改代码**和**离线内容审阅**环节使用，

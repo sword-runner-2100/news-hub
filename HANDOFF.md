@@ -91,3 +91,15 @@ Python 测试用标准库。`--check-js` 需要 Node，静态校验不会执行�
 - **抓取**：`fetch_steam.py` 的关注列表改为读取页面 `STEAM_DATA.games`（读不到退回默认两款），新加游戏会被下次定时刷新带上。
 - **校验与测试**：`validate_page.py` 改为「至少 2 款、含基础两款 2507950/2073620、AppID 唯一、图标可选且为 https」，新增 `check_catalog`；`check_baseline.py` 放宽两条 Steam 断言并新增添加游戏/图标/来源链接检查（49 项全过，自检 57 项）；新增 `test_add_steam_game.py`，unittest 共 70 项；新增 `test_game_add.cjs` 浏览器回归。
 - **联调**：Issue #1 触发工作流真实添加 Counter-Strike 2 成功（3 张卡片、图标与数据正确、Pages 构建成功），其间暴露 `finish` 任务 `gh` 未指定仓库的报错；修复后用 Issue #2（重复添加三角洲行动）验证评论与自动关闭均正常。两个测试 Issue 已关闭，测试游戏已回滚。
+
+## 2026-12-29 第三轮修正：改为页面内直接增删（去掉 GitHub Issue 确认）
+
+站长反馈「添加不该要我去 GitHub 确认，另外加一个删除按钮」。上一节的 GitHub Issue 添加流程已整套移除，改为本机即时增删：
+
+- **移除**：`.github/workflows/add-game.yml`、`scripts/add_steam_game.py`、`scripts/test_add_steam_game.py`；新增 `scripts/test_fetch_steam.py`（`fetch_steam.load_apps` 离线用例）。
+- **添加**：弹窗搜索（目录 / AppID / SteamDB 链接）点「添加」后立即写入 `wb_newshub_local_games_v1`（`{games:[{appId,nameZh,nameEn,dev,icon,at}], hidden:[]}`），看板出现「本机添加」卡片（方形图标、名称、开发商、SteamCharts / SteamDB 链接），弹窗关闭，提示条带「撤销」。不打开任何新窗口、不改仓库、不需要登录。
+- **删除**：每张卡片头部（云端与本机都算）有 `.gp-del` 删除按钮。云端游戏删除 = 本机隐藏（写入 `hidden`），下方出现「已隐藏 N 款看板游戏 · 恢复显示」；在弹窗里对已隐藏的云端游戏点「添加」等于取消隐藏。本机游戏删除 = 从 `games` 移除，确认框后生效，提示条可撤销。
+- **清理**：pending 卡片、等待视图、raw.githubusercontent 轮询合并、Issue 链接生成相关代码与样式全部删掉；`exportJSON` 增加 `steam:{games,hidden}`，`importBackup` 合并恢复，用于跨设备带走。
+- **校验**：`check_baseline.py` 去掉 add-game.yml 依赖，新增「添加游戏：入口、目录与本机增删」「添加游戏不再要求 GitHub 确认」两项（50 项通过，自检 58 个 OK）；unittest 共 61 项；`test_game_add.cjs` 重写，覆盖直连添加、不弹新窗口、刷新保留、导出含 steam、删除与撤销、隐藏/恢复、SteamDB 链接直连、已在看板状态。
+- **取舍说明**：浏览器读不到 SteamCharts（无 CORS 响应头，公开 CORS 代理对 SteamCharts/Steam 均失败），静态页也没有可写入仓库的凭据，所以本机添加的卡片不显示在线人数与走势，只给 SteamCharts / SteamDB 链接；云端清单（带人数、走势、定时刷新）仍由维护者用脚本/提交扩展。若某天想要「点一下就能进云端」，需要再引入有凭据的后端（Cloudflare Worker 等）或站长一次性配置令牌，目前未做。
+- **上线时保留站长已添加的游戏**：站长在旧流程上线后通过 Issue #3 添加了「彩虹六号：围攻」（AppID 359550，提交 `fd9d751`，来自 SteamCharts 的在线 36,928 / 24h 峰值 98,886）。合并新版界面时用 `scripts/compose_page.py --data <origin/main 的 index.html>` 以新版界面为模板、取线上最新数据，保留了这款游戏和它的图标；当前线上云端清单为三角洲行动、暗区突围：无限、彩虹六号：围攻三款。

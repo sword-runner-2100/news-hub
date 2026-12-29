@@ -37,7 +37,6 @@ FILES = [
     "scripts/dedupe_lib.py",
     "scripts/fetch_steam.py",
     ".github/workflows/refresh.yml",
-    ".github/workflows/add-game.yml",
 ]
 
 
@@ -186,9 +185,12 @@ def run_checks(files):
     chk("筛选与搜索偏好持久化", "wb_newshub_prefs_v1" in html and "savePrefs()" in html)
     chk("手机断点单一来源", "window.WB_MOBILE_BP" in html)
     ag = files.get(".github/workflows/add-game.yml", "")
-    chk("添加游戏：入口、目录与云端工作流", all(x in html for x in (
-            'id="gameAddBtn"', "function addGameFromCatalog", "const STEAM_CATALOG = ["))
-        and "scripts/add_steam_game.py" in ag and "pages: write" in ag and "issues:" in ag)
+    chk("添加游戏：入口、目录与本机增删", all(x in html for x in (
+            'id="gameAddBtn"', "function addGameFromCatalog", "const STEAM_CATALOG = [",
+            "function requestDeleteGame", "function restoreHiddenGames",
+            "wb_newshub_local_games_v1", 'data-gdel=')))
+    chk("添加游戏不再要求 GitHub 确认", "github.com" not in html[html.find("Steam 添加 / 删除游戏"):html.find("/* ---------------- 导入导出")]
+        and not ag)
     chk("Steam 卡片图标与数据源链接", "gavatar-img" in html and "steamSources" in html)
     return R
 

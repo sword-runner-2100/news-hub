@@ -78,7 +78,7 @@ async function main(){
     assert.equal(await count('.yt-card:visible'),0);
     await click('[data-yt-act="yt-unfoldall"]');
     await click('#sections a[href="#steamPanel"]');
-    assert.equal(await count('.gpanel'),2);
+    assert.equal(await count('.gpanel'),await p.evaluate(()=>STEAM_DATA.games.length));
     await p.locator('circle[data-d]').first().hover();
     assert.equal(await count('.gtip.on'),1);
     await p.goBack();
