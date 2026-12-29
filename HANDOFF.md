@@ -79,3 +79,15 @@ Python 测试用标准库。`--check-js` 需要 Node，静态校验不会执行�
 - 推送前在仓库副本复跑：`validate_page.py --check-js`、58 项 unittest、`check_baseline.py --self-test`（54 项）、`test_reader.cjs`、`test_browser_features.cjs`、工作流 YAML 解析，均通过。
 - GitHub Pages 已为 `2c06dbe` 自动构建成功（`pages-build-deployment` success）。线上 `https://sword-runner-2100.github.io/news-hub/` 与本地 `index.html` 字节一致，真实浏览器打开核对：徽标 3 / 8、搜索 `temu 财报` 27 条含 12 处高亮、视频 68 张卡片、最热排行 68 个名次、Steam 2 块面板、无脚本报错。
 - 新工作流 `刷新新闻汇总台` 已被 GitHub 识别为 active；尚未手动触发刷新，`WECHAT_WEBHOOK` 仍未配置，首次定时运行前如需验证可在 Actions 手动运行（会真实抓取并在有变化时提交，不发早报）。
+
+## 2026-12-29 第三轮：Steam「添加游戏」（WorkBuddy）
+
+线上提交：`25c4db2`（功能）→ `74c390d`（联调时工作流自动添加的 Counter-Strike 2）→ `415de1e`（回复 Issue 显式指定仓库的修复）→ `6694616`（回滚测试游戏，恢复两款基础游戏）。
+
+- **数据**：`STEAM_DATA.games` 每款新增可选 `icon`（Steam 方形社区图标，32px，`shared.akamai.steamstatic.com/community_assets/images/apps/<appid>/<hash>.jpg`）。`SEED`、`YOUTUBE`、`DATA_VERSION` 未动；线上当前仍是三角洲行动、暗区突围：无限两款。
+- **内联搜索目录**：新增 `STEAM_CATALOG` 数据块（957 款：Steam 官方最多人在玩 Top100 + SteamSpy 榜单，用 `IStoreBrowseService/GetItems` 批量取简中/英文名、开发商、图标 hash），由 `scripts/build_steam_catalog.py` 生成，页面约 800 KB。SteamDB 对本机与 Actions IP 均返回 403，故不抓其页面，改用 Steam 官方商店接口与上述方图标。
+- **页面**：Steam 面板底部新增「添加游戏」按钮与 `<dialog id="gameDlg">`：可搜简中/英文名或 AppID，支持粘贴 SteamDB 链接 / AppID 直连；结果带方形图标，「已在看板」置灰。点「添加」后：写入 `wb_newshub_pending_v1` 并显示虚线待抓取卡片（可取消），同时打开预填 GitHub 新建 Issue（标题 `[添加游戏] 名称（AppID N）`，正文含 `<!-- steam-appid: N -->`）；弹窗切到等待视图。页面每 8 秒拉 `raw.githubusercontent.com/.../main/index.html` 解析 `STEAM_DATA` 就地合并、清理 pending、toast（最多 36 次，pending 30 分钟过期）。图标加载失败回退字母头像；卡片底部补 SteamDB 链接，数据来源链接按游戏生成；卡片配色扩为 6 色。
+- **云端**：`.github/workflows/add-game.yml` 监听 `issues.opened`，仅处理站长创建且标题含 `[添加游戏]` 的 Issue。`scripts/add_steam_game.py` 取元数据 + SteamCharts 7 天数据，追加到 `STEAM_DATA.games`（上限 8 款；旧游戏记 `updatedAt=原顶层时间`、顶层 `updatedAt=now`，下次定时刷新会清除 partial 标记），整页 `check_page` 通过后写回。工作流负责校验并提交、冲突时 reset 到远端重跑、请求并等待 Pages 构建、最后评论并关闭 Issue（`GH_REPO` 显式指定，避免未检出仓库时 `gh` 推断失败）。
+- **抓取**：`fetch_steam.py` 的关注列表改为读取页面 `STEAM_DATA.games`（读不到退回默认两款），新加游戏会被下次定时刷新带上。
+- **校验与测试**：`validate_page.py` 改为「至少 2 款、含基础两款 2507950/2073620、AppID 唯一、图标可选且为 https」，新增 `check_catalog`；`check_baseline.py` 放宽两条 Steam 断言并新增添加游戏/图标/来源链接检查（49 项全过，自检 57 项）；新增 `test_add_steam_game.py`，unittest 共 70 项；新增 `test_game_add.cjs` 浏览器回归。
+- **联调**：Issue #1 触发工作流真实添加 Counter-Strike 2 成功（3 张卡片、图标与数据正确、Pages 构建成功），其间暴露 `finish` 任务 `gh` 未指定仓库的报错；修复后用 Issue #2（重复添加三角洲行动）验证评论与自动关闭均正常。两个测试 Issue 已关闭，测试游戏已回滚。
