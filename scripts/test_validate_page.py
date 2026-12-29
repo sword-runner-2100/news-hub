@@ -11,13 +11,15 @@ from refresh_source import refresh
 from validate_page import check_page
 
 
-def fixture():
+def fixture(extra_games=None, catalog=None):
     stamp = "2026-12-29T09:00"
     news = [{"id": "a", "title": "括号 ]; } 与 </script>", "date": stamp[:10],
              "topic": "temu", "url": "https://example.org/a"}]
     games = [{"appId": key, "nameCn": "游戏", "current": 1, "peak24h": 2,
               "daily": [{"date": stamp[:10], "peak": 2, "avg": 1, "n": 3}]}
              for key in ["2507950", "2073620"]]
+    if extra_games:
+        games = games + list(extra_games)
     videos = [{"videoId": "abcdefghijk", "title": "视频", "fetchedAt": stamp[:10], "coverZh": []}]
     parts = {"SEED": news, "STEAM": {"updatedAt": stamp, "games": games},
              "YOUTUBE": {"updatedAt": stamp, "videos": videos}}
@@ -27,6 +29,9 @@ def fixture():
         if tag == "SEED":
             html += f'const DATA_VERSION = "{stamp}";'
         html += f"/* <<<{tag}_DATA_END>>> */"
+    if catalog is not None:
+        html += ("/* <<<STEAM_CATALOG_START>>> */const STEAM_CATALOG = "
+                 + inline_json(catalog) + ";\n/* <<<STEAM_CATALOG_END>>> */")
     return html + "</script></html>"
 
 
@@ -37,6 +42,25 @@ class ValidatePageTest(unittest.TestCase):
     def test_escaped_titles(self):
         data, _ = check_page(fixture())
         self.assertIn("]; } 与 </script>", data["SEED"][0]["title"])
+
+    def test_extra_games_and_catalog(self):
+        icon = "https://shared.akamai.steamstatic.com/community_assets/images/apps/730/" + "a" * 40 + ".jpg"
+        extra = {"appId": "730", "nameCn": "Counter-Strike 2", "current": 5, "peak24h": 8, "icon": icon,
+                 "daily": [{"date": "2026-12-29", "peak": 8, "avg": 5, "n": 3}]}
+        data, _ = check_page(fixture(extra_games=[extra], catalog=[[730, "Counter-Strike 2", "", "Valve", "a" * 40]]))
+        self.assertEqual([g["appId"] for g in data["STEAM"]["games"]], ["2507950", "2073620", "730"])
+        for bad_extra in ([dict(extra, appId="2507950")],          # 重复 AppID
+                          [dict(extra, icon="javascript:alert(1)")],  # 非 https 图标
+                          [dict(extra, appId="abc")]):               # 非数字 AppID
+            with self.subTest(extra=bad_extra):
+                with self.assertRaises(ValueError):
+                    check_page(fixture(extra_games=bad_extra))
+        for bad_catalog in ([[730, "x", "", "", "nothex"]],
+                            [[730, "a", "", "", "a" * 40], [730, "b", "", "", "b" * 40]],
+                            []):
+            with self.subTest(catalog=bad_catalog):
+                with self.assertRaises(ValueError):
+                    check_page(fixture(catalog=bad_catalog))
 
     def test_invalid_page(self):
         for old, new in [

@@ -9,6 +9,9 @@ from pathlib import Path
 from page_io import STRICT_JSON, valid_day, valid_minute
 
 SECTIONS = ("SEED", "STEAM", "YOUTUBE")
+REQUIRED_GAMES = ("2507950", "2073620")  # 固定的两款基础游戏；后续可通过「添加游戏」追加
+CATALOG_START = "/* <<<STEAM_CATALOG_START>>> */"
+CATALOG_END = "/* <<<STEAM_CATALOG_END>>> */"
 
 
 def require(condition, message):
@@ -66,13 +69,18 @@ def check_page(html):
         require(isinstance(section, dict) and valid_minute(section.get("updatedAt")),
                 "更新日期缺失或格式异常")
     games = steam.get("games")
-    require(isinstance(games, list) and len(games) == 2
-            and {str(g.get("appId")) for g in games if isinstance(g, dict)}
-            == {"2507950", "2073620"}, "Steam 游戏缺失或重复")
+    require(isinstance(games, list) and len(games) >= 2, "Steam 游戏缺失或格式错误")
+    game_ids = [str(g.get("appId")) if isinstance(g, dict) else "" for g in games]
+    require(all(re.fullmatch(r"\d{3,9}", gid) for gid in game_ids)
+            and len(set(game_ids)) == len(game_ids), "Steam AppID 异常或重复")
+    require(set(REQUIRED_GAMES) <= set(game_ids),
+            "Steam 缺少基础游戏 2507950 / 2073620")
     for game in games:
         days = game.get("daily")
         require("updatedAt" not in game or valid_minute(game["updatedAt"]), "Steam 单款游戏时间异常")
         require(isinstance(game.get("nameCn"), str) and game["nameCn"].strip(), "Steam 名称缺失")
+        require(game.get("icon") is None or (isinstance(game["icon"], str)
+                and game["icon"].startswith("https://")), "Steam 图标地址异常")
         require(isinstance(days, list) and 1 <= len(days) <= 7, "Steam 日数据异常")
         for row, keys in [(game, ("current", "peak24h"))] + [(d, ("peak", "avg")) for d in days]:
             require(isinstance(row, dict) and all(type(row.get(k)) is int and row[k] >= 0
@@ -103,7 +111,32 @@ def check_page(html):
     require(any(all(f"/* <<<{s}_DATA_{edge}>>> */" in script for s in SECTIONS
                     for edge in ("START", "END")) for script in scripts), "数据未放在完整脚本中")
     require(html.rstrip().lower().endswith("</html>"), "页面末尾不完整")
+    check_catalog(html)
     return data, scripts
+
+
+def check_catalog(html):
+    """「添加游戏」弹窗的搜索目录（可选块）：存在时校验结构与唯一性。"""
+    if CATALOG_START not in html and CATALOG_END not in html:
+        return
+    require(html.count(CATALOG_START) == 1 and html.count(CATALOG_END) == 1
+            and html.index(CATALOG_START) < html.index(CATALOG_END), "STEAM_CATALOG 标记缺失、重复或顺序错误")
+    block = html[html.index(CATALOG_START) + len(CATALOG_START):html.index(CATALOG_END)]
+    require("<" not in block, "STEAM_CATALOG 中有未转义的 <")
+    start = re.match(r"\s*const\s+STEAM_CATALOG\s*=\s*", block)
+    require(start, "缺少 STEAM_CATALOG 赋值")
+    rows, end = STRICT_JSON.raw_decode(block, start.end())
+    require(block[end:].strip() == ";", "STEAM_CATALOG 赋值后有多余内容")
+    require(isinstance(rows, list) and rows, "STEAM_CATALOG 为空")
+    seen = set()
+    for row in rows:
+        require(isinstance(row, list) and len(row) == 5 and type(row[0]) is int and row[0] > 0
+                and isinstance(row[1], str) and row[1].strip() and isinstance(row[2], str)
+                and isinstance(row[3], str) and isinstance(row[4], str)
+                and re.fullmatch(r"[0-9a-f]{32,64}", row[4]) is not None,
+                "STEAM_CATALOG 条目格式异常")
+        require(row[0] not in seen, "STEAM_CATALOG AppID 重复")
+        seen.add(row[0])
 
 
 def check_js(scripts):

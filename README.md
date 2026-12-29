@@ -97,6 +97,11 @@ https://steamcharts.com/app/<appId>/chart-data.json
 | Delta Force（三角洲行动） | 2507950 |
 | Arena Breakout: Infinite（暗区突围：无限） | 2073620 |
 
+**添加游戏**：Steam 面板底部有「添加游戏」按钮，弹窗里可以搜索内置的 Steam 游戏目录（957 款热门游戏，简中/英文名、AppID 均可搜），也可以直接粘贴 SteamDB 链接或 AppID。每款结果带 Steam 方形游戏图标（`community_assets/images/apps/<appid>/<hash>.jpg`）。选中「添加」后页面会在新标签打开一条预填好的 GitHub Issue 请求；站长账号点 **Create** 提交后，`add-game.yml` 自动抓取 Steam 商店元数据与 SteamCharts 数据、校验并写入 `STEAM_DATA.games`，推送后请求 Pages 构建，再评论并关闭该 Issue（一般 1 分钟内完成，页面会轮询 `raw.githubusercontent.com` 自动刷新）。看板最多同时跟踪 8 款游戏。
+
+- `fetch_steam.py` 的关注列表直接读取页面 `STEAM_DATA.games`，新加的游戏下次定时刷新会一起更新。
+- 弹窗搜索用的是内联在 `index.html` 的 `STEAM_CATALOG` 块，由 `scripts/build_steam_catalog.py` 从 Steam 官方榜单/接口与 SteamSpy 公开榜单生成（不抓 SteamDB 页面，SteamDB 对所有抓取 IP 返回 403）。需要更新目录时手动运行该脚本。
+
 ### YouTube · Temu 视频速览
 
 独立的「视频速览」板块由 `fetch_youtube.py` 驱动：
@@ -142,7 +147,7 @@ YouTube Data API v3（需要免费的 API key，存仓库 Secret：YOUTUBE_API_K
 ## 目录结构
 
 ```
-index.html                      页面本体（数据内联在 SEED / STEAM / YOUTUBE 三个标记块里）
+index.html                      页面本体（数据内联在 SEED / STEAM / YOUTUBE 三个标记块里，另有 STEAM_CATALOG 搜索目录）
 scripts/
   fetch_news.py                 抓新闻（Google + Bing 双源，自动译中）
   fetch_linkedin.py             抓 Temu 官方 LinkedIn 帖（SDUI/RSC 解析，需 LI_AT）
@@ -150,6 +155,8 @@ scripts/
   fetch_youtube.py              抓 Temu 视频 + 字幕 + 热评（需 YOUTUBE_API_KEY）
   update_news.py                把新闻合并进 index.html（去重、排序、备份、幂等）
   update_steam.py               把 Steam 数据合并进 index.html
+  add_steam_game.py             处理「添加游戏」Issue：取 Steam 元数据与 SteamCharts 数据并追加到看板
+  build_steam_catalog.py        生成「添加游戏」弹窗的内联搜索目录（STEAM_CATALOG 块）
   update_youtube.py             把视频合并进 index.html（总结来源优先级继承）
   push_wechat.py                企业微信群机器人早报（读 inbox/added.json）
   backfill_translate.py         把存量英文条目批量回译（幂等）
@@ -164,7 +171,10 @@ scripts/
   validate_page.py              提交前结构检查与可选脚本语法检查
   compose_page.py               用指定的现有数据生成独立候选页
   test_reader.cjs               可选浏览器回归
+  test_browser_features.cjs     可选浏览器回归：搜索高亮、徽标、视频最热排行、导出筛选
+  test_game_add.cjs             可选浏览器回归：添加游戏弹窗、Issue 请求、待抓取卡片
 .github/workflows/refresh.yml   定时刷新及 Pages 构建
+.github/workflows/add-game.yml  「添加游戏」Issue 触发：抓取、提交、Pages 构建与回复
 ```
 
 数据在 HTML 里用标记块包裹。脚本按标记整段替换，**仅在新闻数据变化时**更新 `DATA_VERSION`，视频和 Steam 各自使用 `updatedAt`（空变化不写文件、不备份）：
@@ -337,13 +347,14 @@ python3 scripts/check_baseline.py --map         # 输出不含数据的逻辑骨
 # 可选：浏览器离线交互回归（需安装 Playwright，拦截全部外网请求）
 node scripts/test_reader.cjs
 node scripts/test_browser_features.cjs
+node scripts/test_game_add.cjs
 ```
 
 覆盖：三个标记块、`DATA_VERSION`、localStorage 键与 STATE 五字段、话题枚举、AppID、
 去重阈值 0.45、官方帖免去重、官方徽章、`loadItems` 补新 / `noReseed` / 复合键防 id 碰撞、
 09:00 / 21:00 排期、导入导出与清空二次确认、AI 总结优先级、幂等语义、
 评论区总结精简、YouTube 内容全中文与 `titleOriginal` 原文留存；浏览器回归另外覆盖
-多关键词搜索与高亮、导出当前筛选、导航今日未读徽标、视频最热排行与名次。
+多关键词搜索与高亮、导出当前筛选、导航今日未读徽标、视频最热排行与名次、添加游戏弹窗与待抓取卡片。
 脚本只读、零依赖，**不挂在 Actions 上**，避免误报阻断数据刷新。
 
 > 运行时不引入任何付费 LLM / 新密钥。Hy4 这类模型只在**会话侧改代码**和**离线内容审阅**环节使用，

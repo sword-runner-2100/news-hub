@@ -37,6 +37,7 @@ FILES = [
     "scripts/dedupe_lib.py",
     "scripts/fetch_steam.py",
     ".github/workflows/refresh.yml",
+    ".github/workflows/add-game.yml",
 ]
 
 
@@ -100,9 +101,10 @@ def run_checks(files):
         cn = sum(1 for i in seed if re.search(r"[\u4e00-\u9fff]", i.get("title", "")))
         chk("中文标题占比 >= 95%", cn / max(1, len(seed)) >= 0.95, "%d/%d" % (cn, len(seed)))
         chk("原文链接可点", all(not i.get("url") or i["url"].startswith(("http://", "https://")) for i in seed))
+        game_ids = [str(g.get("appId")) for g in games]
         chk("Steam AppID 2507950 / 2073620",
-            sorted(str(g.get("appId")) for g in games) == ["2073620", "2507950"])
-        chk("Steam 近 7 天窗口", len(games) == 2 and all(len(g.get("daily", [])) <= 7 for g in games))
+            {"2073620", "2507950"} <= set(game_ids) and len(game_ids) == len(set(game_ids)))
+        chk("Steam 近 7 天窗口", len(games) >= 2 and all(len(g.get("daily", [])) <= 7 for g in games))
         chk("YouTube videoId 唯一", len({v.get("videoId") for v in vids}) == len(vids), "%d 条" % len(vids))
         chk("评论区总结为精简结论（不重复统计数字）",
             all(len(str(v.get("commentSummary") or "")) <= 12
@@ -183,6 +185,11 @@ def run_checks(files):
     chk("窄屏 .yt-body min-width:0", "flex:1;min-width:0}" in html)
     chk("筛选与搜索偏好持久化", "wb_newshub_prefs_v1" in html and "savePrefs()" in html)
     chk("手机断点单一来源", "window.WB_MOBILE_BP" in html)
+    ag = files.get(".github/workflows/add-game.yml", "")
+    chk("添加游戏：入口、目录与云端工作流", all(x in html for x in (
+            'id="gameAddBtn"', "function addGameFromCatalog", "const STEAM_CATALOG = ["))
+        and "scripts/add_steam_game.py" in ag and "pages: write" in ag and "issues:" in ag)
+    chk("Steam 卡片图标与数据源链接", "gavatar-img" in html and "steamSources" in html)
     return R
 
 
@@ -209,6 +216,7 @@ SELF_TESTS = [
     ("把 YouTube 标题改回外文", break_yt_title, "全中文"),
     ("把 AI 总结改回外文", lambda h: re.sub(r'("aiSummary"\s*:\s*)"[^"]*"',
         r'\1"An English summary"', h, count=1), "含 AI 总结"),
+    ("删掉添加游戏入口", lambda h: h.replace('id="gameAddBtn"', 'id="x"', 1), "添加游戏："),
 ]
 
 

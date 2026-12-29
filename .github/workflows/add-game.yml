@@ -1,0 +1,154 @@
+name: 添加 Steam 游戏
+
+on:
+  issues:
+    types: [opened]
+
+permissions: {}
+
+concurrency:
+  group: news-hub-add-game-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  add:
+    # 只处理站长本人创建、标题带 [添加游戏] 的 Issue，其他 Issue 一律忽略。
+    if: >-
+      github.event.issue.user.login == github.repository_owner &&
+      contains(github.event.issue.title, '[添加游戏]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      issues: write
+    outputs:
+      changed: ${{ steps.apply.outputs.changed }}
+      revision: ${{ steps.push.outputs.revision }}
+      summary: ${{ steps.apply.outputs.summary }}
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: 准备 Python
+        uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.12'
+
+      # 抓取 Steam 商店元数据与 SteamCharts 数据，校验整页后写回 index.html。
+      - name: 抓取数据并加入看板
+        id: apply
+        continue-on-error: true
+        run: python3 scripts/add_steam_game.py
+
+      - name: 校验、提交并推送
+        id: push
+        if: steps.apply.outputs.changed == 'true'
+        env:
+          BRANCH: ${{ github.event.repository.default_branch }}
+          GAME: ${{ steps.apply.outputs.game }}
+        run: |
+          python3 scripts/validate_page.py --check-js
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -- index.html
+          if git diff --cached --quiet; then
+            echo "::error::页面没有可提交的变更"
+            exit 1
+          fi
+          git commit -m "feat(steam): 添加游戏 ${GAME:-$(date -u '+%Y-%m-%d %H:%M')}"
+          if ! git pull --rebase origin "$BRANCH"; then
+            # 与定时刷新同时提交时可能冲突：回到远端最新页面后重新应用本次添加
+            echo "与远端更新冲突，改在最新远端提交上重新添加"
+            git rebase --abort || true
+            git reset --hard "origin/$BRANCH"
+            python3 scripts/add_steam_game.py
+            git add -- index.html
+            git commit -m "feat(steam): 添加游戏 ${GAME:-$(date -u '+%Y-%m-%d %H:%M')}（重试）"
+          fi
+          git push origin "HEAD:$BRANCH"
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # 没有产生改动（已存在、超上限或失败）：直接在这里回复并收尾。
+      - name: 回复 Issue（未改动）
+        if: always() && steps.apply.outputs.changed != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUM: ${{ github.event.issue.number }}
+          SUMMARY: ${{ steps.apply.outputs.summary }}
+          OUTCOME: ${{ steps.apply.outcome }}
+        run: |
+          if [ -z "$SUMMARY" ]; then
+            if [ "$OUTCOME" = "success" ]; then
+              SUMMARY="没有产生改动，请查看 Actions 日志。"
+            else
+              SUMMARY="添加失败，请查看 Actions 日志排查。"
+            fi
+          fi
+          gh issue comment "$NUM" --body "$SUMMARY"
+          if [ "$OUTCOME" = "success" ]; then
+            gh issue close "$NUM" --reason completed
+          fi
+
+  # 与刷新工作流相同：分支发布模式下 GITHUB_TOKEN 的提交不会自动触发 Pages 构建。
+  pages:
+    name: 构建并检查 GitHub Pages
+    needs: add
+    if: needs.add.outputs.changed == 'true' && needs.add.outputs.revision != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      pages: write
+    steps:
+      - name: 请求默认分支构建并确认版本
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ needs.add.outputs.revision }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/pages/builds"
+          gh api --method POST "$endpoint" --silent
+          for attempt in {1..24}; do
+            sleep 10
+            if result=$(gh api "$endpoint/latest" --jq '[.commit, .status] | @tsv'); then
+              read -r sha status <<< "$result"
+              if [[ "$sha" != "$REVISION" ]]; then continue; fi
+              if [[ "$status" == built ]]; then
+                echo "GitHub Pages 已完成构建，提交 $sha" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              if [[ "$status" == errored ]]; then
+                echo "::error::Pages 构建失败，请检查 Pages 构建日志。"
+                exit 1
+              fi
+            fi
+          done
+          echo "::error::未能确认本次提交的构建结果，请检查 Pages 源分支和最新构建。"
+          exit 1
+
+  finish:
+    name: 回复 Issue
+    needs: [add, pages]
+    if: always() && needs.add.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      issues: write
+    steps:
+      - name: 评论并关闭 Issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUM: ${{ github.event.issue.number }}
+          SUMMARY: ${{ needs.add.outputs.summary }}
+          PAGES_RESULT: ${{ needs.pages.result }}
+          ADD_RESULT: ${{ needs.add.result }}
+        run: |
+          if [ "$ADD_RESULT" = "success" ] && [ "$PAGES_RESULT" = "success" ]; then
+            BODY="${SUMMARY:-已添加游戏}。在线数据已上线：https://sword-runner-2100.github.io/news-hub/#steamPanel"
+            gh issue comment "$NUM" --body "$BODY"
+            gh issue close "$NUM" --reason completed
+          else
+            BODY="${SUMMARY:-添加游戏流程中断}。但推送或 Pages 构建未完成（add=$ADD_RESULT, pages=$PAGES_RESULT），请到 Actions 查看日志。"
+            gh issue comment "$NUM" --body "$BODY"
+          fi
