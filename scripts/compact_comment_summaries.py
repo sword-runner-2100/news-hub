@@ -19,9 +19,7 @@
 import json
 import os
 import re
-import shutil
 import sys
-from datetime import datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -31,9 +29,8 @@ HTML_PATH = os.path.join(ROOT, "index.html")
 BACKUP_DIR = os.path.join(ROOT, "backups")
 START_MARK = "/* <<<YOUTUBE_DATA_START>>> */"
 END_MARK = "/* <<<YOUTUBE_DATA_END>>> */"
-CST = timezone(timedelta(hours=8))
 
-from update_youtube import balanced_object, eval_js_object  # noqa: E402
+from page_io import backup_page, read_block, save_page
 
 PAT = re.compile(r'("commentSummary"\s*:\s*)"((?:[^"\\]|\\.)*)"')
 
@@ -57,29 +54,14 @@ def compact(v):
 
 
 def backup():
-    os.makedirs(BACKUP_DIR, exist_ok=True)
-    stamp = datetime.now(CST).strftime("%Y%m%d-%H%M%S")
-    dst = os.path.join(BACKUP_DIR, "index-%s.html" % stamp)
-    shutil.copy2(HTML_PATH, dst)
-    olds = sorted(f for f in os.listdir(BACKUP_DIR)
-                  if f.startswith("index-") and f.endswith(".html"))
-    for f in olds[:-10]:
-        try:
-            os.remove(os.path.join(BACKUP_DIR, f))
-        except OSError:
-            pass
-    return dst
+    return backup_page(HTML_PATH, BACKUP_DIR)
 
 
 def main():
-    html = open(HTML_PATH, encoding="utf-8").read()
-    s, e = html.find(START_MARK), html.find(END_MARK)
-    if s < 0 or e <= s:
-        print("[FAIL] 找不到 YOUTUBE_DATA 标记块", file=sys.stderr)
-        return 1
+    with open(HTML_PATH, encoding="utf-8") as f:
+        html = f.read()
+    data, s, e = read_block(html, "YOUTUBE_DATA")
     block = html[s + len(START_MARK):e]
-    i, j = balanced_object(block, "YOUTUBE_DATA")
-    data = eval_js_object(block[i:j])
     videos = data.get("videos") or []
 
     matches = list(PAT.finditer(block))
@@ -105,9 +87,8 @@ def main():
         print("[OK] 已是精简版，页面未改动")
         return 0
 
-    backup()
     new_html = html[:s + len(START_MARK)] + block + html[e:]
-    open(HTML_PATH, "w", encoding="utf-8").write(new_html)
+    save_page(HTML_PATH, html, new_html, backup)
     print("[OK] 精简 %d 条评论区总结；分布：%s"
           % (changed, "、".join("%s %d 条" % (k, v) for k, v in
                                sorted(counts.items(), key=lambda kv: -kv[1]))))

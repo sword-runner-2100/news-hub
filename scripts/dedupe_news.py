@@ -21,15 +21,14 @@
 """
 
 import argparse
-import json
 import os
 import re
-import shutil
 import sys
 from datetime import datetime, timezone, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dedupe_lib import SimilarIndex   # noqa: E402
+from page_io import backup_page, read_seed, render_block, save_page
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -86,18 +85,6 @@ def keep_score(it):
     return s
 
 
-def read_seed(html):
-    s = html.find(START_MARK)
-    e = html.find(END_MARK)
-    if s < 0 or e < 0:
-        sys.exit("[FAIL] index.html 里找不到 SEED_DATA 标记")
-    block = html[s + len(START_MARK):e]
-    m = re.search(r"const\s+SEED_DATA\s*=\s*(\[.*?\])\s*;", block, re.S)
-    if not m:
-        sys.exit("[FAIL] SEED_DATA 区块解析失败")
-    return json.loads(m.group(1)), s, e
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="只报告不改动")
@@ -123,7 +110,7 @@ def main():
     kept, dups = [], []
     sim = SimilarIndex()
     for x in sorted(clean, key=keep_score, reverse=True):
-        if sim.find(x.get("title"), x.get("topic")) is not None:
+        if x.get("cat") != "官方" and sim.find(x.get("title"), x.get("topic")) is not None:
             dups.append(x)
             continue
         sim.add(x)
@@ -146,19 +133,13 @@ def main():
         print("\n  没有需要清理的内容")
         return
 
-    # 备份
-    os.makedirs(BACKUP_DIR, exist_ok=True)
-    stamp = datetime.now(CST).strftime("%Y%m%d-%H%M%S")
-    shutil.copy2(HTML_PATH, os.path.join(BACKUP_DIR, "index-%s.html" % stamp))
-
+    if not kept:
+        sys.exit("[FAIL] 清理将移除全部新闻，已取消写入")
     kept.sort(key=lambda i: (str(i.get("date") or ""), str(i.get("topic") or "")), reverse=True)
     version = datetime.now(CST).strftime("%Y-%m-%dT%H:%M")
-    new_block = (START_MARK + "\nconst SEED_DATA = "
-                 + json.dumps(kept, ensure_ascii=False, indent=2)
-                 + ";\nconst DATA_VERSION = \"" + version + "\";\n" + END_MARK)
-    with open(HTML_PATH, "w", encoding="utf-8") as f:
-        f.write(html[:s] + new_block + html[e + len(END_MARK):])
-    print("\n[OK] 已写入 index.html（备份 backups/index-%s.html）" % stamp)
+    new_html = render_block(html, "SEED_DATA", kept, s, e, version=version)
+    save_page(HTML_PATH, html, new_html, lambda: backup_page(HTML_PATH, BACKUP_DIR))
+    print("\n[OK] 已写入 index.html（备份在 backups/）")
 
 
 if __name__ == "__main__":

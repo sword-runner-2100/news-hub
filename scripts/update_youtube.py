@@ -26,12 +26,15 @@
 import argparse
 import json
 import os
-import shutil
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 
 from product_feedback import build_feedback
 from youtube_zh import chinese, description_key, translate_videos
+
+from page_io import (backup_page, balanced_object, eval_js_object, inline_json, read_block,
+                     render_block, save_page, valid_day, valid_minute)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -99,109 +102,42 @@ def carry_summary(ov, nv):
                 nv.pop(key, None)
 
 
-def inline_json(data):
-    # 网页直接内联 JSON，来自标题、字幕和热评的标签只能是字符串。
-    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
-
-
 def die(msg):
     print("[FAIL] " + msg, file=sys.stderr)
     sys.exit(1)
 
 
 def backup():
-    os.makedirs(BACKUP_DIR, exist_ok=True)
-    stamp = datetime.now(CST).strftime("%Y%m%d-%H%M%S")
-    dst = os.path.join(BACKUP_DIR, "index-%s.html" % stamp)
-    shutil.copy2(HTML_PATH, dst)
-    olds = sorted([f for f in os.listdir(BACKUP_DIR) if f.startswith("index-") and f.endswith(".html")])
-    for f in olds[:-10]:
-        try:
-            os.remove(os.path.join(BACKUP_DIR, f))
-        except OSError:
-            pass
-    return dst
+    return backup_page(HTML_PATH, BACKUP_DIR)
 
 
-def balanced_object(src, name):
-    """从 JS 源码里按花括号配平取出 `const name = {...}` 的对象字面量，返回 (start, end)。"""
-    p = src.find(name)
-    if p < 0:
-        die("找不到 %s" % name)
-    i = src.find("{", p)
-    if i < 0:
-        die("%s 后面没有找到 {" % name)
-    depth = 0
-    quote, escaped = "", False
-    for k in range(i, len(src)):
-        if quote:
-            if escaped:
-                escaped = False
-            elif src[k] == "\\":
-                escaped = True
-            elif src[k] == quote:
-                quote = ""
-        elif src[k] in ("'", '"'):
-            quote = src[k]
-        elif src[k] == "{":
-            depth += 1
-        elif src[k] == "}":
-            depth -= 1
-            if depth == 0:
-                return i, k + 1
-    die("%s 的花括号不配平" % name)
-
-
-def eval_js_object(lit):
-    """把 JS 对象字面量（键未加引号）安全地转成 Python 对象。"""
-    return json.loads(_quote_keys(lit))
-
-
-def _quote_keys(lit):
-    out = []
-    n = len(lit)
-    k = 0
-    in_str = False
-    quote = ""
-    while k < n:
-        ch = lit[k]
-        if in_str:
-            out.append(ch)
-            if ch == "\\" and k + 1 < n:
-                out.append(ch_next(lit, k))
-                k += 2
-                continue
-            if ch == quote:
-                in_str = False
-            k += 1
+def valid_videos(rows, *, history=False):
+    if not isinstance(rows, list):
+        return False
+    ids = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            return False
+        vid = row.get("videoId")
+        if not isinstance(vid, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", vid) or vid in ids:
+            return False
+        ids.add(vid)
+        if history and not valid_day(row.get("fetchedAt")):
+            return False
+        if not isinstance(row.get("exclude", False), bool):
+            return False
+        if not history and row.get("exclude"):
             continue
-        if ch in ('"', "'"):
-            in_str = True
-            quote = ch
-            out.append(ch)
-            k += 1
-            continue
-        if ch.isalpha() or ch == "_":
-            m = k
-            while m < n and (lit[m].isalnum() or lit[m] in "_"):
-                m += 1
-            word = lit[k:m]
-            p = m
-            while p < n and lit[p] in " \t\r\n":
-                p += 1
-            if p < n and lit[p] == ":":
-                out.append('"%s"' % word)
-            else:
-                out.append(word)
-            k = m
-            continue
-        out.append(ch)
-        k += 1
-    return "".join(out)
-
-
-def ch_next(lit, k):
-    return lit[k + 1] if k + 1 < len(lit) else ""
+        if not isinstance(row.get("title"), str) or not row["title"].strip():
+            return False
+        for key in ("summaryPoints", "chapters", "topComments", "themes"):
+            value = row.get(key, [])
+            if not isinstance(value, list) or not all(isinstance(r, dict) for r in value):
+                return False
+        for key in ("views", "likes", "durationSec", "commentCount"):
+            if key in row and (type(row[key]) is not int or row[key] < 0):
+                return False
+    return True
 
 
 def main():
@@ -220,26 +156,23 @@ def main():
     except Exception as ex:
         die("输入文件解析失败：%s" % ex)
 
-    incoming = payload.get("videos")
+    incoming = payload.get("videos") if isinstance(payload, dict) else None
     if not isinstance(incoming, list) or not incoming:
         die("JSON 里没有 videos 数组")
 
+    if payload.get("updatedAt") and not valid_minute(payload["updatedAt"]):
+        die("请使用 YYYY-MM-DDTHH:MM 格式的更新日期")
     with open(HTML_PATH, "r", encoding="utf-8") as f:
         html = f.read()
 
-    s = html.find(START_MARK)
-    e = html.find(END_MARK)
-    if s < 0 or e < 0:
-        die("index.html 里找不到 YOUTUBE_DATA 标记")
-
-    block = html[s + len(START_MARK):e]
-    i, j = balanced_object(block, "YOUTUBE_DATA")
     try:
-        data = eval_js_object(block[i:j])
-    except Exception as ex:
+        data, s, e = read_block(html, "YOUTUBE_DATA")
+    except ValueError as ex:
         die("YOUTUBE_DATA 解析失败：%s" % ex)
 
-    old = {v.get("videoId"): v for v in data.get("videos", []) if v.get("videoId")}
+    if not valid_videos(incoming) or not valid_videos(data.get("videos"), history=True):
+        die("视频格式异常或编号重复，保留原页面")
+    old = {v["videoId"]: v for v in data["videos"]}
     today = datetime.now(CST).strftime("%Y-%m-%d")
     cutoff = (datetime.now(CST) - timedelta(days=RETAIN_DAYS)).strftime("%Y-%m-%d")
 
@@ -258,8 +191,6 @@ def main():
     changed = []
     for nv in incoming:
         vid = nv.get("videoId")
-        if not vid:
-            continue
         # 排除标记：搜索噪声（如斯拉夫语 "temu" 词形巧合、纯引流标签）直接从页面剔除
         if nv.get("exclude"):
             if old.pop(vid, None) is not None:
@@ -273,18 +204,25 @@ def main():
             nv["fetchedAt"] = today
             changed.append(vid)
         else:
-            # 在榜视频：数据字段取最新，但保留首次上榜日，页面上不挪窝
-            nv["fetchedAt"] = ov.get("fetchedAt") or today
+            # 窗口内保留首次上榜日。已过期的视频重新上榜时，不能被下面的清理误删。
+            nv["fetchedAt"] = ov["fetchedAt"] if ov["fetchedAt"] >= cutoff else today
             # AI 通读字幕的总结 > 字幕摘句 > 视频描述。高级总结只在
             # 仓库外由 WorkBuddy 自动化产出，云端每轮抓取拿不到，必须继承，
             # 否则每次 Actions 刷新都会把 AI 总结降级回 description。
             carry_summary(ov, nv)
+            # 离线补写摘要的条目可能只带标题和新摘要，保留未提供的统计信息。
+            for key in ("channel", "publishedAt", "durationSec", "views", "likes",
+                        "commentCount", "chapters", "topComments", "sampled", "sentiment",
+                        "themes", "commentSummary"):
+                if key in ov:
+                    nv.setdefault(key, ov[key])
             if ov != nv:
                 changed.append(vid)
         old[vid] = nv
 
-    # 只保留近期抓到的视频，控制页面体积
-    merged = [v for v in old.values() if (v.get("fetchedAt") or "") >= cutoff]
+    # 纯排除清单不代表成功刷新，不清理其他历史视频。
+    refresh = any(not v.get("exclude") for v in incoming)
+    merged = [v for v in old.values() if not refresh or v["fetchedAt"] >= cutoff]
     merged.sort(key=lambda v: (v.get("fetchedAt") or "", v.get("views") or 0), reverse=True)
     merged = merged[:MAX_VIDEOS]
 
@@ -303,14 +241,8 @@ def main():
     data["updatedAt"] = str(payload.get("updatedAt") or
                             datetime.now(CST).strftime("%Y-%m-%dT%H:%M"))
 
-    if not args.no_backup:
-        backup()
-
-    body = inline_json(data)
-    new_block = (START_MARK + "\nconst YOUTUBE_DATA = " + body + ";\n" + END_MARK)
-    new_html = html[:s] + new_block + html[e + len(END_MARK):]
-    with open(HTML_PATH, "w", encoding="utf-8") as f:
-        f.write(new_html)
+    new_html = render_block(html, "YOUTUBE_DATA", data, s, e)
+    save_page(HTML_PATH, html, new_html, None if args.no_backup else backup)
 
     print("[OK] YouTube 数据已更新（%s）：%d 个视频在页面上（新增/更新 %d 个）"
           % (data["updatedAt"], len(merged), len(changed)))

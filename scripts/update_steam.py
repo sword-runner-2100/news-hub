@@ -34,9 +34,11 @@
 import argparse
 import json
 import os
-import shutil
 import sys
 from datetime import datetime, timedelta, timezone
+
+from page_io import (backup_page, balanced_object, eval_js_object, inline_json, read_block,
+                     render_block, save_page, valid_day, valid_minute)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -55,36 +57,33 @@ def die(msg):
 
 
 def backup():
-    os.makedirs(BACKUP_DIR, exist_ok=True)
-    stamp = datetime.now(CST).strftime("%Y%m%d-%H%M%S")
-    dst = os.path.join(BACKUP_DIR, "index-%s.html" % stamp)
-    shutil.copy2(HTML_PATH, dst)
-    olds = sorted([f for f in os.listdir(BACKUP_DIR) if f.startswith("index-") and f.endswith(".html")])
-    for f in olds[:-10]:
-        try:
-            os.remove(os.path.join(BACKUP_DIR, f))
-        except OSError:
-            pass
-    return dst
+    return backup_page(HTML_PATH, BACKUP_DIR)
 
 
-def balanced_object(src, name):
-    """从 JS 源码里按花括号配平取出 `const name = {...}` 的对象字面量，返回 (start, end)。"""
-    p = src.find(name)
-    if p < 0:
-        die("找不到 %s" % name)
-    i = src.find("{", p)
-    if i < 0:
-        die("%s 后面没有找到 {" % name)
-    depth = 0
-    for k in range(i, len(src)):
-        if src[k] == "{":
-            depth += 1
-        elif src[k] == "}":
-            depth -= 1
-            if depth == 0:
-                return i, k + 1
-    die("%s 的花括号不配平" % name)
+def valid_counts(game):
+    def count(n):
+        return type(n) is int and n >= 0
+
+    if any(game.get(k) is not None and not count(game[k]) for k in LIVE_FIELDS[:3]):
+        return False
+    month = game.get("allTimePeakDate")
+    if month is not None and not (isinstance(month, str) and valid_day(month + "-01")):
+        return False
+    for key in SERIES_FIELDS:
+        rows = game.get(key)
+        if rows is not None and (not isinstance(rows, list)
+                                 or not all(isinstance(row, dict) for row in rows)):
+            return False
+    last_day = ""
+    for row in game.get("daily") or []:
+        if not valid_day(row.get("date")) or row["date"] <= last_day:
+            return False
+        if not all(count(row.get(k)) for k in ("peak", "avg", "n")):
+            return False
+        if not row["n"] or row["avg"] > row["peak"]:
+            return False
+        last_day = row["date"]
+    return True
 
 
 def main():
@@ -104,27 +103,25 @@ def main():
         die("输入文件解析失败：%s" % ex)
 
     incoming = payload.get("games") if isinstance(payload, dict) else None
-    if not incoming:
+    if not isinstance(incoming, list) or not incoming:
         die("JSON 里没有 games 数组")
 
+    if payload.get("updatedAt") and not valid_minute(payload["updatedAt"]):
+        die("请使用 YYYY-MM-DDTHH:MM 格式的更新日期")
     with open(HTML_PATH, "r", encoding="utf-8") as f:
         html = f.read()
 
-    s = html.find(START_MARK)
-    e = html.find(END_MARK)
-    if s < 0 or e < 0:
-        die("index.html 里找不到 STEAM_DATA 标记")
-
-    block = html[s + len(START_MARK):e]
-    i, j = balanced_object(block, "STEAM_DATA")
     try:
-        data = json.loads(json.dumps(eval_js_object(block[i:j])))
-    except Exception as ex:
+        data, s, e = read_block(html, "STEAM_DATA")
+    except ValueError as ex:
         die("STEAM_DATA 解析失败：%s" % ex)
 
     by_id = {str(g.get("appId")): g for g in data.get("games", [])}
     changed = []
+    received = set()
     for ing in incoming:
+        if not isinstance(ing, dict) or not valid_counts(ing):
+            die("Steam 人数或日期序列异常，保留原页面")
         aid = str(ing.get("appId") or "").strip()
         if not aid:
             continue
@@ -132,6 +129,8 @@ def main():
         if not g:
             print("     跳过：页面里没有 AppID %s" % aid)
             continue
+        if ing.get("current") is not None:
+            received.add(aid)
         touched = []
         for f in LIVE_FIELDS:
             if ing.get(f) is not None:
@@ -152,69 +151,20 @@ def main():
         print("[OK] 没有检测到变化，页面未改动")
         return
 
+    # 一款游戏抓取失败时，该款保留之前的时刻，不借用另一款游戏的新时间。
+    for aid, game in by_id.items():
+        if aid in received:
+            game.pop("updatedAt", None)
+        elif data.get("updatedAt"):
+            game.setdefault("updatedAt", data["updatedAt"])
     data["updatedAt"] = str(payload.get("updatedAt") or datetime.now(CST).strftime("%Y-%m-%dT%H:%M"))
 
-    if not args.no_backup:
-        backup()
-
-    body = json.dumps(data, ensure_ascii=False, indent=2)
-    new_block = START_MARK + "\nconst STEAM_DATA = " + body + ";\n" + END_MARK
-    new_html = html[:s] + new_block + html[e + len(END_MARK):]
-    with open(HTML_PATH, "w", encoding="utf-8") as f:
-        f.write(new_html)
+    new_html = render_block(html, "STEAM_DATA", data, s, e)
+    save_page(HTML_PATH, html, new_html, None if args.no_backup else backup)
 
     print("[OK] Steam 数据已更新（%s）" % data["updatedAt"])
     for abbr, touched in changed:
         print("     %s：%s" % (abbr, "；".join(touched)))
-
-
-def eval_js_object(lit):
-    """把 JS 对象字面量（键未加引号）安全地转成 Python 对象。"""
-    return json.loads(_quote_keys(lit))
-
-
-def _quote_keys(lit):
-    out = []
-    n = len(lit)
-    k = 0
-    in_str = False
-    quote = ""
-    while k < n:
-        ch = lit[k]
-        if in_str:
-            out.append(ch)
-            if ch == "\\" and k + 1 < n:
-                out.append(lit[k + 1])
-                k += 2
-                continue
-            if ch == quote:
-                in_str = False
-            k += 1
-            continue
-        if ch in ('"', "'"):
-            in_str = True
-            quote = ch
-            out.append(ch)
-            k += 1
-            continue
-        if ch.isalpha() or ch == "_":
-            m = k
-            while m < n and (lit[m].isalnum() or lit[m] in "_"):
-                m += 1
-            word = lit[k:m]
-            # 只有后面紧跟冒号（允许空白）才当作键
-            p = m
-            while p < n and lit[p] in " \t\r\n":
-                p += 1
-            if p < n and lit[p] == ":":
-                out.append('"%s"' % word)
-            else:
-                out.append(word)
-            k = m
-            continue
-        out.append(ch)
-        k += 1
-    return "".join(out)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,155 @@
+// 可选的浏览器离线回归。只用临时浏览器配置，拦截所有网络请求。
+// 使用已安装的 playwright 和 Chromium，或通过 CHROME_PATH 指定 Chrome。
+const { chromium } = require('playwright');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const pageURL=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
+async function main(){
+  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined});
+  try{
+    const ctx=await browser.newContext({viewport:{width:1320,height:890},locale:'zh-CN',timezoneId:'Asia/Shanghai'});
+    const errors=[];
+    await ctx.route(/^https?:/,r=>r.abort());
+    ctx.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
+    ctx.setDefaultTimeout(4500);
+    const p=await ctx.newPage();
+    await p.goto(pageURL);
+    const click=s=>p.locator(s).first().click();
+    const count=s=>p.locator(s).count();
+    const total=await p.evaluate(()=>SEED_DATA.length);
+    const day=await p.evaluate(()=>selected[0].date);
+    assert.equal(await p.evaluate(()=>ITEMS.length),total);
+    assert.equal(await count('.yt-card'),0);
+    assert.equal(await count('.daygroup'),Math.min(7,await p.evaluate(()=>new Set(ITEMS.map(i=>i.date)).size)));
+    assert.ok(await count('.item h3 a')>0);
+    if(await count('#olderNews')){
+      const before=await count('.item');
+      await click('#olderNews');
+      assert.ok(await count('.item')>before);
+      await click('#toTop');
+    }
+    console.log('通过 · 新闻优先、分批加载和完整数据');
+    await click('.item [data-star]');
+    await click('.item [data-read]');
+    await click('[data-topic="star"]');
+    assert.equal(await count('.item'),1);
+    await click('#onlyUnread');
+    assert.equal(await count('.item'),0);
+    await click('#result button');
+    await click('#compact');
+    await p.reload();
+    assert.equal(await count('.compact .item'),await count('.item'));
+    assert.equal(await count('.item.read'),1);
+    assert.equal(await count('.mini.on'),1);
+    await click('#compact');
+    await click('.item [data-read]');
+    const topic=await p.evaluate(()=>selected[0].topic);
+    await click('[data-topic="'+topic+'"]');
+    await click('[data-finish]');
+    assert.ok(await count('.item.read')>0);
+    assert.ok(await p.evaluate(({topic,day})=>ITEMS.every(i=>read(i)===(i.topic===topic && i.date===day)),{topic,day}));
+    await click('#toast button');
+    assert.equal(await count('.item.read'),0);
+    await click('[data-topic="all"]');
+    await click('#filterBtn');
+    await p.fill('#datePick',day);
+    assert.equal(await count('.daygroup'),1);
+    await p.selectOption('#category',{index:1});
+    assert.ok(await p.evaluate(()=>selected.every(i=>i.cat===category)));
+    await click('#result button');
+    await p.keyboard.press('/');
+    assert.equal(await p.evaluate(()=>document.activeElement.id),'q');
+    await p.fill('#q',await p.evaluate(()=>ITEMS.at(-1).title));
+    assert.ok(await p.evaluate(()=>selected.includes(ITEMS.at(-1))));
+    await p.reload();
+    assert.ok((await p.inputValue('#q')).length);
+    await p.fill('#q','');
+    console.log('通过 · 星标、已读、精简、按条件批量阅读与撤销、筛选和历史搜索');
+    const scrolled=await p.evaluate(()=>{scrollTo(0,510);return scrollY;});
+    await click('#sections a[href="#ytPanel"]');
+    assert.equal(await count('.yt-card'),await p.evaluate(()=>YOUTUBE_DATA.videos.length));
+    await click('[data-yt-read]');
+    await click('[data-yt-filter="unread"]');
+    assert.equal(await count('.yt-card.read'),0);
+    await click('[data-yt-filter="all"]');
+    await click('[data-yt-act="yt-foldall"]');
+    assert.equal(await count('.yt-card:visible'),0);
+    await click('[data-yt-act="yt-unfoldall"]');
+    await click('#sections a[href="#steamPanel"]');
+    assert.equal(await count('.gpanel'),2);
+    await p.locator('circle[data-d]').first().hover();
+    assert.equal(await count('.gtip.on'),1);
+    await p.goBack();
+    await p.goBack();
+    await p.waitForFunction(()=>!document.querySelector('#newsPanel').hidden);
+    assert.ok(Math.abs(await p.evaluate(()=>scrollY)-scrolled)<3);
+    console.log('通过 · 视频折叠、未读筛选、Steam 图表与浏览器后退阅读位置');
+    const other=await ctx.newPage();
+    await other.goto(pageURL);
+    await click('.item [data-star]');
+    await other.waitForFunction(()=>!document.querySelector('.mini.on'));
+    await other.close();
+    await click('.item [data-star]');
+    const download=p.waitForEvent('download');
+    await click('#menuBtn');await click('[data-act="export-json"]');
+    const backup=await fs.readFile(await (await download).path());
+    assert.equal(JSON.parse(backup).items.length,total);
+    p.once('dialog',dialog=>dialog.accept());
+    await click('#menuBtn');await click('[data-act="clear"]');
+    await p.reload();
+    assert.equal(await count('.item'),0);
+    const restore=buffer=>p.setInputFiles('#fileIn',{name:'restore.json',mimeType:'application/json',buffer});
+    await restore(Buffer.from(JSON.stringify({items:[{...JSON.parse(backup).items[0],url:'javascript:alert(1)'}]})));
+    await p.waitForFunction(()=>document.querySelector('#toast').textContent.includes('未导入'));
+    assert.equal(await count('.item'),0);
+    await restore(backup);
+    await p.waitForSelector('.mini.on');
+    assert.equal(await p.evaluate(()=>ITEMS.length),total);
+    await p.reload();
+    assert.equal(await count('.mini.on'),1);
+    console.log('通过 · 同浏览器标签页同步、实际下载与恢复、手动清空、无效链接拦截');
+    await p.evaluate(()=>{
+      const first=ITEMS.find(i=>splitIds.has(i.id));
+      if(!first) return;
+      const group=ITEMS.filter(i=>i.id===first.id);
+      const state=migrateFlags(cleanState({star:{[first.id]:1}}),ITEMS,splitIds);
+      if(!group.every(i=>state.star[stateKey(i)])) throw Error('旧标记继承失败');
+      delete state.star[stateKey(first)];
+      if(!state.star[stateKey(group[1])]) throw Error('旧编号联动');
+    });
+    await p.evaluate(()=>{
+      localStorage.setItem(K.state,'{"read":1,"star":null}');
+      localStorage.setItem(K.items,'not-json');
+    });
+    await p.reload();
+    assert.equal(await p.evaluate(()=>ITEMS.length),total);
+    assert.ok(await p.isVisible('#storageWarning'));
+    const restricted=await ctx.newPage();
+    await restricted.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('disabled');}}));
+    await restricted.goto(pageURL);
+    assert.equal(await restricted.evaluate(()=>ITEMS.length),total);
+    await restricted.locator('[data-star]').first().click();
+    assert.ok(await restricted.isVisible('#storageWarning'));
+    await restricted.close();
+    console.log('通过 · 旧 ID 冲突拆分、损坏缓存及无存储模式');
+    for(const w of [320,390,768,820,980,1100,1300]){
+      await p.setViewportSize({width:w,height:800});
+      await p.waitForTimeout(220);
+      for(const s of ['newsPanel','ytPanel','steamPanel']){
+        await click('#sections a[href="#'+s+'"]');
+        assert.ok(await p.isVisible('#'+s));
+        assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),w+'px '+s+' 水平溢出');
+      }
+    }
+    await click('#themeBtn');
+    const mode=await p.getAttribute('html','data-theme');
+    await p.reload();
+    assert.equal(await p.getAttribute('html','data-theme'),mode);
+    assert.ok(await p.isVisible('#steamPanel'));
+    assert.deepEqual(errors,[]);
+    console.log('通过 · 7 种宽度 × 3 个板块、主题、直达链接与脚本错误检查');
+  }finally{await browser.close();}
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});

@@ -35,12 +35,13 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import sys
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from dedupe_lib import SimilarIndex, title_key   # noqa: E402
+from dedupe_lib import SimilarIndex   # noqa: E402
+from page_io import atomic_write, backup_page, read_seed, render_block, save_page, valid_day
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -66,18 +67,26 @@ def slugify(text, maxlen=60):
     return (s[:maxlen] or "item")
 
 
-
-
 def normalize(item, fallback_date):
-    if not isinstance(item, dict):
+    if not isinstance(item, dict) or not isinstance(item.get("title"), str):
         return None
-    title = str(item.get("title") or "").strip()
+    day = item.get("date") or fallback_date or today()
+    if not valid_day(day):
+        return None
+    title = item["title"].strip()
     topic = str(item.get("topic") or "").strip().lower()
     if not title:
         return None
     if topic not in VALID_TOPICS:
         return None
     url = str(item.get("url") or "").strip()
+    if url:
+        try:
+            parts = urlsplit(url)
+            if parts.scheme not in ("http", "https") or not parts.hostname:
+                return None
+        except ValueError:
+            return None
     ident = str(item.get("id") or "").strip()
     if not ident:
         key = url if url else (topic + "|" + title)
@@ -90,10 +99,10 @@ def normalize(item, fallback_date):
     pub = str(item.get("pubDate") or "").strip()
     if pub:
         m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", pub)
-        pub = m.group(0) if m else ""
+        pub = m.group(0) if m and valid_day(m.group(0)) else ""
     return {
         "id": ident,
-        "date": str(item.get("date") or fallback_date or today()).strip(),
+        "date": day,
         "topic": topic,
         "cat": str(item.get("cat") or "").strip()[:12],
         "title": title[:200],
@@ -105,33 +114,37 @@ def normalize(item, fallback_date):
 
 
 def backup():
-    os.makedirs(BACKUP_DIR, exist_ok=True)
-    stamp = datetime.now(CST).strftime("%Y%m%d-%H%M%S")
-    dst = os.path.join(BACKUP_DIR, "index-%s.html" % stamp)
-    shutil.copy2(HTML_PATH, dst)
-    olds = sorted([f for f in os.listdir(BACKUP_DIR) if f.startswith("index-") and f.endswith(".html")])
-    for f in olds[:-10]:
-        try:
-            os.remove(os.path.join(BACKUP_DIR, f))
-        except OSError:
-            pass
-    return dst
+    return backup_page(HTML_PATH, BACKUP_DIR)
 
 
-def read_seed(html):
-    s = html.find(START_MARK)
-    e = html.find(END_MARK)
-    if s < 0 or e < 0:
-        die("index.html 里找不到 SEED_DATA 标记，页面结构可能被改动过")
-    block = html[s + len(START_MARK):e]
-    m = re.search(r"const\s+SEED_DATA\s*=\s*(\[.*?\])\s*;", block, re.S)
-    if not m:
-        die("SEED_DATA 区块解析失败")
+def save_added(fetch_date, added_items):
+    # 把本次真正新增的条目单独存一份，供 push_wechat.py 使用 ——
+    # 否则推送脚本得自己去比对新旧全量数据才能知道该发哪几条。
+    # 同一次 workflow 里 update_news.py 会被调多次（新闻 → LinkedIn）。
+    # 以前每次都全量覆盖 added.json，后一步会把前一步的新增抹掉，早报漏发；
+    # 完全不写又会残留上一轮的文件，早报重发旧条目。改成同日累加、跨天重置。
+    inbox_dir = os.path.join(ROOT, "inbox")
+    os.makedirs(inbox_dir, exist_ok=True)
+    added_path = os.path.join(inbox_dir, "added.json")
+    carried, prev = [], None
     try:
-        data = json.loads(m.group(1))
-    except Exception as ex:
-        die("SEED_DATA 不是合法 JSON：%s" % ex)
-    return data, s, e
+        with open(added_path, "r", encoding="utf-8") as f:
+            prev = json.load(f)
+        if (isinstance(prev, dict) and prev.get("date") == fetch_date
+                and isinstance(prev.get("items"), list)):
+            carried = [i for i in prev["items"] if isinstance(i, dict)]
+    except (OSError, ValueError):
+        carried = []
+    seen, combined = set(), []
+    for it in carried + added_items:
+        k = (it.get("url") or "") or (it.get("id") or "") or (it.get("title") or "")
+        if not isinstance(k, str) or not k or k in seen:
+            continue
+        seen.add(k)
+        combined.append(it)
+    current = {"date": fetch_date, "items": combined}
+    if current != prev:
+        atomic_write(added_path, json.dumps(current, ensure_ascii=False, indent=2))
 
 
 def main():
@@ -160,27 +173,33 @@ def main():
     else:
         die("输入 JSON 必须是对象或数组")
 
-    incoming = [x for x in (normalize(i, fetch_date) for i in raw) if x]
+    if not valid_day(fetch_date) or not isinstance(raw, list) or args.keep_days < 0:
+        die("请检查 date、items 数组和保留天数")
+    cutoff = ((datetime.now(CST) - timedelta(days=args.keep_days)).date().isoformat()
+              if args.keep_days else "")
+    incoming = [x for x in (normalize(i, fetch_date) for i in raw) if x and x["date"] >= cutoff]
     if not incoming:
-        die("没有合法的新闻条目（检查 topic 是否为 ubisoft/temu、title 是否为空）")
+        die("没有保留期内的合法新闻，请检查话题、日期、标题和链接")
 
     with open(HTML_PATH, "r", encoding="utf-8") as f:
         html = f.read()
 
-    seed, s, e = read_seed(html)
+    try:
+        seed, s, e = read_seed(html)
+    except ValueError as exc:
+        die(str(exc))
+    if any(not isinstance(it, dict) or not valid_day(it.get("date"))
+           or it.get("topic") not in VALID_TOPICS or not it.get("title") or not it.get("id")
+           for it in seed):
+        die("存量新闻格式异常，取消写入以免误删历史条目")
 
-    # 双索引去重：url 挡住完全相同的抓取，标题挡住「同一事件、不同链接」。
-    # 保留哪条：已存在的优先（先入库的通常是可信度排序更靠前的那条）。
-    # 双索引去重：url 挡住完全相同的抓取，标题挡住「同一事件、不同链接 / 不同译法」。
-    # 保留哪条：已存在的优先（先入库的通常是可信度排序更靠前的那条）。
-    index = {}     # url/id → item
+    # 先过滤过期数据。查重索引只用来判断新条目，避免顺带合并已有的同链接新闻。
+    merged = [it for it in seed if it["date"] >= cutoff]
+    pruned = len(seed) - len(merged)
+    index = set()
     sim = SimilarIndex()
-    for it in seed:
-        if not isinstance(it, dict):
-            continue
-        key = (it.get("url") or "").strip() or str(it.get("id") or "")
-        if key:
-            index[key] = it
+    for it in merged:
+        index.add((it.get("url") or "").strip() or str(it["id"]))
         sim.add(it)
 
     added, dup_url, dup_title, added_items = 0, 0, 0, []
@@ -197,86 +216,31 @@ def main():
         if key in index:
             dup_url += 1
             continue
-        index[key] = it
+        index.add(key)
         sim.add(it)
         added_items.append(it)
         added += 1
-
-    # 把本次真正新增的条目单独存一份，供 push_wechat.py 使用 ——
-    # 否则推送脚本得自己去比对新旧全量数据才能知道该发哪几条。
-    # 同一次 workflow 里 update_news.py 会被调多次（新闻 → LinkedIn）。
-    # 以前每次都全量覆盖 added.json，后一步会把前一步的新增抹掉，早报漏发；
-    # 完全不写又会残留上一轮的文件，早报重发旧条目。改成同日累加、跨天重置。
-    inbox_dir = os.path.join(ROOT, "inbox")
-    os.makedirs(inbox_dir, exist_ok=True)
-    added_path = os.path.join(inbox_dir, "added.json")
-    carried = []
-    try:
-        with open(added_path, "r", encoding="utf-8") as f:
-            prev = json.load(f)
-        if isinstance(prev, dict) and str(prev.get("date") or "") == fetch_date:
-            carried = [i for i in (prev.get("items") or []) if isinstance(i, dict)]
-    except (OSError, ValueError):
-        carried = []
-    seen, combined = set(), []
-    for it in carried + added_items:
-        k = (it.get("url") or "") or (it.get("id") or "") or (it.get("title") or "")
-        if k in seen:
-            continue
-        seen.add(k)
-        combined.append(it)
-    with open(added_path, "w", encoding="utf-8") as f:
-        json.dump({"date": fetch_date, "items": combined}, f, ensure_ascii=False, indent=2)
 
     if dup_title:
         print("     标题去重：拦下 %d 条（同一新闻换了链接 / 译法不同，被反复抓到）" % dup_title)
     if dup_url:
         print("     链接去重：拦下 %d 条" % dup_url)
 
-    merged = list(index.values())
+    # 仅在页面更新成功后记录新增，写盘失败或并发冲突时不会误报。
+    def record_added():
+        save_added(fetch_date, added_items)
 
-    pruned = 0
-    if args.keep_days and args.keep_days > 0:
-        cutoff = (datetime.now(CST) - timedelta(days=args.keep_days)).strftime("%Y-%m-%d")
-        before = len(merged)
-        merged = [i for i in merged if str(i.get("date") or "") >= cutoff]
-        pruned = before - len(merged)
+    if not added and not pruned:
+        save_page(HTML_PATH, html, html, on_success=record_added)
+        print("[OK] 没有检测到变化，页面未改动")
+        print("     本次无新增 / 无清理 / 总计 %d 条" % len(merged))
+        return
 
-    merged.sort(key=lambda i: (str(i.get("date") or ""), str(i.get("topic") or "")), reverse=True)
-
-    # 幂等：没有新增、没有清理、条目内容也没变时，绝不重写 index.html，
-    # 也不递增 DATA_VERSION（否则每天两轮空跑都会产生一次无意义的提交与页面刷新）。
-    # 比较时按 id 规范化，忽略数组顺序差异。
-    if added == 0 and pruned == 0:
-        def canon(lst):
-            clean = [i for i in lst if isinstance(i, dict)]
-            clean.sort(key=lambda x: str(x.get("id") or ""))
-            return json.dumps(clean, sort_keys=True, ensure_ascii=False)
-        if canon(seed) == canon(merged):
-            m = re.search(r'const\s+DATA_VERSION\s*=\s*"([^"]*)"', html[s:e])
-            print("[OK] 没有检测到变化，页面未改动（保持 DATA_VERSION %s）"
-                  % (m.group(1) if m else "?"))
-            print("     本次无新增 / 无清理 / 总计 %d 条" % len(merged))
-            return
-
+    merged.extend(added_items)
+    merged.sort(key=lambda i: (i["date"], i["topic"]), reverse=True)
     version = datetime.now(CST).strftime("%Y-%m-%dT%H:%M")
-    body = json.dumps(merged, ensure_ascii=False, indent=2).replace("<", r"\u003c")
-    new_block = (
-        START_MARK
-        + "\nconst SEED_DATA = "
-        + body
-        + ";\nconst DATA_VERSION = \""
-        + version
-        + "\";\n"
-        + END_MARK
-    )
-
-    if not args.no_backup:
-        backup()
-
-    new_html = html[:s] + new_block + html[e + len(END_MARK):]
-    with open(HTML_PATH, "w", encoding="utf-8") as f:
-        f.write(new_html)
+    new_html = render_block(html, "SEED_DATA", merged, s, e, version=version)
+    save_page(HTML_PATH, html, new_html, None if args.no_backup else backup, record_added)
 
     counts = {}
     for i in merged:

@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""离线检查单文件页面，命令行加 --check-js 可用 Node 额外检查语法，绝不执行页面。"""
+import argparse
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from page_io import STRICT_JSON, valid_day, valid_minute
+
+SECTIONS = ("SEED", "STEAM", "YOUTUBE")
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def bounds(html, section):
+    start = f"/* <<<{section}_DATA_START>>> */"
+    end = f"/* <<<{section}_DATA_END>>> */"
+    require(html.count(start) == html.count(end) == 1, f"{section} 标记缺失或重复")
+    return html.index(start) + len(start), html.index(end)
+
+
+def read_blocks(html):
+    """只接受 JSON 赋值，字符串内的 ]; 和花括号不影响解析。"""
+    data = {}
+    last = 0
+    for section in SECTIONS:
+        left, right = bounds(html, section)
+        require(last < left < right, f"{section} 标记顺序错误")
+        last = right
+        block = html[left:right]
+        require("<" not in block, f"{section} 中有未转义的 <")
+        start = re.match(rf"\s*const\s+{section}_DATA\s*=\s*", block)
+        require(start, f"缺少 {section}_DATA 赋值")
+        data[section], end = STRICT_JSON.raw_decode(block, start.end())
+        tail = block[end:].strip()
+        if section == "SEED":
+            version = re.fullmatch(r';\s*const\s+DATA_VERSION\s*=\s*"([0-9T:-]+)"\s*;', tail)
+            require(version and valid_minute(version.group(1)), "新闻版本号异常或有多余内容")
+        else:
+            require(tail == ";", f"{section} 赋值后有多余内容")
+    return data
+
+
+def check_page(html):
+    data = read_blocks(html)
+    news, steam, youtube = (data[s] for s in SECTIONS)
+    require(isinstance(news, list) and news, "新闻列表为空或格式错误")
+    seen = set()
+    for i, item in enumerate(news, 1):
+        require(isinstance(item, dict) and item.get("topic") in ("ubisoft", "temu")
+                and all(isinstance(item.get(k), str) and item[k].strip()
+                        for k in ("id", "date", "title")), f"第 {i} 条新闻字段异常")
+        require(valid_day(item["date"]), f"第 {i} 条新闻日期异常")
+        url = item.get("url", "")
+        require(isinstance(url, str) and (not url or url.startswith(("http://", "https://"))),
+                f"第 {i} 条新闻链接异常")
+        key = item["id"], url
+        require(key not in seen, f"第 {i} 条新闻复合键重复")
+        seen.add(key)
+
+    for section in (steam, youtube):
+        require(isinstance(section, dict) and valid_minute(section.get("updatedAt")),
+                "更新日期缺失或格式异常")
+    games = steam.get("games")
+    require(isinstance(games, list) and len(games) == 2
+            and {str(g.get("appId")) for g in games if isinstance(g, dict)}
+            == {"2507950", "2073620"}, "Steam 游戏缺失或重复")
+    for game in games:
+        days = game.get("daily")
+        require("updatedAt" not in game or valid_minute(game["updatedAt"]), "Steam 单款游戏时间异常")
+        require(isinstance(game.get("nameCn"), str) and game["nameCn"].strip(), "Steam 名称缺失")
+        require(isinstance(days, list) and 1 <= len(days) <= 7, "Steam 日数据异常")
+        for row, keys in [(game, ("current", "peak24h"))] + [(d, ("peak", "avg")) for d in days]:
+            require(isinstance(row, dict) and all(type(row.get(k)) is int and row[k] >= 0
+                    for k in keys), "Steam 人数缺失或异常")
+        dates = [day.get("date") for day in days]
+        require(all(map(valid_day, dates)) and dates == sorted(set(dates)), "Steam 日期错误或重复")
+
+    videos = youtube.get("videos")
+    require(isinstance(videos, list) and videos, "视频列表为空或格式错误")
+    ids = set()
+    for video in videos:
+        require(isinstance(video, dict) and isinstance(video.get("title"), str)
+                and video["title"].strip() and isinstance(video.get("videoId"), str)
+                and re.fullmatch(r"[A-Za-z0-9_-]{11}", video["videoId"]), "视频标题或 ID 异常")
+        require(valid_day(video.get("fetchedAt")), "视频上榜日期错误")
+        for key in ("summaryPoints", "chapters", "topComments"):
+            rows = video.get(key, [])
+            require(isinstance(rows, list) and all(isinstance(r, dict) for r in rows),
+                    f"视频 {key} 格式错误")
+        zones = video.get("coverZh", [])
+        require(isinstance(zones, list) and all(isinstance(row, list) and len(row) == 5
+                and all(type(n) in (int, float) for n in row[:4]) and isinstance(row[4], str)
+                for row in zones), "视频封面标注格式错误")
+        ids.add(video["videoId"])
+    require(len(ids) == len(videos), "视频 ID 重复")
+
+    scripts = re.findall(r"<script\b[^>]*>(.*?)</script\s*>", html, re.S | re.I)
+    require(any(all(f"/* <<<{s}_DATA_{edge}>>> */" in script for s in SECTIONS
+                    for edge in ("START", "END")) for script in scripts), "数据未放在完整脚本中")
+    require(html.rstrip().lower().endswith("</html>"), "页面末尾不完整")
+    return data, scripts
+
+
+def check_js(scripts):
+    for i, script in enumerate(scripts, 1):
+        # 只检查语法，不执行抓取内容。语法错误时避免把整行视频 JSON 输出到日志。
+        result = subprocess.run(["node", "--check", "-"], input=script, text=True,
+                                capture_output=True, timeout=20)
+        require(result.returncode == 0, f"第 {i} 段脚本语法错误，{result.stderr[:120]}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("path", nargs="?", type=Path, default=Path(__file__).resolve().parents[1] / "index.html")
+    parser.add_argument("--check-js", action="store_true")
+    args = parser.parse_args()
+    data, scripts = check_page(args.path.read_text(encoding="utf-8"))
+    if args.check_js:
+        check_js(scripts)
+    print(f"页面校验通过，新闻 {len(data['SEED'])} 条，视频 {len(data['YOUTUBE']['videos'])} 条。")
+    for game in data["STEAM"]["games"]:
+        when = game.get("updatedAt") or data["STEAM"]["updatedAt"]
+        print(f"- {game['nameCn']} 于 {when} 获取，在线 {game['current']:,} 人，24 小时峰值 {game['peak24h']:,} 人。")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, TypeError, KeyError, subprocess.TimeoutExpired) as exc:
+        sys.exit(f"页面校验失败，{exc}")

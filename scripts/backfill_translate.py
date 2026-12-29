@@ -14,18 +14,15 @@
 """
 
 import argparse
-import json
 import os
-import re
-import shutil
 import sys
-from datetime import datetime, timezone, timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
 import fetch_news as fn  # 复用其中的翻译逻辑
+from page_io import backup_page, read_seed, render_block, save_page
 
 HTML_PATH = os.path.join(ROOT, "index.html")
 BACKUP_DIR = os.path.join(ROOT, "backups")
@@ -38,19 +35,9 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="只统计，不写回")
     args = ap.parse_args()
 
-    html = open(HTML_PATH, encoding="utf-8").read()
-    s = html.find(START_MARK)
-    e = html.find(END_MARK)
-    if s < 0 or e < 0:
-        print("[FAIL] 找不到 SEED_DATA 标记")
-        sys.exit(1)
-
-    block = html[s + len(START_MARK):e]
-    m = re.search(r"const\s+SEED_DATA\s*=\s*(\[.*?\])\s*;", block, re.S)
-    if not m:
-        print("[FAIL] SEED_DATA 解析失败")
-        sys.exit(1)
-    items = json.loads(m.group(1))
+    with open(HTML_PATH, encoding="utf-8") as f:
+        html = f.read()
+    items, s, e = read_seed(html)
 
     pending = [x for x in items if not fn.has_cn(x.get("title", ""))
                or (x.get("summary") and not fn.has_cn(x["summary"]))]
@@ -81,20 +68,8 @@ def main():
         print("     内容无变化，不写回")
         return
 
-    # 备份后写回（保持原本的缩进风格）
-    os.makedirs(BACKUP_DIR, exist_ok=True)
-    stamp = datetime.now(timezone(timedelta(hours=8))).strftime("%Y%m%d-%H%M%S")
-    shutil.copy2(HTML_PATH, os.path.join(BACKUP_DIR, "index-%s.html" % stamp))
-
-    body = json.dumps(items, ensure_ascii=False, indent=2)
-    new_block = START_MARK + "\nconst SEED_DATA = " + body + ";\n"
-    # 保留原有的 DATA_VERSION
-    vm = re.search(r"const DATA_VERSION = \"([^\"]*)\";", block)
-    if vm:
-        new_block += "const DATA_VERSION = \"%s\";\n" % vm.group(1)
-    new_block += END_MARK
-
-    open(HTML_PATH, "w", encoding="utf-8").write(html[:s] + new_block + html[e + len(END_MARK):])
+    new_html = render_block(html, "SEED_DATA", items, s, e)
+    save_page(HTML_PATH, html, new_html, lambda: backup_page(HTML_PATH, BACKUP_DIR))
     print("[OK] 已写回 index.html（备份在 backups/）")
 
 

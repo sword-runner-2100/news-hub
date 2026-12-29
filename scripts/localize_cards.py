@@ -9,7 +9,8 @@ import urllib.request
 from pathlib import Path
 
 from product_feedback import build_feedback
-from update_youtube import HTML_PATH, START_MARK, END_MARK, balanced_object, eval_js_object, inline_json
+from update_youtube import HTML_PATH
+from page_io import backup_page, inline_json, read_block, render_block, save_page
 from youtube_zh import chinese, fields, pending
 
 # 固定只含数据的模型快照。下载失败时保留原文，下一次任务还会重试。
@@ -183,15 +184,13 @@ def localize(videos):
 def main():
     path = Path(HTML_PATH)
     html = path.read_text(encoding="utf-8")
-    start = html.index(START_MARK)+len(START_MARK)
-    block = html[start:html.index(END_MARK, start)]
-    i, j = balanced_object(block, "YOUTUBE_DATA")
-    data = eval_js_object(block[i:j])
+    data, s, e = read_block(html, "YOUTUBE_DATA")
     before = inline_json(data)
     localize(data["videos"])
     after = inline_json(data)
     if before != after:
-        path.write_text(html[:start+i]+after+html[start+j:], encoding="utf-8")
+        revised = render_block(html, "YOUTUBE_DATA", data, s, e)
+        save_page(path, html, revised, lambda: backup_page(path, path.parent / "backups"))
 
 
 if __name__ == "__main__":

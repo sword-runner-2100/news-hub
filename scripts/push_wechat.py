@@ -16,7 +16,7 @@
     从 GitHub Actions 直接 POST 即可。个人微信没有官方的对外推送接口。
 
 企业微信的限制（已在代码里处理）：
-    - markdown 消息正文上限 4096 字节（中文约 1300 字），超了要截断
+    - markdown 消息正文上限 4096 字节（中文约 1300 字），超长时按整条省略
     - 支持的语法有限：# 标题、**加粗**、[链接](url)、> 引用、
       <font color="info|comment|warning"> 着色；不支持表格和图片
 """
@@ -27,6 +27,7 @@ import os
 import re
 import sys
 import urllib.request
+from itertools import zip_longest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -53,63 +54,95 @@ def load_added():
 def load_steam():
     """从 index.html 里读 Steam 在线人数，附在消息末尾。"""
     try:
-        html = open(HTML_PATH, encoding="utf-8").read()
+        with open(HTML_PATH, encoding="utf-8") as f:
+            html = f.read()
         blk = html.split("/* <<<STEAM_DATA_START>>> */")[1].split("/* <<<STEAM_DATA_END>>> */")[0]
         return json.loads(re.search(r"const\s+STEAM_DATA\s*=\s*(\{.*\});", blk, re.S).group(1))
     except Exception:
         return None
 
 
+def news_block(it):
+    """按整条新闻组装标题、摘要和来源，避免预算不足时只剩半条。"""
+    title = (it.get("title") or "").strip()
+    url = (it.get("url") or "").strip()
+    summary = (it.get("summary") or "").strip()
+    source = (it.get("source") or "").strip()
+    cat = (it.get("cat") or "").strip()
+
+    head = "[**%s**](%s)" % (title, url) if url else "**%s**" % title
+    lines = ["> " + head]
+    if summary:
+        lines.append("> " + (summary if len(summary) <= 70 else summary[:70] + "…"))
+    meta = " · ".join(x for x in (source, cat) if x)
+    if meta:
+        lines.append('> <font color="comment">%s</font>' % meta)
+    return "\n".join(lines)
+
+
+def steam_footer(steam):
+    games = steam.get("games") if isinstance(steam, dict) else None
+    if not isinstance(games, list):
+        return ""
+    parts = []
+    for g in games:
+        if not isinstance(g, dict):
+            continue
+        name = g.get("nameCn") or g.get("name")
+        current = g.get("current")
+        if name and type(current) is int and current >= 0:
+            stamp = g.get("updatedAt") or steam.get("updatedAt")
+            when = "（%s）" % stamp.replace("T", " ") if isinstance(stamp, str) else ""
+            parts.append("%s %s%s" % (name, format(current, ","), when))
+    if not parts:
+        return ""
+    return '<font color="comment">Steam 在线：%s</font>' % " / ".join(parts)
+
+
 def build_content(payload, steam):
     items = payload.get("items") or []
-    date = payload.get("date") or ""
-    md = date[5:] if len(date) >= 10 else date   # 2026-09-04 → 09-04
-
-    by_topic = {}
+    date = str(payload.get("date") or "")
+    md = date[5:10] if len(date) >= 10 else date
+    header = "# 新闻早报 · %s\n今日新增 %d 条" % (md, len(items))
+    by_topic = {topic: [] for topic in TOPIC_CN}
     for it in items:
-        by_topic.setdefault(it.get("topic", ""), []).append(it)
+        if isinstance(it, dict) and it.get("topic") in by_topic and it.get("title"):
+            by_topic[it["topic"]].append(news_block(it))
 
-    lines = ["# 新闻早报 · %s" % md, "今日新增 %d 条" % len(items), ""]
+    def compose(groups):
+        sections = [header]
+        omitted = len(items)
+        for topic, rows in groups.items():
+            if rows:
+                omitted -= len(rows)
+                sections.append("**%s**（%d 条）\n%s" % (
+                    TOPIC_CN[topic], len(rows), "\n\n".join(rows)))
+        if omitted:
+            sections.append('<font color="comment">另有 %d 条未列出，请在工作台查看。</font>' % omitted)
+        return "\n\n".join(sections)
 
-    for topic in ("ubisoft", "temu"):
-        rows = by_topic.get(topic) or []
-        if not rows:
-            continue
-        lines.append("**%s**（%d 条）" % (TOPIC_CN.get(topic, topic), len(rows)))
-        for it in rows:
-            title = (it.get("title") or "").strip()
-            url = (it.get("url") or "").strip()
-            summary = (it.get("summary") or "").strip()
-            source = (it.get("source") or "").strip()
-            cat = (it.get("cat") or "").strip()
+    def fits(text):
+        return len(text.encode("utf-8")) <= MAX_BYTES
 
-            head = "[**%s**](%s)" % (title, url) if url else "**%s**" % title
-            lines.append("> %s" % head)
-            if summary:
-                # 摘要过长会挤掉后面的条目，截到 70 字
-                s = summary if len(summary) <= 70 else summary[:70] + "…"
-                lines.append("> %s" % s)
-            meta = " · ".join([x for x in (source, cat) if x])
-            if meta:
-                lines.append('> <font color="comment">%s</font>' % meta)
-            lines.append("")
-        lines.append("")
+    content = compose(by_topic)
+    if not fits(content):
+        # 两个话题轮流尝试，过长的单条跳过，后续短条仍可入选。
+        selected = {topic: [] for topic in TOPIC_CN}
+        content = compose(selected)
+        for row in zip_longest(*by_topic.values()):
+            for topic, block in zip(by_topic, row):
+                if block is None:
+                    continue
+                selected[topic].append(block)
+                candidate = compose(selected)
+                if fits(candidate):
+                    content = candidate
+                else:
+                    selected[topic].pop()
 
-    if steam and steam.get("games"):
-        parts = ["%s %s" % (g["nameCn"], format(g["current"], ",")) for g in steam["games"]]
-        lines.append('<font color="comment">Steam 在线：%s</font>' % " / ".join(parts))
-        lines.append("")
-
-    content = "\n".join(lines).strip()
-
-    # 超长截断：按整条丢弃，避免把一条新闻截成半句
-    while len(content.encode("utf-8")) > MAX_BYTES:
-        cut = content.rfind("> <font color=")
-        if cut <= 0:
-            break
-        content = content[:cut].rstrip()
-        if not content.endswith("…"):
-            content += "\n\n<font color=\"comment\">…内容过长，已截断，完整版见网页</font>"
+    footer = steam_footer(steam)
+    if footer and fits(content + "\n\n" + footer):
+        content += "\n\n" + footer
     return content
 
 
@@ -149,7 +182,7 @@ def main():
         print("\n--- 结束 ---")
         return
 
-    log("  推送 %d 条新闻（%d 字节）…" % (len(items), size))
+    log("  本次新增 %d 条新闻，推送早报（%d 字节）…" % (len(items), size))
     try:
         res = send(webhook, content)
     except Exception as ex:

@@ -29,12 +29,15 @@ API 消耗：搜索 2 次（200 units）+ 详情 1 次 + 评论每视频 1 次 �
 """
 
 import argparse
+import contextlib
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 import unicodedata
 import urllib.parse
@@ -51,6 +54,9 @@ UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
 
 API_BASE = "https://www.googleapis.com/youtube/v3/"
+# Actions 的视频步骤限时 7 分钟。给评论、翻译和最终写盘留出时间。
+CI_CAPTION_WINDOW = 80
+CI_CAPTION_SECONDS = 10
 
 
 # ---- 字幕抓取（可选依赖：pip install youtube-transcript-api） ----
@@ -358,7 +364,6 @@ def _fetch_transcript_ytdlp(video_id):
     if shutil.which("yt-dlp") is None:
         return []
     import glob
-    import tempfile
     tmpd = tempfile.mkdtemp(prefix="ytsub-")
     try:
         r = subprocess.run(
@@ -399,6 +404,45 @@ def _fetch_transcript_segs(video_id):
     if not segs:
         log("        · [字幕] 三条路都没拿到，该视频降级为描述摘录")
     return segs
+
+
+def _caption_segments(video_id, deadline=None):
+    """本地沿用完整链路。Actions 中单独运行字幕抓取，超时后继续处理简介。"""
+    if deadline is None:
+        return _fetch_transcript_segs(video_id)
+    seconds = min(CI_CAPTION_SECONDS, deadline - time.monotonic())
+    if seconds <= 0:
+        log("        · [字幕] 本轮时间已用完，使用视频简介")
+        return []
+    command = [sys.executable, os.path.abspath(__file__), "--caption-worker=" + video_id]
+    env = os.environ.copy()
+    env.pop("YOUTUBE_API_KEY", None)  # 字幕流程不需要 Data API 的密钥。
+    try:
+        # 单独的进程组可连同字幕工具一起停止，不影响正在合并的其他数据。
+        with tempfile.TemporaryDirectory(prefix="yt-captions-") as scratch, \
+                subprocess.Popen(command, env={**env, "TMPDIR": scratch}, start_new_session=True,
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as worker:
+            try:
+                output, _ = worker.communicate(timeout=seconds)
+            except subprocess.TimeoutExpired:
+                if os.name == "posix":
+                    with contextlib.suppress(ProcessLookupError):
+                        os.killpg(worker.pid, signal.SIGKILL)
+                else:
+                    worker.kill()
+                worker.wait()
+                log("        · [字幕] 超时，使用视频简介")
+                return []
+            if not worker.returncode:
+                rows = json.loads(output)
+                if isinstance(rows, list) and all(
+                        isinstance(r, list) and len(r) == 2 and isinstance(r[0], (int, float))
+                        and isinstance(r[1], str) for r in rows):
+                    return rows
+    except (OSError, ValueError):
+        pass
+    log("        · [字幕] 暂不可用，使用视频简介")
+    return []
 
 
 def _info_density(text):
@@ -458,6 +502,8 @@ def build_transcript_summary(video_id, max_points=5):
 # YouTube Data API v3
 # ---------------------------------------------------------------------------
 def api_get(path, params, key, timeout=25):
+    if os.getenv("GITHUB_ACTIONS") == "true":
+        timeout = min(timeout, 10)
     params = dict(params)
     params["key"] = key
     url = API_BASE + path + "?" + urllib.parse.urlencode(params)
@@ -529,7 +575,7 @@ def fetch_comments(video_id, key, max_n=20):
     return comments
 
 
-def summarize_video(v, key, min_comments_for_stats=3):
+def summarize_video(v, key, min_comments_for_stats=3, *, caption_deadline=None):
     """单个视频的规则式总结。全部产出都是真实数据的摘录或统计，不做推测。
     内容总结优先用字幕全文抽取（带时间戳），无字幕/被拦时降级为描述摘录。"""
     sn = v["snippet"]
@@ -537,7 +583,7 @@ def summarize_video(v, key, min_comments_for_stats=3):
     desc = sn.get("description") or ""
 
     log("        · 抓字幕做内容总结…")
-    transcript_segs = _fetch_transcript_segs(v["videoId"])
+    transcript_segs = _caption_segments(v["videoId"], caption_deadline)
     summary_points = summarize_transcript(transcript_segs)
     transcript_text = ""
     if summary_points:
@@ -632,7 +678,16 @@ def main():
     ap.add_argument("--no-update", action="store_true", help="只生成 JSON，不更新页面")
     ap.add_argument("--no-translate", action="store_true", help="跳过中文翻译")
     ap.add_argument("--print", dest="do_print", action="store_true", help="打印结果 JSON")
+    ap.add_argument("--caption-worker", help=argparse.SUPPRESS)
     args = ap.parse_args()
+
+    if args.caption_worker is not None:
+        if not re.fullmatch(r"[A-Za-z0-9_-]{11}", args.caption_worker):
+            ap.error("视频编号格式异常")
+        with contextlib.redirect_stdout(sys.stderr):
+            rows = _fetch_transcript_segs(args.caption_worker)
+        print(json.dumps(rows, allow_nan=False))
+        return
 
     key = load_api_key()
     if not key:
@@ -668,9 +723,11 @@ def main():
 
     log("    [3/5] 抓取热门评论并做情绪/主题统计…")
     videos = []
+    caption_deadline = (time.monotonic() + CI_CAPTION_WINDOW
+                        if os.getenv("GITHUB_ACTIONS") == "true" else None)
     for i, v in enumerate(cands, 1):
         log("        (%d/%d) %s" % (i, len(cands), v["snippet"].get("title", "")[:60]))
-        videos.append(summarize_video(v, key))
+        videos.append(summarize_video(v, key, caption_deadline=caption_deadline))
         time.sleep(0.3)
 
     for v in videos:

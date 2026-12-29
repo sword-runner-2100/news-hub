@@ -1,23 +1,29 @@
-# 每日新闻汇总台（云端版）
+# 每日新闻汇总台
 
-一个固定网址的网页工作台，追踪**育碧 / 拼多多 Temu** 每日新闻与两款游戏的 Steam 在线人数。
-全部更新由 GitHub Actions 在云端完成，**不依赖任何人的电脑开机**。
+追踪育碧、拼多多 / Temu、Temu 相关视频和两款游戏的 Steam 在线人数。打开 `index.html` 即可阅读快照。页面脚本、样式和数据全部内联，原文、视频和远程封面需要联网。旧站点的升级步骤和回归测试见 [HANDOFF.md](HANDOFF.md)。
 
-## 它怎么工作
+## 阅读方式
 
-```
-GitHub Actions 定时触发（每天 UTC 01:00 / 13:00，即北京 09:00 / 21:00）
-   ├─ scripts/fetch_news.py       抓新闻（Google + Bing，自动译中）→ 更新 index.html
-   ├─ scripts/fetch_linkedin.py   抓 Temu 官方 LinkedIn 帖（cookie 失效可跳过）
-   ├─ scripts/fetch_steam.py      抓两款游戏 Steam 在线人数 → 更新 index.html
-   ├─ scripts/fetch_youtube.py    抓 Temu 视频 + 热评 → 更新 index.html
-   ├─ git commit + push（仅 index.html，页面无变化就跳过）
-   └─ scripts/push_wechat.py      企业微信早报（仅早 9 点场次）
-              ↓
-   GitHub Pages 自动发布（约 1 分钟内生效）
-```
+默认进入新闻动态。话题、星标、收录日期、分类、未读和关键词可同时筛选。关键词按空格拆成多个词，需全部命中（可分别命中标题、摘要、来源、分类或话题），命中处会在标题、摘要和来源中高亮。新闻按北京时间收录日分组，同一组内按原发布日期降序排列。点标题打开原文，点圆圈切换已读，点星形收藏。精简阅读会收起摘要。
 
-页面是**单文件 HTML**，数据直接内联在里面，所以离线也能打开、不依赖任何 CDN。
+顶部导航的「新闻动态」「视频速览」带今日未读徽标，跨板块浏览时也能看到当天还剩多少条未读。视频页支持「最新」（按上榜日分组）与「最热」（按播放量排行）两种排序，搜索同样支持多关键词与高亮。
+
+右上角菜单提供自动、电脑、手机布局及 JSON 备份和 CSV 导出。筛选菜单里可以只导出当前筛选结果（含关键词、话题、日期、分类和未读条件）。浏览器会保留话题、关键词、阅读密度、星标、已读和视频折叠状态。日期、分类及未读条件只在当前页面有效。第一次打开时主题采用系统偏好，之后可手动切换。
+
+## 定时更新
+
+1. GitHub Actions 按北京时间 09:00、21:00 两个时段排期。每个分支同时只运行一个刷新任务。实际启动时间取决于调度队列。
+2. 新闻、LinkedIn、Steam、YouTube 及视频补译各自在临时副本运行。每一步只可更新指定的数据块。失败的来源保留先前数据，其他正常结果仍能提交。主新闻失败会在最后报告。
+3. `scripts/validate_page.py --check-js` 检查关键字段、标记和脚本语法。只在内容改变时提交 `index.html`，推送冲突时保留远端提交。
+4. 企业微信仅在首次早间定时任务、主新闻成功且提交成功时检查本次新增。有新增且已配置 webhook 才会发送。手动触发、历史重跑、晚间均不推送。
+5. 独立 Pages 任务仅在默认分支有新提交时请求构建，并检查最新构建的提交编号。GitHub 说明 [GITHUB_TOKEN 提交不会自动触发分支发布](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。本项目使用 [Pages 构建接口](https://docs.github.com/en/rest/pages/pages#request-a-github-pages-build)，仅该任务申请 `pages: write`。如果仓库已改为自定义 Pages 工作流，应在部署前按实际配置调整该任务。
+
+## 可靠性与数据保留
+
+- 批量新闻翻译优先标题，每批有 90 秒预算。单次请求最多等待 8 秒，无法翻译时保留原文。只对入选的 Bing 报道解析中转链接。
+- 云端字幕有时限，超时使用视频简介。执行本地抓取时保留完整字幕流程。单款 Steam 游戏抓取失败时，沿用该款的旧时间。
+- 各数据更新脚本共用 `scripts/page_io.py`。替换前重新核对原文，防止慢任务覆盖新页面。默认保留最近 10 个本地页面备份。云端临时副本随步骤结束清理，已提交历史可从 Git 找回。
+- 导入只接受格式正确的新闻和 HTTP 或 HTTPS 外链，导入时按编号加链接合并。重复编号的旧星标、已读会先分配给各条新闻，再独立保存。损坏缓存或写入受限时页面会提示，换浏览器前先导出 JSON。
 
 ## 数据源
 
@@ -31,7 +37,7 @@ GitHub Actions 定时触发（每天 UTC 01:00 / 13:00，即北京 09:00 / 21:00
 - **不用 Google News 的链接做直链**：它是加密的 protobuf 中转地址（`news.google.com/rss/articles/CBMi...`），只能逆向 Google 内部接口解码，太脆弱。浏览器点击仍能跳转原文。
 - **Bing 只抓英文**：实测 `setmkt=zh-CN` 时 Bing 返回 HTML 而非 RSS。
 - **摘要不靠 AI 编造**：全部来自 Bing 的正文片段，不做任何推测或补充。
-- **全网英文源**：Google 13 路 + Bing 14 路，共 27 路并发抓取。抓到的英文条目全部自动译成中文，页面中文标题占比长期接近 100%（2026-11-11 实测 449/449）。
+- **全网英文源**：Google 13 路 + Bing 14 路，共 27 路并发抓取。抓到的英文条目会尝试自动译成中文，页面中文标题占比长期接近 100%（2026-11-11 实测 449/449）。
 - **不抓中文源**：Google News 的中文源博彩 SEO 站占比过高（实测 24 条里 15 条是垃圾），清洗成本远高于收益。
 - **翻译走免费接口**：Google 公开翻译端点为主、MyMemory 为备，无需任何 API key。想保留英文原文加 `--no-translate`。
 - **垃圾过滤**（必须做）：博彩/SEO 站会把广告词混进 Google News 中文源，实测「育碧」24 条里能有 15 条是这类垃圾。脚本内置关键词黑名单、来源黑名单、标题竖线数判定，以及 `'s Library` 这类个人频道噪声，自动丢弃。
@@ -93,7 +99,7 @@ https://steamcharts.com/app/<appId>/chart-data.json
 
 ### YouTube · Temu 视频速览
 
-页面里 Steam 板块上方的「YouTube · Temu 视频速览」由 `fetch_youtube.py` 驱动：
+独立的「视频速览」板块由 `fetch_youtube.py` 驱动：
 
 ```
 YouTube Data API v3（需要免费的 API key，存仓库 Secret：YOUTUBE_API_KEY）
@@ -121,7 +127,7 @@ YouTube Data API v3（需要免费的 API key，存仓库 Secret：YOUTUBE_API_K
   可用 `python3 scripts/translate_youtube_content.py --dry-run` 检查待译量，去掉参数可单独补译。
 - **阅读操作**。可按视频标题、原始标题、频道和摘要搜索，筛选有字幕或未读的条目。
   摘要可展开，点时间戳可定位原视频。筛选期间批量已读只作用于筛选结果。
-  新闻按七个上榜日分批显示，搜索和导出仍覆盖全部历史数据。
+  新闻按七个收录日分批显示，搜索和导出仍覆盖全部历史数据。
 - **过滤**：时长 < 60 秒的 shorts 默认丢弃（`--min-duration` 可调），标题+描述须含 "Temu"。
 - **配额**：每天约 210 units（搜索 200 + 详情 1 + 评论 8），免费额度 10000 units/天。
 - **合并**：`update_youtube.py` 按 videoId 去重，新数据覆盖旧数据（但高级总结来源不会被低级来源降级），
@@ -153,10 +159,15 @@ scripts/
   youtube_zh.py                  YouTube 中文检测、并发翻译、校验与缓存
   translate_youtube_content.py   单独补译存量视频
   check_baseline.py             不可回退基线检查 / 自检 / 最小上下文包（只读）
-.github/workflows/refresh.yml   定时任务（11 步）
+  page_io.py                    共享读写、转义、备份与过期快照保护
+  refresh_source.py             分来源隔离抓取、仅合并通过校验的改动
+  validate_page.py              提交前结构检查与可选脚本语法检查
+  compose_page.py               用指定的现有数据生成独立候选页
+  test_reader.cjs               可选浏览器回归
+.github/workflows/refresh.yml   定时刷新及 Pages 构建
 ```
 
-数据在 HTML 里用标记块包裹。脚本按标记整段替换，**仅在数据确实变化时**递增 `DATA_VERSION`（空变化不写文件、不备份）：
+数据在 HTML 里用标记块包裹。脚本按标记整段替换，**仅在新闻数据变化时**更新 `DATA_VERSION`，视频和 Steam 各自使用 `updatedAt`（空变化不写文件、不备份）：
 
 ```js
 /* <<<SEED_DATA_START>>> */
@@ -185,7 +196,7 @@ python3 scripts/fetch_steam.py               # 刷新 Steam 数据
 | translate_youtube_content.py | `--dry-run` | 只统计待译量，不请求接口、不改动文件 |
 | translate_youtube_content.py | `--workers 6` | 存量补译并发数（默认 6） |
 
-脚本都是幂等的：数据没变化就不改动文件、不递增 `DATA_VERSION`、不产生提交，并给出提示。
+数据合并没有变化时不改动页面。新闻版本和其他两个板块的更新时间相互独立。
 `inbox/added.json` 按「同一抓取日累加、跨天重置」维护，避免 LinkedIn 那一步覆盖新闻步骤的新增，
 导致早报漏发或重发旧条目。
 
@@ -267,7 +278,7 @@ gh secret set LI_AT --repo <用户名>/<仓库名> --body "<复制的值>"
 
 **路 B：企业微信群机器人（GitHub Actions 里推送）**
 
-每天早 9 点那次 workflow 把当天新增的新闻 POST 到企业微信群。晚 21 点只刷数据，不推送。
+早间定时刷新将本轮新增新闻发给已配置的企业微信群机器人。仅发送满足文首条件的更新。
 
 **配置只需三步：**
 
@@ -286,7 +297,7 @@ gh secret set WECHAT_WEBHOOK --repo <用户名>/<仓库名> --body "<Webhook 地
 所以你可以先跑通抓取，回头再配推送。
 
 推送内容是企业微信 markdown：按话题分组，每条带标题链接、一句话摘要、来源与分类，
-末尾附 Steam 在线人数。正文超 3800 字节会按整条丢弃（不把新闻截成半句）。
+剩余空间足够时附 Steam 在线人数和采集时间。正文限 3800 字节，以完整条目为单位取舍。
 
 **想换成别的服务**（Server酱 / PushPlus / 钉钉等）：改 `scripts/push_wechat.py` 的
 `build_content()`（消息正文）和 `send()`（POST 地址与请求体）两个函数即可，
@@ -294,7 +305,7 @@ gh secret set WECHAT_WEBHOOK --repo <用户名>/<仓库名> --body "<Webhook 地
 
 ## 部署步骤
 
-已部署完成，当前线上：
+站点发布位置如下，由 `main` 分支根目录通过 GitHub Pages（Deploy from a branch）构建。
 
 - **网址**：https://sword-runner-2100.github.io/news-hub/
 - **仓库**：https://github.com/sword-runner-2100/news-hub
@@ -312,23 +323,27 @@ gh secret set WECHAT_WEBHOOK --repo <用户名>/<仓库名> --body "<Webhook 地
    ```
    然后到 **Settings → Pages**，Source 选 `Deploy from a branch`，Branch 选 `main`、目录选 `/ (root)`
 
-想立刻验证，到 **Actions** 标签页手动点一次 `刷新新闻汇总台`（`workflow_dispatch` 已开启）。
+上线后可在 **Actions** 中手动触发刷新。此操作会真实抓取并在有变化时提交，不会发送早报。
 
 ## 改动前先跑回归检查
 
-页面把 449 条新闻、81 条视频和 Steam 数据全部内联在 `index.html` 里（数据占约 86%），
-纯逻辑只占几百行。任何重构前先跑：
+三个数据块都保存在 `index.html` 内，重构前先跑以下离线检查。
 
 ```bash
-python3 scripts/check_baseline.py --self-test   # 42 项不变量 + 7 项「故意改坏」自检
+python3 scripts/validate_page.py --check-js     # 校验数据及脚本语法，需 Node
+python3 scripts/check_baseline.py --self-test   # 功能基线和故障自检
 python3 -m unittest discover -s scripts -p 'test_*.py'  # 离线翻译与刷新回归测试
 python3 scripts/check_baseline.py --map         # 输出不含数据的逻辑骨架，给模型当固定上下文
+# 可选：浏览器离线交互回归（需安装 Playwright，拦截全部外网请求）
+node scripts/test_reader.cjs
+node scripts/test_browser_features.cjs
 ```
 
 覆盖：三个标记块、`DATA_VERSION`、localStorage 键与 STATE 五字段、话题枚举、AppID、
 去重阈值 0.45、官方帖免去重、官方徽章、`loadItems` 补新 / `noReseed` / 复合键防 id 碰撞、
 09:00 / 21:00 排期、导入导出与清空二次确认、AI 总结优先级、幂等语义、
-评论区总结精简、YouTube 内容全中文与 `titleOriginal` 原文留存。
+评论区总结精简、YouTube 内容全中文与 `titleOriginal` 原文留存；浏览器回归另外覆盖
+多关键词搜索与高亮、导出当前筛选、导航今日未读徽标、视频最热排行与名次。
 脚本只读、零依赖，**不挂在 Actions 上**，避免误报阻断数据刷新。
 
 > 运行时不引入任何付费 LLM / 新密钥。Hy4 这类模型只在**会话侧改代码**和**离线内容审阅**环节使用，
@@ -345,7 +360,7 @@ python3 scripts/check_baseline.py --map         # 输出不含数据的逻辑骨
   或由外部自动化补写；云端无字幕时按既有降级链处理。
 - **历史 id 碰撞**：早期 id 由截断后的 URL 生成，Bing 链接前 60 字符相同，现存 4 组共 9 条共享 id。
   新条目已改为「截断名 + 完整 URL 的 8 位哈希」，页面合并改用 `id + url` 复合键，刷新不再丢条目；
-  这批历史数据的已读 / 星标状态仍会联动（不改动旧 id 是为了不丢用户状态）。
-- **链接**：Google 源的条目是 `news.google.com` 中转地址，浏览器点击会自动跳转到原文，但不是原文直链。Bing 源的条目已解析成真实直链。
-- **摘要覆盖率**：只有 Bing 源给摘要，所以约一半条目有摘要，其余只有标题。
+  旧标记会继承到各条同编号新闻，后续可分别修改。
+- **链接**：Google 源的条目是 `news.google.com` 中转地址，浏览器点击会自动跳转到原文，但不是原文直链。Bing 中转解析失败时保留原链接。
+- **摘要覆盖率**：Bing 和部分官方帖附有摘要，缺少来源摘要时只显示标题。
 - **Actions 推送冲突**：如果本地也改了 `index.html`，推送前记得先 `git pull --rebase`，因为 Actions 会往同一个分支提交。

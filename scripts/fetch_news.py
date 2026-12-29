@@ -54,6 +54,8 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
+from queue import Empty, SimpleQueue
+from threading import Thread
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -247,17 +249,54 @@ def fetch_bing(topic, query, mkt="en-US"):
     return out
 
 
+def is_bing_redirect(link):
+    """只处理 Bing 的新闻中转地址，避免误匹配其他网站的参数。"""
+    try:
+        parts = urllib.parse.urlsplit(link)
+        host = parts.hostname or ""
+        return (parts.scheme in ("http", "https")
+                and (host == "bing.com" or host.endswith(".bing.com"))
+                and parts.path.lower().rstrip("/") in ("/news/apiclick", "/news/apiclick.aspx"))
+    except ValueError:
+        return False
+
+
 def resolve_real_url(link, timeout=15):
-    """跟随 Bing 的 302 中转，拿到真实原文地址；Google 的中转无法解析，原样返回。"""
-    if "bing.com/news/apiclick" not in link:
+    """仅接受跳转到外部网站的 HTTP(S) 地址，解析失败保留原中转链接。"""
+    if not is_bing_redirect(link):
         return link
     try:
         req = urllib.request.Request(link, headers={"User-Agent": UA})
         with urllib.request.urlopen(req, timeout=timeout) as r:
             real = r.geturl()
-            return real if real and real.startswith("http") else link
+            parts = urllib.parse.urlsplit(real)
+            host = parts.hostname
+            if (parts.scheme in ("http", "https") and host
+                    and host != "bing.com" and not host.endswith(".bing.com")):
+                return real
+            return link
     except Exception:
         return link
+
+
+def select_news(merged, limit):
+    """保留每个话题排名靠前的条目，只解析这些条目中不重复的中转地址。"""
+    final = []
+    for topic in ("ubisoft", "temu"):
+        rows = [x for x in merged if x["topic"] == topic]
+        final.extend(rows[:limit])
+    need = [x for x in final if is_bing_redirect(x["url"])]
+    if need:
+        links = list(dict.fromkeys(x["url"] for x in need))
+        log("  解析入选新闻的原文直链（%d 个地址）…" % len(links))
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            resolved = dict(zip(links, ex.map(resolve_real_url, links)))
+        for x in need:
+            original = x["url"]
+            x["url"] = resolved[original]
+            x["直链"] = x["url"] != original
+        log("    取得直链 %d / %d 条，其余保留中转链接" % (sum(x["直链"] for x in need), len(need)))
+    return final
 
 
 def norm(t):
@@ -342,16 +381,17 @@ def trust_score(x, prefer_cn=False):
     return s
 
 
-def _gtx(text):
+def _gtx(text, timeout=25):
     """Google 翻译的公开 gtx 端点，质量最好。"""
     url = "https://translate.googleapis.com/translate_a/single?" + urllib.parse.urlencode(
         {"client": "gtx", "sl": "en", "tl": "zh-CN", "dt": "t", "q": text})
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    raw = urllib.request.urlopen(req, timeout=25).read().decode("utf-8")
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        raw = response.read().decode("utf-8")
     return "".join(seg[0] for seg in json.loads(raw)[0] if seg and seg[0])
 
 
-def _mymemory(text):
+def _mymemory(text, timeout=25):
     """MyMemory 免费翻译，作为备用。"""
     # 过长的请求会返回包含错误文案的 200 响应，不能作为摘要发布。
     if len(text.encode("utf-8")) > 500:
@@ -359,7 +399,8 @@ def _mymemory(text):
     url = "https://api.mymemory.translated.net/get?" + urllib.parse.urlencode(
         {"q": text, "langpair": "en|zh-CN"})
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    d = json.loads(urllib.request.urlopen(req, timeout=25).read().decode("utf-8"))
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        d = json.loads(response.read().decode("utf-8"))
     if str(d.get("responseStatus")) != "200" or d.get("quotaFinished"):
         return ""
     return ((d.get("responseData") or {}).get("translatedText") or "").strip()
@@ -445,7 +486,7 @@ def _restore(text, slots):
     return text.strip()
 
 
-def translate_one(text, cache):
+def translate_one(text, cache, *, deadline=None):
     """把一段英文译成中文。已是中文或翻译失败则原样返回。"""
     if not text or not text.strip():
         return text, False
@@ -457,8 +498,19 @@ def translate_one(text, cache):
     guarded, slots = _protect(text)
     for fn in (_gtx, _mymemory):
         try:
-            out = (fn(guarded) or "").strip()
+            if deadline is None:  # 手动补译沿用独立请求的默认超时
+                result = fn(guarded)
+            else:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                result = fn(guarded, timeout=min(8, remaining))
+                if time.monotonic() >= deadline:
+                    break
+            out = (result or "").strip()
             if out and out != guarded and has_cn(out, n=1):
+                if not all(key in out for key in slots):
+                    continue
                 out = _restore(out, slots) if slots else out
                 if out:
                     cache[text] = out
@@ -468,35 +520,51 @@ def translate_one(text, cache):
     return text, False
 
 
-def translate(items):
-    """把英文标题与摘要译成中文。
+def translate(items, *, budget=90):
+    """新闻和 LinkedIn 共用的批量翻译。标题优先，每段原文只请求一次。"""
+    deadline = time.monotonic() + budget
+    fields = [(item, key, item[key]) for key in ("title", "summary") for item in items
+              if item.get(key) and item[key].strip() and not has_cn(item[key])]
+    pending, completed = SimpleQueue(), SimpleQueue()
+    for text in dict.fromkeys(text for _, _, text in fields):
+        pending.put(text)
 
-    背景：原本打算用 GitHub Models（models.github.ai/inference），但它已在按计划退役，
-    服务端返回 410 github_models_retirement_brownout；官方的 actions/ai-inference
-    也改成只支持 Copilot，需要用户自备 COPILOT_PAT。
+    def worker():
+        while time.monotonic() < deadline:
+            try:
+                src = pending.get_nowait()
+            except Empty:
+                return
+            out, ok = translate_one(src, {}, deadline=deadline)
+            if ok and time.monotonic() < deadline:
+                completed.put((src, out))
+            if not pending.empty():
+                time.sleep(min(0.2, max(0, deadline - time.monotonic())))
 
-    因此改用免费翻译接口：Google 公开翻译端点为主、MyMemory 为备。
-    翻译只做语言转换，不增删改任何事实；原文链接始终保留，可点开核对。
-    """
+    # urllib 的 socket 超时无法保证整次请求（如 DNS、缓慢分段响应）的总耗时。
+    # 守护线程只交付结果，不写入条目。到期后主线程可直接保存已完成的部分。
+    workers = [Thread(target=worker, daemon=True) for _ in range(min(3, pending.qsize()))]
+    for thread in workers:
+        thread.start()
+    for thread in workers:
+        thread.join(timeout=max(0, deadline - time.monotonic()))
+
     cache = {}
-    n_t = n_d = n_fail = 0
-    for it in items:
-        t, ok1 = translate_one(it.get("title", ""), cache)
-        if ok1:
-            n_t += 1
-        elif not has_cn(it.get("title", "")):
-            n_fail += 1
-        it["title"] = t
-
-        if it.get("summary"):
-            d, ok2 = translate_one(it["summary"], cache)
-            if ok2:
-                n_d += 1
-            it["summary"] = d
-        time.sleep(0.12)          # 轻微限速，避免被判滥用
-
-    log("    [OK] 翻译完成：标题 %d 条、摘要 %d 条%s"
-        % (n_t, n_d, ("，%d 条失败保留英文" % n_fail) if n_fail else ""))
+    while True:
+        try:
+            src, out = completed.get_nowait()
+        except Empty:
+            break
+        cache[src] = out
+    counts = {"title": 0, "summary": 0}
+    for item, key, src in fields:
+        if src in cache:
+            item[key] = cache[src]
+            counts[key] += 1
+    left = len(fields) - sum(counts.values())
+    log("    [OK] 翻译完成：标题 %d 条、摘要 %d 条" % (counts["title"], counts["summary"]))
+    if left:
+        log("    [WARN] 翻译超时或失败，%d 个字段保留原文" % left)
     return items
 
 
@@ -510,6 +578,8 @@ def main():
     ap.add_argument("--no-translate", action="store_true",
                     help="关闭中文翻译（默认开启，走免费翻译接口）")
     args = ap.parse_args()
+    if args.max < 1:
+        ap.error("--max 必须大于 0")
 
     now = datetime.now(UTC)
     cutoff = now - timedelta(days=args.days)
@@ -590,22 +660,7 @@ def main():
     log("\n  去重后 %d 条（Bing 系 %d / 其余 %d），过滤垃圾 %d 条" %
         (len(merged), n_bing, len(merged) - n_bing, junked))
 
-    # 解析 Bing 的真实直链
-    need = [x for x in merged if "bing.com/news/apiclick" in x["url"]]
-    if need:
-        log("  解析原文直链（%d 条）…" % len(need))
-        with ThreadPoolExecutor(max_workers=6) as ex:
-            reals = list(ex.map(resolve_real_url, [x["url"] for x in need]))
-        for x, real in zip(need, reals):
-            x["url"] = real
-            x["直链"] = real != x["url"] or True
-        log("    完成 %d 条" % len(need))
-
-    # 每话题限量（merged 已按可信度+时间排好序，直接取前 N 条）
-    final = []
-    for topic in ("ubisoft", "temu"):
-        rows = [x for x in merged if x["topic"] == topic]
-        final.extend(rows[: args.max])
+    final = select_news(merged, args.max)
 
     items = []
     for x in final:

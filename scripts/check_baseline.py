@@ -50,23 +50,8 @@ def load_all():
 
 def parse_data(html):
     """把三个内联数据块解析成 Python 对象，只用于校验，绝不回写。"""
-    blocks = {}
-    for name, a, b in MARKS:
-        i, j = html.find(a), html.find(b)
-        if i < 0 or j <= i:
-            raise ValueError("标记块缺失或顺序错乱: " + name)
-        blocks[name] = html[i + len(a):j]
-
-    seed = json.loads(
-        re.search(r"const\s+SEED_DATA\s*=\s*(\[.*?\])\s*;", blocks["SEED"], re.S).group(1))
-    from update_youtube import balanced_object, eval_js_object
-
-    def js_obj(name):
-        blk = blocks[name]
-        i, j = balanced_object(blk, name + "_DATA")
-        return eval_js_object(blk[i:j])
-
-    return {"seed": seed, "steam": js_obj("STEAM"), "youtube": js_obj("YOUTUBE")}
+    from page_io import read_block
+    return {section.lower(): read_block(html, section + "_DATA")[0] for section, _, _ in MARKS}
 
 
 from youtube_zh import chinese, fields, needs_translation
@@ -162,9 +147,24 @@ def run_checks(files):
     chk("话题枚举恰好 ubisoft / temu", sorted(keys) == ["temu", "ubisoft"], keys)
     chk("话题配色类齐全", all(x in html for x in (".t-ubisoft", ".t-temu", ".b-ubisoft", ".b-temu")))
     chk("去重阈值 SIM_THRESH = 0.45", "SIM_THRESH = 0.45" in dl)
-    chk("定时 09:00 / 21:00（UTC 1,13）", "cron: '0 1,13 * * *'" in wf)
+    crons = re.findall(r"^\s*- cron: '([^']+)'", wf, re.M)
+    chk("定时 09:00 / 21:00（UTC 1,13）", sorted(crons) == ["0 1 * * *", "0 13 * * *"])
+    chk("只在首次早间定时任务推送", all(condition in wf for condition in (
+        "github.event_name == 'schedule'", "github.event.schedule == '0 1 * * *'",
+        "github.run_attempt == '1'", "steps.news.outcome == 'success'",
+        "steps.publish.outputs.changed == 'true'")))
+    chk("独立刷新来源并校验发布页面", "concurrency:" in wf and
+        wf.count("scripts/refresh_source.py") >= 5 and "scripts/validate_page.py --check-js" in wf)
+    chk("默认分支提交后请求并检查 Pages 构建", all(part in wf for part in (
+        "pages: write", "github.event.repository.default_branch", "/pages/builds",
+        "gh api --method POST", "needs.refresh.outputs.revision", "endpoint/latest")))
+    chk("新闻优先，其他两页按需显示", 'id="newsPanel"' in html and
+        'id="ytPanel" hidden' in html and 'id="steamPanel" hidden' in html and
+        'id="onlyUnread"' in html and 'id="compact"' in html)
+    chk("历史新闻的阅读状态可拆分", "function stateKey(i)" in html and
+        "STATE.read[stateKey(i)]" in html and "STATE.star[stateKey(i)]" in html)
     steps = re.findall(r"^\s*- name: (.+)$", wf, re.M)
-    chk("workflow 11 个步骤（含视频补译）", len(steps) == 11 and "scripts/localize_cards.py" in wf, "%d 步" % len(steps))
+    chk("工作流包含视频补译", "scripts/localize_cards.py" in wf, "%d 步" % len(steps))
     chk("四路抓取 + 微信推送齐备",
         all(x in wf for x in ("fetch_news.py", "fetch_linkedin.py", "fetch_steam.py",
                               "fetch_youtube.py", "push_wechat.py")))
@@ -274,8 +274,9 @@ def context_map(files):
     out.append("| `wb_newshub_items_v1` | `{version, items[]}`，items 为新闻数组 |")
     out.append("| `wb_newshub_state_v1` | `{read, star, ytRead, ytFold, noReseed}`，旧快照必须可打开 |")
     out.append("| `wb_newshub_view_v1` | `auto / desktop / mobile` 三档 |")
-    out.append("| `wb_newshub_prefs_v1` | `{filter, query}`，刷新后恢复筛选与搜索词 |")
+    out.append("| `wb_newshub_prefs_v1` | `{filter, query, compact}`，刷新后恢复筛选与搜索词 |")
     out.append("")
+    out.append("| wb_newshub_theme_v1 | light / dark，未设置时跟随系统初始偏好 |")
     out.append("## 运行时编排（GitHub Actions，不是模型）")
     out.append("")
     steps = re.findall(r"^\s*- name: (.+)$", files[".github/workflows/refresh.yml"], re.M)
