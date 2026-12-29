@@ -115,3 +115,10 @@ Python 测试用标准库。`--check-js` 需要 Node，静态校验不会执行�
 - **时间范围**：Steam 标题旁 `7 日 / 30 日 / 半年` 分段控件（`data-srange`，写入 `prefs.steamRange`）；`gameSeries(g, days)` 从 `history`/`daily` 截取，`gameChartSVG` 重写为按点数自适应坐标标签与圆点（7 日全标、30/180 取 6 个刻度与约 14 个圆点，均可悬停/聚焦看气泡）；`gameNoteHTML` 更新文案并提示缺少 history 的情况。
 - **测试**：unittest 72 项（新增 `test_steam_game.py`、`test_fetch_steam.py` 的 history 聚合与 `test_validate_page` 的 history 用例）；三套浏览器回归中 `test_game_add.cjs` 重写（7/30/半年点数、令牌连接、dispatch 请求体与 Bearer、mock raw 合并、删除与恢复、导出）；修复布尔 `data-*` 属性用 `dataset` 取到空串的 bug（改 `hasAttribute`）。
 - **说明**：SteamCharts 与 Steam 接口都无 CORS，公开 CORS 代理（allorigins / codetabs / corsproxy / r.jina.ai / ntfy / jsonblob 等）在本机与 Actions 均失败或 403，匿名队列也不可达，所以「点一下就能让云端取数」只能靠一次性令牌；令牌仅 Actions 写权限、只存本机，90 天到期需重新粘贴。
+
+### 第四轮上线与联调记录
+
+- 提交：`bc49476`（历史序列 + 30 日/半年视图 + 令牌连接 + `steam-game.yml` / `steam_game.py` + 校验/测试/文档）；此前 `8c78e36` 为本机增删版本，`fd9d751` 为站长用 Issue 流程加的彩虹六号（已保留）。
+- 线上联调：`gh workflow run steam-game.yml -f action=add -f appid=1172470` → 运行成功，工作流提交 `2d93d14`（Apex Legends™，abbr AL，current 114,051，daily 7 + history 92 + 图标），Pages 构建成功，线上页面 4 款；再 `action=remove` → 提交 `b4dea06` 移除，Pages 构建成功，线上恢复 3 款（三角洲 / 暗区 / 彩虹六号），每款 daily 7 + history 92。工作流添加时旧游戏带 `updatedAt=19:34`、顶层 `19:40`，页面显示「部分更新于 19:40」，下一次 21:00 定时刷新生效后自动清掉。
+- 线上浏览器实测：3 张卡片图标全部加载、3 个删除按钮、`7 日 / 30 日 / 半年` 切换后首卡圆点数 7 → 11 → 14，脚注随范围变化；未连接令牌时点「添加」进入连接视图；无脚本报错；手机宽度无溢出。
+- 注意：`test_game_add.cjs` 用 `window.fetch` mock 覆盖 `api.github.com` / `raw.githubusercontent.com`，不触网；`gh workflow run` 的 dispatch 权限来自站长令牌（细粒度 PAT，Actions: Read and write，存本机 `wb_newshub_steam_v2.token`，不随导出 JSON 备份写出）。
