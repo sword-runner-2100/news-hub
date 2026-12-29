@@ -76,6 +76,7 @@ jobs:
         if: always() && steps.apply.outputs.changed != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           NUM: ${{ github.event.issue.number }}
           SUMMARY: ${{ steps.apply.outputs.summary }}
           OUTCOME: ${{ steps.apply.outcome }}
@@ -139,6 +140,7 @@ jobs:
       - name: 评论并关闭 Issue
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           NUM: ${{ github.event.issue.number }}
           SUMMARY: ${{ needs.add.outputs.summary }}
           PAGES_RESULT: ${{ needs.pages.result }}
