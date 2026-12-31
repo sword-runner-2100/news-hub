@@ -152,3 +152,10 @@ Python 测试用标准库。`--check-js` 需要 Node，静态校验不会执行�
 - **纠错**：KXlqzUaET8w、gXWYJ_ghc0U、3d5TR2JajcE、7udCHTBT_eQ、cudE_B-K4pM、BOrh4En6i0w、yy02wZrLtS0（Napoleon Dynamite 保留专名）、dPvpngOxV6Y（去除“发表于 3 小时前”）标题/导语已按原文修正；ePN/yy02/CNW/JoK/6aN 等封面译文纠正，无法核实的残句清空。`7udCHTBT_eQ` 的 91 赞长帖经 API 核实为创作者本人留言，不计入观众评价；`PgO7NnOpFEI` 任天堂仿制品质疑可在评论追溯，作者评分不进倾向，回归倾向为中性；`6aN7dHi5iyk` 历史/身份讨论回归倾向为中性。
 - **依据与限制**：本机匿名访问 YouTube 仍要求登录，无法取得视频画面与音频，未绕过限制；字幕通道也不可用。因此按依据分层标注：字幕分段要点 19 条、简介与作者章节/原文 42 条、简介+评论 2 条、评论 1 条、元数据+评论 3 条、沿用旧记录 1 条；其中 26 条带时间点（19 条字幕时间点 + 7 条作者章节）。未使用付费模型。
 - **测试**：unittest 76 项、`validate_page.py --check-js`、`check_baseline.py` 57 项及 `--self-test`、`test_reader.cjs`、`test_browser_features.cjs`、`test_youtube_cards.cjs`（桌面+移动）全部通过。
+
+## 2026-12-31 第七轮：预览验收修正（DeepSeek）
+
+- **章节与措辞复核**：`S_-TGoT9wVM` 时间线按日文原简介重译，05:01 由“办公室的真实身份”改为“Office 的真实身份（授权核验）”，补入 01:32 先拆机、07:54 收尾只需 6 分钟、09:22 7 台没见过的电脑、06:50 12 个 Key 等；其余作者章节（bXPo、7ud、m5v、QeE、O7A、6aN、Q13）由原文重译，删除 `TZv0yEbRUh8` 时间线里 9:07 的 150 万/60% 争议数字并改为“6 月至 9 月下滑趋势”。`ePNPhPNfXyQ` 用“看后反应”替代 reaction，“绝对影院”改为“简直是电影名场面”，评论原文同步修正；全局“无字幕/未取得字幕”统一为“未获取字幕”。
+- **归因与倾向**：`5IBHOJ1sP64` 导语/依据/要点改为“据观众讨论”；仅元数据/评论/沿用的卡片完整总结按钮改为“查看依据与范围”，不再称作完整总结。`S_-TGoT9wVM` 总体倾向由“分歧”改为“中性”（成本估算、重装建议与新手提醒不构成相反立场）；`JoK-YVPUAG8` 游戏内猜测改为中性；当前“分歧”仅 `TZv0yEbRUh8` 与 `dULgrFJQjYY`。清理非购物卡片中重复的商品/平台免责声明与统计栏重复提示。
+- **阅读与评论**：完整总结入口移到简介下方并就地展开；卡片顺序为视频内容（简介+完整总结）→ 评论讨论（含其余主题）→ 全部评论 → 总体倾向。全部评论按主楼分组、回复缩进归属；默认显示 20 个主楼，提供“加载更多 50 个主楼”和“显示全部”，不再 6 条一页翻 37 页；搜索命中深页评论时自动展开并加载到该主楼。
+- **测试**：unittest 76 项、validate_page --check-js、check_baseline 59 项与自检、test_youtube_cards.cjs（含 Office 章节、加载更多与深页搜索定位、移动首屏）、test_reader.cjs、test_browser_features.cjs 全部通过。预览位于 `/Users/darcy/work/news-hub-previews/v4/`。

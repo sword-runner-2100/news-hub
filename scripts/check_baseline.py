@@ -232,6 +232,20 @@ def run_checks(files):
         and ((byid.get("6aN7dHi5iyk") or {}).get("tendency") or {}).get("label") == "中性"
         and ((byid.get("DRJKaAK0IqI") or {}).get("tendency") or {}).get("label") == "证据不足")
     total_comments = sum(len(v.get("comments") or []) for v in vids)
+    s_vid = byid.get("S_-TGoT9wVM") or {}
+    s_tl = " ".join(p.get("s", "") for p in ((s_vid.get("summary") or {}).get("timeline") or []))
+    tz_tl = " ".join(p.get("s", "") for p in ((byid.get("TZv0yEbRUh8") or {}).get("summary") or {}).get("timeline") or [])
+    yt_blob = json.dumps(vids, ensure_ascii=False)
+    chk("章节与措辞复核：Office 授权、未获取字幕与评论归因",
+        "Office 的真实身份（授权核验）" in s_tl and "办公室" not in s_tl
+        and "60%" not in tz_tl and "150 万" not in tz_tl
+        and "无字幕" not in yt_blob and "未取得字幕" not in yt_blob
+        and not re.search(r"\breaction\b", yt_blob, re.I) and "绝对影院" not in yt_blob
+        and "据观众讨论" in ((byid.get("5IBHOJ1sP64") or {}).get("intro") or ""))
+    chk("分歧标签需有相反观点（笔记本不标分歧）",
+        ((s_vid.get("tendency") or {}).get("label") == "中性")
+        and ((byid.get("TZv0yEbRUh8") or {}).get("tendency") or {}).get("label") == "分歧"
+        and ((byid.get("JoK-YVPUAG8") or {}).get("tendency") or {}).get("label") == "中性")
     chk("视频全量覆盖：导语/总结/倾向与有效评论样本",
         all(v.get("intro") and isinstance(v.get("summary"), dict) and v["summary"].get("sections")
             and v["summary"].get("basisText") and v["summary"].get("coverage") and v.get("tendency") for v in vids)
