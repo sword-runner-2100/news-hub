@@ -257,7 +257,8 @@ def run_checks(files):
         and "据观众讨论" in ((byid.get("5IBHOJ1sP64") or {}).get("intro") or "")
         and "完整总结" not in yt_blob
         and all(not (byid.get(vid) or {}).get("summary", {}).get("sections") for vid in ("ePNPhPNfXyQ", "DRJKaAK0IqI", "KXlqzUaET8w", "JoK-YVPUAG8"))
-        and all(x in html for x in ("展开简介", "查看讨论线索", "查看来源", "收起字幕总结"))
+        and all(x in html for x in ("视频简介", "评论总结", "全部评论", "总体倾向"))
+        and "展开简介" not in html and "展开其余主题" not in html
         and transcript_n == 20 and (byid.get("xFA8fsQ8KUs") or {}).get("summary", {}).get("basis") == "transcript",
         "字幕依据 20 条与主分支一致；TZ 统计口径按消费/购买")
     chk("二组复核采纳：价格/温标/清单章节/仿版/来源矛盾",

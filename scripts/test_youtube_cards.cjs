@@ -1,4 +1,4 @@
-// 视频卡片回归：完整总结/依据、主题讨论、总体倾向、分页评论、纠错与搜索展开。
+// 视频卡片回归：固定四段顺序、仅全部评论可折叠、依据与倾向、评论分页、纠错与搜索。
 const { chromium } = require('playwright');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -19,31 +19,53 @@ async function check(browser, viewport, mobile) {
   assert.equal(await p.locator('.yt-rating,.yt-feedback,.yt-meter,.yt-count,.yt-base').count(), 0);
   const panelText = await p.locator('#ytPanel').innerText();
   for (const word of BANNED) assert.ok(!panelText.includes(word), '残留文案: ' + word);
-  // 每条视频按数据决定简介/讨论/倾向渲染；完整总结与全部评论默认收起。
+  // 每条视频固定顺序：视频简介 → 评论总结 → 全部评论 → 总体倾向；仅全部评论默认折叠。
   const mismatches = await p.evaluate(() => {
     const bad = [];
+    const labelOf = { intro: '视频简介', discussion: '评论总结', comments: '全部评论', tendency: '总体倾向' };
     for (const v of YOUTUBE_DATA.videos) {
       const card = document.querySelector('.yt-card[data-yt-id="' + v.videoId + '"]');
       if (!card) { bad.push([v.videoId, 'missing']); continue; }
-      if (!!card.querySelector('.yt-intro') !== !!(v.intro || v.summary)) bad.push([v.videoId, 'intro']);
-      if (!!card.querySelector('.yt-discussion') !== !!(v.discussion || []).length) bad.push([v.videoId, 'discussion']);
-      if (!!card.querySelector('.yt-tendency') !== !!(v.tendency && v.tendency.label)) bad.push([v.videoId, 'tendency']);
-      if (v.summary && v.summary.sections && v.summary.sections.length) {
-        if (!card.querySelector('[data-yt-extra="summary"]')) bad.push([v.videoId, 'summary']);
-        if (!card.querySelector('[data-yt-extra="summary"]').hidden) bad.push([v.videoId, 'summary-open']);
+      const hasIntro = !!(v.intro || v.summary);
+      const hasDisc = !!(v.discussion || []).length;
+      const hasComments = !!(v.comments || []).length;
+      const hasTen = !!(v.tendency && v.tendency.label);
+      if (!!card.querySelector('.yt-intro') !== hasIntro) bad.push([v.videoId, 'intro']);
+      if (!!card.querySelector('.yt-discussion') !== hasDisc) bad.push([v.videoId, 'discussion']);
+      if (!!card.querySelector('.yt-comments-section') !== hasComments) bad.push([v.videoId, 'comments']);
+      if (!!card.querySelector('.yt-tendency') !== hasTen) bad.push([v.videoId, 'tendency']);
+      const order = [...card.querySelectorAll('.yt-detail > .yt-section')].map(x => x.dataset.ytSection);
+      const want = ['intro', 'discussion', 'comments', 'tendency'].filter(k => ({ intro: hasIntro, discussion: hasDisc, comments: hasComments, tendency: hasTen })[k]);
+      if (JSON.stringify(order) !== JSON.stringify(want)) bad.push([v.videoId, 'order', order.join('>')]);
+      const hasSections = !!(v.summary && v.summary.sections && v.summary.sections.length);
+      const sum = card.querySelector('.yt-summary');
+      if (!!sum !== hasSections) bad.push([v.videoId, 'summary']);
+      if (sum && (sum.closest('.yt-intro') === null || sum.hidden)) bad.push([v.videoId, 'summary-visible']);
+      for (const sel of ['.yt-intro', '.yt-discussion', '.yt-tendency']) {
+        const el = card.querySelector(sel);
+        if (el && el.hidden) bad.push([v.videoId, 'hidden', sel]);
       }
-      if ((v.comments || []).length && !card.querySelector('[data-yt-extra="comments"]').hidden) bad.push([v.videoId, 'comments-open']);
+      const showBtns = [...card.querySelectorAll('[data-yt-show]')];
+      if (showBtns.some(b => b.dataset.ytShow !== 'comments')) bad.push([v.videoId, 'extra-fold']);
+      if (hasComments) {
+        if (showBtns.length !== 1) bad.push([v.videoId, 'comments-toggle']);
+        const box = card.querySelector('[data-yt-extra="comments"]');
+        if (!box || !box.hidden) bad.push([v.videoId, 'comments-default-open']);
+      } else if (showBtns.length) bad.push([v.videoId, 'comments-toggle-empty']);
     }
     return bad;
   });
   assert.deepEqual(mismatches, []);
   assert.equal(await p.locator('#ytStats').innerText(), '共 68 个视频');
+  assert.equal(await p.locator('.yt-card [data-yt-show]:not([data-yt-show="comments"])').count(), 0);
+  const firstLabels = await p.locator('.yt-card[data-yt-id="S_-TGoT9wVM"] .yt-section-title').allInnerTexts();
+  assert.deepEqual(firstLabels, ['视频简介', '评论总结', '全部评论', '总体倾向']);
   if (mobile) {
     const first = p.locator('.yt-card').first();
     const introBox = await first.locator('.yt-intro').boundingBox();
-    const discBox = await first.locator('.yt-discussion').boundingBox();
-    assert.ok(introBox && discBox && introBox.y < 844 && discBox.y + discBox.height <= 844,
-      '手机首屏应完整看到首卡简介与评论讨论');
+    const leadBox = await first.locator('.yt-intro .yt-lead').boundingBox();
+    assert.ok(introBox && leadBox && introBox.y < 844 && leadBox.y + leadBox.height <= 844,
+      '手机首屏应能看到首卡视频简介与导语');
   }
   // 验收与纠错案例。
   const s = await p.locator('.yt-card[data-yt-id="S_-TGoT9wVM"]').innerText();
@@ -55,13 +77,14 @@ async function check(browser, viewport, mobile) {
   for (const word of ['低价补贴', '法国', '税费', '15 厘米', '分歧', '纳入分析的观众样本 105 条评论、69 位去重观众']) assert.ok(tz.includes(word), 'TZv0yEbRUh8 缺少: ' + word);
   assert.ok(!tz.includes('六成'));
   const tzCardDefault = p.locator('.yt-card[data-yt-id="TZv0yEbRUh8"]');
-  await tzCardDefault.locator('[data-yt-show="summary"]').click();
-  const tzSumText = await tzCardDefault.locator('.yt-extra[data-yt-extra="summary"]').innerText();
+  assert.equal(await tzCardDefault.locator('[data-yt-show="summary"]').count(), 0);
+  const tzSumText = await tzCardDefault.locator('.yt-summary').innerText();
   for (const word of ['70 亿美元', '100 件', '40 件', '6.7 万家幽灵店铺']) assert.ok(tzSumText.includes(word), 'TZv0yEbRUh8 摘要缺少: ' + word);
-  await tzCardDefault.locator('[data-yt-show="summary"]').click();
-  const pg = await p.locator('.yt-card[data-yt-id="PgO7NnOpFEI"]').innerText();
-  assert.ok(pg.includes('总体倾向') && pg.includes('中性'));
-  assert.ok(!pg.includes('2/10') && !pg.includes('7 分'));
+  const pgCard = p.locator('.yt-card[data-yt-id="PgO7NnOpFEI"]');
+  const pg = await pgCard.innerText();
+  const pgTen = await pgCard.locator('.yt-tendency').innerText();
+  assert.ok(pgTen.includes('总体倾向') && pgTen.includes('中性'));
+  assert.ok(!pgTen.includes('2/10') && !pgTen.includes('7 分'));
   assert.ok(pg.includes('创作者评论与反讽玩梗') && pg.includes('42 条评论、42 位去重观众'));
   assert.ok(pg.includes('创作者') || (await p.locator('.yt-card[data-yt-id="PgO7NnOpFEI"] .yt-cbadge').count()) > 0);
   const ibTextDefault = await p.locator('.yt-card[data-yt-id="5IBHOJ1sP64"]').innerText();
@@ -75,6 +98,7 @@ async function check(browser, viewport, mobile) {
   assert.ok(ep.includes('观看 Zack Dih Films 广告视频后的反应') && ep.includes('简直是大片/名场面'));
   assert.ok(!ep.includes('reaction') && !ep.includes('绝对影院') && !ep.includes('看后反应'));
   const epTop = p.locator('.yt-card[data-yt-id="ePNPhPNfXyQ"]');
+  assert.equal(await epTop.locator('.yt-summary').count(), 0);
   assert.equal(await epTop.locator('[data-yt-show="summary"]').count(), 0);
   assert.ok(!ep.includes('完整总结'));
   assert.ok(ep.includes('粉丝玩梗与互动') && ep.includes('反讽套话') && ep.includes('218 条评论、209 位去重观众'));
@@ -82,15 +106,14 @@ async function check(browser, viewport, mobile) {
   const ib = await ibCard.innerText();
   assert.ok(ib.includes('据观众讨论') && (ib.includes('Wurst/Gorke') || ib.includes('Worst/Gorke')));
   assert.ok(ib.includes('未获取简介正文与字幕'));
-  const ibBtn = ibCard.locator('[data-yt-show="summary"]');
-  assert.ok((await ibBtn.innerText()).includes('展开简介'));
-  await ibBtn.click();
-  assert.ok((await ibBtn.innerText()).includes('收起简介'));
-  assert.ok((await ibCard.locator('.yt-extra[data-yt-extra="summary"]').innerText()).includes('据观众讨论'));
+  assert.equal(await ibCard.locator('[data-yt-show="summary"]').count(), 0);
+  assert.equal(await ibCard.locator('[data-yt-show="topics"]').count(), 0);
+  assert.ok((await ibCard.locator('.yt-summary').innerText()).includes('据观众讨论'));
   const drCard = p.locator('.yt-card[data-yt-id="DRJKaAK0IqI"]');
   const dr = await drCard.innerText();
-  assert.ok(dr.includes('证据不足') && dr.includes('表情') && !dr.includes('查看全部评论'));
-  assert.equal(await drCard.locator('[data-yt-show="summary"]').count(), 0);
+  assert.ok(dr.includes('证据不足') && dr.includes('表情') && !dr.includes('全部评论'));
+  assert.equal(await drCard.locator('[data-yt-show]').count(), 0);
+  assert.equal(await drCard.locator('[data-yt-extra="comments"]').count(), 0);
   assert.ok(!dr.includes('完整总结'));
   // 0SL 两个讨论主题不再重复讲衣帽间/优惠码。
   const zCard = p.locator('.yt-card[data-yt-id="0SL1ARoWqrY"]');
@@ -103,25 +126,24 @@ async function check(browser, viewport, mobile) {
   const r0Text = await r0.innerText();
   assert.ok(r0Text.includes('35 英镑') && r0Text.includes('94% OFF') && !r0Text.includes('20 英镑'));
   const ru = p.locator('.yt-card[data-yt-id="utqtMMl_QL8"]');
-  await ru.locator('[data-yt-show="summary"]').click();
-  const ruText = await ru.locator('.yt-extra[data-yt-extra="summary"]').innerText();
+  const ruText = await ru.locator('.yt-summary').innerText();
   assert.ok(ruText.includes('15–45°F') && ruText.includes('温标不一致'));
   const rz = p.locator('.yt-card[data-yt-id="zrPkQwnA0ng"]');
-  await rz.locator('[data-yt-show="summary"]').click();
-  const rzText = await rz.locator('.yt-extra[data-yt-extra="summary"]').innerText();
+  const rzText = await rz.locator('.yt-summary').innerText();
   assert.ok(rzText.includes('仿版黏土人'));
   const rc = p.locator('.yt-card[data-yt-id="caV_x6JxCsE"]');
-  assert.ok((await rc.innerText()).includes('音乐游戏') && !(await rc.innerText()).includes('吉他英雄'));
+  const rcLead = await rc.locator('.yt-lead').innerText();
+  assert.ok(rcLead.includes('音乐游戏') && !rcLead.includes('吉他英雄'));
+  const rcText = await rc.innerText();
+  assert.ok(rcText.includes('舞台巡游') && rcText.includes('不一致'));
   const rp = p.locator('.yt-card[data-yt-id="5pWzeM0IdMQ"]');
   assert.ok((await rp.innerText()).includes('互相矛盾'));
   const ro = p.locator('.yt-card[data-yt-id="OKCy9PfwLWk"]');
   assert.ok((await ro.innerText()).includes('11 项'));
-  await ro.locator('[data-yt-show="summary"]').click();
-  const roText = await ro.locator('.yt-extra[data-yt-extra="summary"]').innerText();
+  const roText = await ro.locator('.yt-summary').innerText();
   assert.ok(roText.includes('自动滑动鸡蛋盒') && roText.includes('26:26 充气沙发还是踩雷？'));
   const rv = p.locator('.yt-card[data-yt-id="-V05DGzhac4"]');
-  await rv.locator('[data-yt-show="summary"]').click();
-  const rvText = await rv.locator('.yt-extra[data-yt-extra="summary"]').innerText();
+  const rvText = await rv.locator('.yt-summary').innerText();
   assert.ok(rvText.includes('普拉提器材 25:15') && rvText.includes('电刺激贴片 28:04'));
   // 封面标注纠正（数据层核对，图片请求已在离线测试中拦截）。
   const covers = await p.evaluate(() => Object.fromEntries(YOUTUBE_DATA.videos.map(v => [v.videoId, v.coverZh || []])));
@@ -134,12 +156,16 @@ async function check(browser, viewport, mobile) {
   assert.equal(covers['BOrh4En6i0w'].length, 0);
   // 原始评论默认收起，按主楼分组、保留回复归属并支持批量加载。
   const epCard = p.locator('.yt-card[data-yt-id="ePNPhPNfXyQ"]');
-  assert.equal(await epCard.locator('.yt-extra[data-yt-extra="comments"]').isHidden(), true);
+  assert.equal(await epCard.locator('[data-yt-extra="comments"]').isHidden(), true);
   const epBtn = epCard.locator('[data-yt-show="comments"]');
-  assert.ok((await epBtn.innerText()).includes('查看全部评论（220 条）'));
+  assert.ok((await epBtn.innerText()).includes('全部评论'));
+  assert.ok((await epBtn.innerText()).includes('220 条'));
+  assert.ok((await epBtn.innerText()).includes('展开'));
+  assert.equal(await epBtn.getAttribute('aria-expanded'), 'false');
   await epBtn.click();
-  assert.ok((await epBtn.innerText()).includes('收起全部评论（220 条）'));
-  const epExtra = epCard.locator('.yt-extra[data-yt-extra="comments"]');
+  assert.ok((await epBtn.innerText()).includes('收起'));
+  assert.equal(await epBtn.getAttribute('aria-expanded'), 'true');
+  const epExtra = epCard.locator('[data-yt-extra="comments"]');
   assert.equal(await epExtra.isVisible(), true);
   assert.equal(await epExtra.locator('.yt-cgroup').count(), 30);
   assert.match(await epExtra.locator('.yt-cmeta').innerText(), /平台显示评论总数 1162 条 · 本页展示 220 条（193 个主楼、27 条回复）· 纳入分析的观众样本 218 条 \/ 209 位（已剔除创作者 0 条、译文存疑 2 条）/);
@@ -149,24 +175,20 @@ async function check(browser, viewport, mobile) {
   await epExtra.locator('[data-yt-cmore="50"]').click();
   assert.equal(await epExtra.locator('.yt-cgroup').count(), 80);
   assert.match(await epExtra.locator('.yt-more').innerText(), /已显示 80 \/ 193/);
-  // 完整总结入口在简介内、就地展开；章节译文已按原文校正。
+  // 视频简介内的完整总结直接展示，不再有收起/展开入口；章节译文已按原文校正。
   const sCard = p.locator('.yt-card[data-yt-id="S_-TGoT9wVM"]');
-  assert.equal(await sCard.locator('.yt-extra[data-yt-extra="summary"]').isHidden(), true);
-  const sBtn = sCard.locator('.yt-intro [data-yt-show="summary"]');
-  assert.equal(await sBtn.count(), 1);
-  assert.ok((await sBtn.innerText()).includes('展开简介'));
+  assert.equal(await sCard.locator('[data-yt-show="summary"]').count(), 0);
+  assert.equal(await sCard.locator('[data-yt-show="topics"]').count(), 0);
   assert.ok(!(await sCard.innerText()).includes('完整总结'));
-  await sBtn.click();
-  assert.ok((await sBtn.innerText()).includes('收起简介'));
-  const sSummary = sCard.locator('.yt-extra[data-yt-extra="summary"]');
+  assert.ok(!(await sCard.innerText()).includes('展开简介'));
+  assert.ok(!(await sCard.innerText()).includes('收起简介'));
+  const sSummary = sCard.locator('.yt-intro .yt-summary');
   assert.equal(await sSummary.isVisible(), true);
-  assert.equal(await sCard.locator('.yt-intro').evaluate(el => el.nextElementSibling && el.nextElementSibling.dataset.ytExtra === 'summary'), true);
   const sumText = await sSummary.innerText();
   for (const word of ['过程', '细节', '拆机查看内部配置', '二手 PC', '谨防非正版 Office']) assert.ok(sumText.includes(word), '简介要点缺少: ' + word);
   assert.ok(!sumText.includes('作者章节 · 点击跳转') && !sumText.includes('字幕时间点 · 点击跳转'));
-  await sBtn.click();
-  assert.ok((await sBtn.innerText()).includes('展开简介'));
-  assert.equal(await sSummary.isHidden(), true);
+  const sStats = await sCard.locator('.yt-stat').count();
+  assert.equal(sStats, 0);
   // 深页评论也能通过搜索自动定位并保留其主楼归属。
   const deep = await p.evaluate(() => {
     const v = YOUTUBE_DATA.videos.find(x => x.videoId === 'ePNPhPNfXyQ');
@@ -177,8 +199,8 @@ async function check(browser, viewport, mobile) {
   await p.waitForTimeout(300);
   const epDeep = p.locator('.yt-card[data-yt-id="ePNPhPNfXyQ"]');
   assert.equal(await epDeep.count(), 1);
-  assert.equal(await epDeep.locator('.yt-extra[data-yt-extra="comments"]').isVisible(), true);
-  assert.ok((await epDeep.locator('.yt-extra[data-yt-extra="comments"]').innerText()).includes(deep));
+  assert.equal(await epDeep.locator('[data-yt-extra="comments"]').isVisible(), true);
+  assert.ok((await epDeep.locator('[data-yt-extra="comments"]').innerText()).includes(deep));
   await p.fill('#ytSearch', '');
   await p.waitForTimeout(250);
   // 搜索：命中作者章节时自动展开完整总结对应位置。
@@ -186,8 +208,8 @@ async function check(browser, viewport, mobile) {
   await p.waitForTimeout(300);
   const okSearch = p.locator('.yt-card[data-yt-id="OKCy9PfwLWk"]');
   assert.equal(await okSearch.count(), 1);
-  assert.equal(await okSearch.locator('.yt-extra[data-yt-extra="summary"]').isVisible(), true);
-  assert.ok((await okSearch.locator('.yt-extra[data-yt-extra="summary"]').innerText()).includes('充气沙发还是踩雷'));
+  assert.equal(await okSearch.locator('.yt-summary').isVisible(), true);
+  assert.ok((await okSearch.locator('.yt-summary').innerText()).includes('充气沙发还是踩雷'));
   await p.fill('#ytSearch', '');
   await p.waitForTimeout(250);
   // 搜索：命中字幕摘要或隐藏评论时自动展开到对应位置。
@@ -195,19 +217,25 @@ async function check(browser, viewport, mobile) {
   await p.waitForTimeout(250);
   const tzCard = p.locator('.yt-card[data-yt-id="TZv0yEbRUh8"]');
   assert.equal(await tzCard.count(), 1);
-  assert.equal(await tzCard.locator('.yt-extra[data-yt-extra="summary"]').isVisible(), true);
+  assert.equal(await tzCard.locator('.yt-summary').isVisible(), true);
   assert.ok((await tzCard.innerText()).includes('6.7 万'));
   await p.fill('#ytSearch', '第三次圣诞');
   await p.waitForTimeout(250);
   const epSearch = p.locator('.yt-card[data-yt-id="ePNPhPNfXyQ"]');
   assert.equal(await epSearch.count(), 1);
-  assert.equal(await epSearch.locator('.yt-extra[data-yt-extra="comments"]').isVisible(), true);
+  assert.equal(await epSearch.locator('[data-yt-extra="comments"]').isVisible(), true);
   assert.ok((await epSearch.innerText()).includes('第三次圣诞'));
   await p.fill('#ytSearch', '');
   await p.waitForTimeout(250);
-  // 已读折叠仍可用。
-  await p.locator('.yt-card [data-yt-read]').first().click();
+  // 已读只标记状态，不再收起其余板块；全部评论仍保持默认折叠。
+  const readCard = p.locator('.yt-card:not(.read)').first();
+  await readCard.locator('[data-yt-read]').click();
   assert.equal(await p.locator('.yt-card.read').count(), 1);
+  const marked = p.locator('.yt-card.read');
+  assert.equal(await marked.locator('.yt-intro').isVisible(), true);
+  assert.equal(await marked.locator('.yt-tendency').isVisible(), true);
+  assert.equal(await marked.locator('[data-yt-extra="comments"]').isHidden(), true);
+  assert.equal(await marked.locator('[data-yt-read]').getAttribute('aria-pressed'), 'true');
   if (mobile) {
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert.ok(overflow <= 1, '移动端横向溢出 ' + overflow);
@@ -221,7 +249,7 @@ async function main() {
   try {
     await check(browser, { width: 1320, height: 890 }, false);
     await check(browser, { width: 390, height: 844 }, true);
-    console.log('通过 · 完整总结/依据、主题讨论、总体倾向、评论分页、纠错与搜索展开');
+    console.log('通过 · 四段顺序、仅全部评论折叠、依据与倾向、评论分页、纠错与搜索');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exitCode = 1; });
