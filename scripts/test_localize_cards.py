@@ -18,8 +18,10 @@ class LocalizeCardsTests(unittest.TestCase):
 
     @patch.object(cards, "read_covers")
     @patch.object(cards, "offline")
-    def test_translation_then_feedback(self, offline, read_covers):
+    def test_translation_then_brief_fields(self, offline, read_covers):
         v = dict(title="Review", titleOriginal="Review", channel="Workshop",
+                 intro="Review", briefPoints=[dict(s="The saw broke")],
+                 discussion=[dict(s="Great video")],
                  topComments=[{"text": "The saw broke"}, {"text": "Great video"}])
         offline.return_value = {"Review": "测评", "Workshop": "工坊", "The saw broke": "工具坏了",
                                 "Great video": "视频很精彩", "sawmill": "锯木机"}
@@ -28,19 +30,27 @@ class LocalizeCardsTests(unittest.TestCase):
         self.assertEqual(v["titleOriginal"], "Review")
         self.assertEqual(v["channelZh"], "工坊")
         self.assertEqual(v["coverZh"], [[12, 14, 60, 30, "锯木机"]])
-        self.assertEqual(v["feedback"]["neg"], 1)
-        self.assertEqual(v["feedback"]["pos"], 0)
+        self.assertEqual(v["intro"], "测评")
+        self.assertEqual(v["briefPoints"], [dict(s="工具坏了")])
+        self.assertEqual(v["discussion"], [dict(s="视频很精彩")])
+        self.assertNotIn("feedback", v)
 
-    def test_curated_review_and_overlay_survive_automatic_fetch(self):
+    def test_curated_brief_and_overlay_survive_automatic_fetch(self):
         old = dict(title="实测", titleOriginal="Test", channelZh="中文频道", intro="实际体验",
-                   feedback=dict(reviewed=True, total=5, pos=1, neg=1, take="褒贬不一"),
-                   coverZh=[[10, 0, 60, 18, "好用吗"]], topComments=[dict(text="做工很好")],
-                   chapters=[dict(ts="1:20", name="实测")], summarySource="ai", aiSummary="字幕内容")
-        incoming = dict(title="Test", titleOriginal="Test", summary="English",
-                        topComments=[dict(text="Foreign")], views=234)
+                   briefPoints=[dict(s="分点一")], briefSource="transcript",
+                   discussion=[dict(s="评论讨论")], coverZh=[[10, 0, 60, 18, "好用吗"]],
+                   topComments=[dict(text="做工很好", likes=5)],
+                   summarySource="ai", feedback=dict(reviewed=True, take="旧反馈"))
+        incoming = dict(title="Test", titleOriginal="Test", intro="English draft",
+                        briefPoints=[dict(s="draft")], briefSource="description",
+                        discussion=[], topComments=[dict(text="Foreign", likes=9)], views=234,
+                        briefAuto=True)
         carry_summary(old, incoming)
-        for key in old:
-            self.assertEqual(old[key], incoming[key])
+        self.assertEqual(incoming["intro"], "实际体验")
+        self.assertEqual(incoming["briefPoints"], [dict(s="分点一")])
+        self.assertEqual(incoming["discussion"], [dict(s="评论讨论")])
+        self.assertEqual(incoming["topComments"], [dict(text="做工很好", likes=5)])
         self.assertEqual(incoming["views"], 234)
         cards.localize([incoming])
-        self.assertEqual(old["feedback"], incoming["feedback"])
+        self.assertEqual(incoming["intro"], "实际体验")
+        self.assertNotIn("feedback", incoming)

@@ -110,17 +110,21 @@ def run_checks(files):
                 and g["history"][-len(g["daily"]):] == g["daily"]
                 and all(len(r.get("date", "")) == 10 for r in g["history"]) for g in games))
         chk("YouTube videoId 唯一", len({v.get("videoId") for v in vids}) == len(vids), "%d 条" % len(vids))
-        chk("评论区总结为精简结论（不重复统计数字）",
-            all(len(str(v.get("commentSummary") or "")) <= 12
-                and "表达正面" not in str(v.get("commentSummary") or "")
-                and "（" not in str(v.get("commentSummary") or "") for v in vids),
-            "无结论的条目留空串，页面不渲染")
+        retired = ("feedback", "sampled", "sentiment", "themes", "commentSummary",
+                   "summary", "summarySource", "summaryPoints", "aiSummary", "chapters")
+        chk("视频卡片已移除购物反馈与评级抽样字段",
+            all(not any(k in v for k in retired) for v in vids)
+            and all(not (re.search(r"购物反馈|评级抽样|满意度|ytRating|yt-feedback|yt-rating", html)) for _ in [0]),
+            "不再保存 feedback/sampled/sentiment/themes/commentSummary 等旧字段")
+        chk("视频简介分点与评论讨论渲染齐备",
+            all(x in html for x in ("briefPoints", "discussion", "yt-brief", "yt-disc", "评论讨论", "视频简介"))
+            and "ytRating" not in html and "feedback?.take" not in html)
         yt_vals = [row[k] for row, k in fields(vids)]
         remained = [t for t in yt_vals if needs_translation(t)]
-        chk("标题和非空摘要包含中文（含 AI 总结）",
-            all(chinese(v.get("title")) and
-                all(not v.get(f) or chinese(v[f]) for f in ("summary", "aiSummary")) for v in vids))
-        chk("YouTube 内容摘要 / 要点 / 章节 / 热评全中文",
+        chk("标题、简介与评论提炼包含中文",
+            all(chinese(v.get("title")) and all(not v.get(f) or chinese(v[f]) for f in ("intro", "aiSummary", "summary"))
+                for v in vids))
+        chk("YouTube 简介 / 分点 / 讨论 / 热评全中文",
             not remained,
             "%d 个可译字段，外文残留 %d 个%s" %
             (len(yt_vals), len(remained), ("：" + str(remained[0])[:40]) if remained else ""))
@@ -128,11 +132,11 @@ def run_checks(files):
         chk("titleOriginal 保留原标题（不被译文覆盖）",
             all(v.get("titleOriginal") for v in vids) and diff_title >= 40,
             "%d/%d 条与译后标题不同" % (diff_title, len(vids)))
-        ai = [v for v in vids if v.get("aiSummary")]
-        chk("AI 总结字段受来源优先级保护",
-            "summary_rank" in uy and "carry_summary(ov, nv)" in uy
-            and all(v.get("summarySource") == "ai" for v in ai),
-            "%d 条 aiSummary" % len(ai))
+        chk("整理后的简介与评论受合并保护",
+            all(k in uy for k in ("BRIEF_FIELDS", "RETIRED_FIELDS", "carry_summary(ov, nv)"))
+            and all(v.get("briefSource") in ("transcript", "description", "mixed", "curated", "none") for v in vids)
+            and all(not v.get("briefAuto") for v in vids),
+            "%d 条已整理，briefSource 齐备" % len(vids))
 
     # ---- C. 不可回退基线（上一轮「内容看不见」的根因修复）----
     p_state, p_items = html.find("let STATE = readJSON(K.state"), html.find("let ITEMS = loadItems()")
@@ -224,8 +228,8 @@ SELF_TESTS = [
                          "let ITEMS = loadItems();\nlet STATE = readJSON(K.state, {read:{}, star:{}});", 1),
      "STATE 先于"),
     ("把 YouTube 标题改回外文", break_yt_title, "全中文"),
-    ("把 AI 总结改回外文", lambda h: re.sub(r'("aiSummary"\s*:\s*)"[^"]*"',
-        r'\1"An English summary"', h, count=1), "含 AI 总结"),
+    ("把购物反馈字段加回视频", lambda h: h.replace('{"videoId":"', '{"feedback":{"pos":1},"videoId":"', 1), "购物反馈"),
+    ("删掉简介分点渲染", lambda h: h.replace("yt-brief", "yt-removed"), "评论讨论"),
     ("删掉添加游戏入口", lambda h: h.replace('id="gameAddBtn"', 'id="x"', 1), "添加游戏："),
     ("删掉站内取数函数", lambda h: h.replace("async function getSteamStats(", "async function removedDispatch(", 1), "站内只读取数"),
     ("删掉半年按钮", lambda h: h.replace('data-srange="180"', 'data-srange="x"', 1), "Steam 时间范围"),
@@ -275,9 +279,10 @@ def context_map(files):
                    (len(d["seed"]), sum(1 for i in d["seed"] if i["topic"] == "ubisoft"),
                     sum(1 for i in d["seed"] if i["topic"] == "temu")))
         out.append("- STEAM_DATA：%d 款游戏 × 7 天" % len(d["steam"]["games"]))
-        out.append("- YOUTUBE_DATA：%d 条视频，其中 %d 条 aiSummary（由仓库外自动化写入）" %
+        out.append("- YOUTUBE_DATA：%d 条视频，其中 %d 条有评论讨论、%d 条有分点" %
                    (len(d["youtube"]["videos"]),
-                    sum(1 for v in d["youtube"]["videos"] if v.get("aiSummary"))))
+                    sum(1 for v in d["youtube"]["videos"] if v.get("discussion")),
+                    sum(1 for v in d["youtube"]["videos"] if v.get("briefPoints"))))
     except Exception:
         pass
     out.append("")

@@ -44,6 +44,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
+from youtube_brief import brief_from_description, brief_from_transcript, build_discussion, rank_comments
 from youtube_zh import description_key, translate_videos
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -71,131 +72,6 @@ def log(msg):
     print(msg, flush=True)
 
 
-# ---------------------------------------------------------------------------
-# 情绪词典：只做分类统计，不猜测语义。先匹配多词短语，再匹配单词。
-# ---------------------------------------------------------------------------
-NEG_PHRASES = [
-    "cheap quality", "cheaply made", "poor quality", "bad quality", "fell apart",
-    "never again", "rip off", "ripoff", "not worth", "not recommended", "waste of money",
-    "waste of time", "do not buy", "don't buy", "got scammed", "got a refund",
-    "going back", "returned mine", "sending it back", "throws away",
-    # 西语
-    "no funciona", "dinero perdido", "no lo compro", "me arrepiento",
-]
-POS_PHRASES = [
-    "worth it", "worth every", "highly recommend", "so cute", "love it", "loved it",
-    "best ever", "pretty good", "really good", "surprisingly good", "great quality",
-    "good quality", "amazing quality", "works great", "held up", "no regrets",
-    # 西语
-    "me gusta", "me encanta", "muy bueno", "muy buena",
-]
-
-NEG_WORDS = {
-    "scam", "scams", "scammer", "scammers", "trash", "garbage", "terrible", "awful",
-    "worst", "hate", "hated", "hates", "broke", "broken", "refund", "refunds",
-    "returned", "return", "waste", "disappointed", "disappointing", "avoid",
-    "warning", "lawsuit", "fake", "counterfeit", "nasty", "stolen", "boycott",
-    "danger", "dangerous", "unsafe", "toxic", "banned", "illegal", "dropshipper",
-    "dropshipping", "cheaply", "shoddy", "flimsy", "falling apart", "useless",
-    # 西语
-    "estafa", "estafas", "malo", "mala", "malos", "malas", "horrible", "pesimo",
-    "basura", "roto", "rompe", "rompio", "falso", "falsa", "peligro", "peligroso",
-}
-POS_WORDS = {
-    "love", "loved", "lovely", "great", "good", "best", "awesome", "amazing",
-    "cute", "adorable", "perfect", "recommend", "recommended", "happy", "nice",
-    "excellent", "worth", "affordable", "deal", "deals", "bargain", "obsessed",
-    "stunning", "favorite", "favourite", "beautiful", "funny", "hilarious",
-    "wholesome", "helpful", "thanks", "thank", "genius", "underrated",
-    "satisfying", "impressive", "legit", "solid", " impressed",
-    # 西语
-    "encanta", "increible", "genial", "bueno", "buena", "buenos", "buenas",
-    "bonito", "bonita", "barato", "barata", "perfecto", "gracias",
-    "hermoso", "hermosa", "economico",
-}
-
-
-def _norm_latin(text):
-    """去重音并只留 a-z 空格：increíble → increible。西语/葡语词典匹配的前提。"""
-    t = unicodedata.normalize("NFD", (text or "").lower())
-    t = "".join(ch for ch in t if unicodedata.category(ch) != "Mn")
-    return " " + re.sub(r"[^a-z' ]", " ", t) + " "
-
-
-def classify_sentiment(text):
-    """返回 pos / neg / neu。短语优先于单词，负面短语优先于正面词（宁严勿宽）。
-    词典覆盖英语 + 西语高频情绪词（Temu 内容两大语种）；其他语种归中性。"""
-    t = _norm_latin(text)
-    for p in NEG_PHRASES:
-        if p in t:
-            return "neg"
-    for p in POS_PHRASES:
-        if p in t:
-            return "pos"
-    words = set(t.split())
-    if words & NEG_WORDS:
-        return "neg"
-    if words & POS_WORDS:
-        return "pos"
-    return "neu"
-
-
-# ---------------------------------------------------------------------------
-# 主题词典：英文关键词 → 中文标签。multi-word 在前，命中即计一次。
-# 只统计真实出现的词，页面展示频次 top N。
-# ---------------------------------------------------------------------------
-THEMES = [
-    (r"customer service", "客服"),
-    (r"\bquality\b", "质量"),
-    (r"\bprices?\b|\bpricing\b|\bcost\b", "价格"),
-    (r"\bshipping\b|\bdelivery\b|\bdelivered\b|\bshipped\b", "物流"),
-    (r"\bscams?\b|\bscammy\b", "骗局"),
-    (r"\brefunds?\b|\breturn(ed|s)?\b", "退款退货"),
-    (r"\bsiz(e|es|ing)\b", "尺码"),
-    (r"\bfit(s|ted)?\b", "版型"),
-    (r"\bclothes\b|\bclothing\b|\bshirts?\b|\bdress(es)?\b|\bhoodies?\b", "服装"),
-    (r"\bmakeup\b|\bcosmetics\b", "美妆"),
-    (r"\bnails?\b", "美甲"),
-    (r"\bjewel(l)?ery\b", "饰品"),
-    (r"\bkitchen\b|\bcookware\b", "厨具"),
-    (r"\bhome (finds|decor|goods)\b|\bdecor\b", "家居"),
-    (r"\bgadgets?\b|\btech finds\b", "数码小物"),
-    (r"\bplants?\b", "植物"),
-    (r"\bpet (stuff|supplies|toys)\b|\bdog (toys|stuff)\b|\bcat (toys|stuff)\b", "宠物用品"),
-    (r"\bdupes?\b", "平替"),
-    (r"\bunbox(ing)?\b|\bhauls?\b", "开箱"),
-    (r"\breview(s|ed)?\b|\btesting\b", "评测"),
-    (r"\brecommend(s|ed|ation)?\b", "推荐"),
-    (r"\bpackaging\b", "包装"),
-    (r"\baliexpress\b|\bshein\b|\bamazon\b", "其他平台对比"),
-    # 西语（Temu 内容第二大语种）
-    (r"\bcalidad\b", "质量"),
-    (r"\bprecio(s)?\b", "价格"),
-    (r"\benvio\b|\bentrega\b|\bpaquete\b", "物流"),
-    (r"\bestafa(s)?\b", "骗局"),
-    (r"\bdevolucion\b|\bdevolver\b", "退款退货"),
-    (r"\bropa\b|\bcamisa\b|\bvestido\b", "服装"),
-    (r"\bmaquillaje\b", "美妆"),
-    (r"\bcocina\b", "厨具"),
-    (r"\brecomend(o|a|ar)\b", "推荐"),
-    (r"\bbarato\b|\bbarata\b", "便宜好物"),
-]
-
-
-def extract_themes(text):
-    t = _norm_latin(text)      # 去重音：envío → envio，西语主题才匹配得上
-    found = []
-    for pat, cn in THEMES:
-        n = len(re.findall(pat, t))
-        if n:
-            found.append((cn, n))
-    # 合并同名主题计数
-    agg = {}
-    for cn, n in found:
-        agg[cn] = agg.get(cn, 0) + n
-    return sorted(agg.items(), key=lambda kv: -kv[1])
-
-
 def parse_duration(iso):
     """PT12M34S → 秒。"""
     m = re.match(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", iso or "")
@@ -209,50 +85,6 @@ def fmt_duration(sec):
     if sec >= 3600:
         return "%d:%02d:%02d" % (sec // 3600, sec % 3600 // 60, sec % 60)
     return "%d:%02d" % (sec // 60, sec % 60)
-
-
-def clean_description(desc, limit=320):
-    """摘要 = 描述摘录：丢含链接的行（推广位常见「标签+URL 同行」）、#标签行、
-    纯大写推广行，保留真实正文。"""
-    lines = []
-    used = 0
-    for raw in (desc or "").splitlines():
-        line = raw.strip()
-        if not line:
-            continue
-        low = line.lower()
-        if "http" in low or low.startswith("www."):
-            continue
-        if re.match(r"^[#＃@]\S+$", line):
-            continue
-        if "subscribe" in low and len(line) < 60:
-            continue
-        if low.startswith(("follow me", "tiktok:", "instagram:", "business email", "sponsor")):
-            continue
-        if re.match(r"^\d{1,2}:\d{2}", line):     # 章节行单独提取
-            continue
-        lines.append(line)
-        used += len(line) + 1
-        if used >= limit:
-            break
-    text = " ".join(lines)
-    if len(text) > limit:
-        text = text[:limit].rstrip() + "…"
-    return text
-
-
-def extract_chapters(desc, max_n=6):
-    """从描述里抽章节（00:00 Intro 这种）。"""
-    out = []
-    for m in re.finditer(r"(?:^|\n)\s*((?:\d{1,2}:)?\d{1,2}:\d{2})\s+[-–—~|]?\s*(.{2,60}?)(?=\s*$)",
-                         desc or "", re.M):
-        ts, name = m.group(1), m.group(2).strip()
-        if re.fullmatch(r"[\W\s]+", name):        # 章节名全是符号就跳过
-            continue
-        out.append({"ts": ts, "name": name})
-        if len(out) >= max_n:
-            break
-    return out
 
 
 # ---------------------------------------------------------------------------
@@ -575,9 +407,9 @@ def fetch_comments(video_id, key, max_n=20):
     return comments
 
 
-def summarize_video(v, key, min_comments_for_stats=3, *, caption_deadline=None):
-    """单个视频的规则式总结。全部产出都是真实数据的摘录或统计，不做推测。
-    内容总结优先用字幕全文抽取（带时间戳），无字幕/被拦时降级为描述摘录。"""
+def summarize_video(v, key, *, caption_deadline=None):
+    """单个视频的规则式整理，只摘取真实字幕、简介与评论，不做推测。
+    正文优先用字幕摘句；无字幕或抓取失败时降级为清理后的有效简介。"""
     sn = v["snippet"]
     stats = v["statistics"]
     desc = sn.get("description") or ""
@@ -587,49 +419,17 @@ def summarize_video(v, key, min_comments_for_stats=3, *, caption_deadline=None):
     summary_points = summarize_transcript(transcript_segs)
     transcript_text = ""
     if summary_points:
-        summary = ""
-        summary_source = "transcript"
-        # 字幕全文（截断）留给上层 AI agent 做全文总结用
+        intro, brief_points = brief_from_transcript(summary_points)
+        brief_source = "transcript"
+        # 字幕全文（截断）留给上层做全文总结用
         transcript_text = " ".join(tx for _, tx in transcript_segs)[:8000]
     else:
-        summary = clean_description(desc)
-        summary_source = "description"
+        intro, brief_points = brief_from_description(desc)
+        brief_source = "description" if intro else "none"
 
     comments = fetch_comments(v["videoId"], key)
-    sentiment = {"pos": 0, "neg": 0, "neu": 0}
-    themes = {}
-    for c in comments:
-        s = classify_sentiment(c["text"])
-        sentiment[s] += 1
-        for cn, n in extract_themes(c["text"]):
-            themes[cn] = themes.get(cn, 0) + n
-
-    total = sum(sentiment.values())
-    pct = {k: round(v * 100 / total) for k, v in sentiment.items()} if total else {"pos": 0, "neg": 0, "neu": 0}
-
-    # 情绪条：中性灰色、正面绿、负面红（统计事实，不是编造）
-    top_themes = sorted(themes.items(), key=lambda kv: -kv[1])[:4]
-
-    # 评论区总结只给「一眼结论」。情绪条已经画出正负百分比、主题标签已经列出
-    # 话题与次数、热评原文就在下面，再用文字复述一遍数字就是三倍冗余。
-    # 没有可说的结论时留空串，页面整块不渲染，卡片不占多余的垂直空间。
-    if not comments:
-        comment_summary = "评论区不可用"
-    elif total < min_comments_for_stats:
-        comment_summary = "评论样本少"
-    elif pct["pos"] >= pct["neg"] + 20:
-        comment_summary = "偏正面"
-    elif pct["neg"] >= pct["pos"] + 20:
-        comment_summary = "偏负面"
-    elif pct["pos"] < 15 and pct["neg"] < 15:
-        comment_summary = ""
-    else:
-        comment_summary = "正负掺半"
-
-    # 热门评论：点赞排序取前 5，太短的丢掉（没信息量）
-    hot = sorted(comments, key=lambda c: -c["likes"])[:5]
-    hot = [dict(c, sent=classify_sentiment(c["text"]))
-           for c in hot if len(c["text"]) >= 12][:5]
+    hot = rank_comments(comments, limit=5)
+    discussion = build_discussion(comments)
 
     return {
         "videoId": v["videoId"],
@@ -640,15 +440,12 @@ def summarize_video(v, key, min_comments_for_stats=3, *, caption_deadline=None):
         "views": int(stats.get("viewCount") or 0),
         "likes": int(stats.get("likeCount") or 0),
         "commentCount": int(stats.get("commentCount") or 0),
-        "summary": summary,
-        "summarySource": summary_source,
-        "summaryPoints": summary_points,
+        "intro": intro,
+        "briefPoints": brief_points,
+        "briefSource": brief_source,
+        "briefAuto": True,
+        "discussion": discussion,
         "transcriptText": transcript_text,
-        "chapters": extract_chapters(desc),
-        "sentiment": pct,
-        "sampled": total,
-        "themes": [{"name": cn, "count": n} for cn, n in top_themes],
-        "commentSummary": comment_summary,
         "topComments": hot,
     }
 
@@ -732,8 +529,8 @@ def main():
 
     for v in videos:
         v["titleOriginal"] = v["title"]
-        if v.get("summary"):
-            v["descriptionKey"] = description_key(v["summary"])
+        if v.get("intro"):
+            v["descriptionKey"] = description_key(v["intro"])
     if not args.no_translate:
         log("    [4/5] 翻译成中文…")
         translate_videos(videos)

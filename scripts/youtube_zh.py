@@ -43,15 +43,16 @@ def description_key(text):
 
 
 def fields(videos):
-    """先处理所有标题和摘要，最后处理附加信息。禁止修改 titleOriginal。"""
+    """先处理标题与简介，再处理分点、评论提炼和热评。禁止修改 titleOriginal。"""
     for v in videos:
-        for key in ("title", "aiSummary", "summary"):
+        for key in ("title", "intro", "aiSummary", "summary"):
             if v.get(key):
                 yield v, key
-    for group, key in (("summaryPoints", "s"), ("chapters", "name"), ("topComments", "text")):
+    for group, key in (("briefPoints", "s"), ("discussion", "s"),
+                       ("summaryPoints", "s"), ("chapters", "name"), ("topComments", "text")):
         for v in videos:
             for row in v.get(group) or ():
-                if row.get(key):
+                if isinstance(row, dict) and row.get(key):
                     yield row, key
 
 

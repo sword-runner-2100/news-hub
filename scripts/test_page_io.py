@@ -126,12 +126,17 @@ class WriteTests(unittest.TestCase):
     def test_returning_video_survives_expiry_with_review(self):
         old_date = (date.fromisoformat(news.today()) - timedelta(days=20)).isoformat()
         old = dict(videoId="a", title="开箱", fetchedAt=old_date, views=100,
-                   aiSummary="人工总结", summarySource="ai")
+                   intro="人工总结", briefPoints=[dict(s="人工分点")],
+                   briefSource="transcript", discussion=[dict(s="评论提炼")])
         self.page.write_text(sample("YOUTUBE", {"videos": [old]}), encoding="utf-8")
-        html = self.run_update(youtube, {"videos": [dict(videoId="a", title="开箱")]}, "--no-translate")
+        html = self.run_update(youtube, {"videos": [dict(videoId="a", title="开箱",
+                                                          intro="Auto draft", briefAuto=True)]},
+                               "--no-translate")
         videos = files.read_block(html, "YOUTUBE_DATA")[0]["videos"]
         self.assertEqual(len(videos), 1)
-        self.assertEqual(videos[0]["aiSummary"], old["aiSummary"])
+        self.assertEqual(videos[0]["intro"], old["intro"])
+        self.assertEqual(videos[0]["briefPoints"], old["briefPoints"])
+        self.assertEqual(videos[0]["discussion"], old["discussion"])
         self.assertEqual(videos[0]["fetchedAt"], news.today())
         self.assertEqual(videos[0]["views"], 100)
 

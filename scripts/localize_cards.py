@@ -8,7 +8,6 @@ import time
 import urllib.request
 from pathlib import Path
 
-from product_feedback import build_feedback
 from update_youtube import HTML_PATH
 from page_io import backup_page, inline_json, read_block, render_block, save_page
 from youtube_zh import chinese, fields, pending
@@ -176,8 +175,6 @@ def localize(videos):
     for v in videos:
         if v.get("channel") in tr and not v.get("channelZh"):
             v["channelZh"] = tr[v["channel"]]
-        if not (v.get("feedback") or {}).get("reviewed"):
-            v["feedback"] = build_feedback(v.get("topComments"))
     print("待补译片段 %d，本轮后剩余 %d，识别封面 %d 张" % (len(texts),len(pending(videos)),len(covers)))
 
 

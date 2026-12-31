@@ -54,35 +54,35 @@ class TranslationTests(unittest.TestCase):
                         "Loved it": "很喜欢", "A good deal": "物有所值"}
         self.request.side_effect = translations.__getitem__
         video = dict(title="Unboxing", titleOriginal="Unboxing", channel="Host",
-                     summary="Unboxing", aiSummary="A good deal",
-                     summaryPoints=[dict(t="0:08", s="The lid")],
-                     chapters=[dict(ts="0:20", name="First look")],
-                     topComments=[dict(text="Loved it", likes=12, sent="pos")])
+                     intro="Unboxing", briefPoints=[dict(s="The lid")],
+                     discussion=[dict(s="First look")], aiSummary="A good deal",
+                     topComments=[dict(text="Loved it", likes=12)])
         self.assertEqual(self.translate([video]), 6)
         self.assertEqual(self.request.call_count, 5)
         self.assertEqual(video["titleOriginal"], "Unboxing")
         self.assertEqual(video["channel"], "Host")
-        self.assertEqual(video["summaryPoints"], [dict(t="0:08", s="盒盖")])
-        self.assertEqual(video["chapters"], [dict(ts="0:20", name="初体验")])
-        self.assertEqual(video["topComments"], [dict(text="很喜欢", likes=12, sent="pos")])
+        self.assertEqual(video["intro"], "开箱")
+        self.assertEqual(video["briefPoints"], [dict(s="盒盖")])
+        self.assertEqual(video["discussion"], [dict(s="初体验")])
+        self.assertEqual(video["topComments"], [dict(text="很喜欢", likes=12)])
         self.assertEqual(zh.pending([video]), [])
         self.assertEqual(self.translate([video]), 0)
         self.request.reset_mock()
-        other = {"summary": "A good deal"}
+        other = {"intro": "A good deal"}
         self.assertEqual(self.translate([other]), 1)
-        self.assertEqual(other["summary"], "物有所值")
+        self.assertEqual(other["intro"], "物有所值")
         self.request.assert_not_called()
 
     def test_retries_then_keeps_source_for_next_run(self):
         source = "A wooden box"
-        video = {"summary": source}
+        video = {"intro": source}
         self.cache.write_text(json.dumps({source: "Still English"}), encoding="utf-8")
         self.request.side_effect = [TimeoutError(), source, "一个木盒"]
         self.assertEqual(self.translate([video]), 0)
         self.assertEqual(self.request.call_count, 2)
-        self.assertEqual(video["summary"], source)
+        self.assertEqual(video["intro"], source)
         self.assertEqual(self.translate([video]), 1)
-        self.assertEqual(video["summary"], "一个木盒")
+        self.assertEqual(video["intro"], "一个木盒")
         self.assertEqual(self.request.call_count, 3)
 
     def test_brand_placeholder_fallback(self):
@@ -94,51 +94,99 @@ class TranslationTests(unittest.TestCase):
 
     def test_expired_budget_still_uses_cache(self):
         self.cache.write_text('{"First": "第一"}', encoding="utf-8")
-        video = {"title": "First", "summary": "Second"}
+        video = {"title": "First", "intro": "Second"}
         self.assertEqual(self.translate([video], budget=0), 1)
-        self.assertEqual(video, {"title": "第一", "summary": "Second"})
+        self.assertEqual(video, {"title": "第一", "intro": "Second"})
         self.request.assert_not_called()
 
 
 class MergeTests(unittest.TestCase):
-    def test_same_source_refresh_preserves_chinese(self):
-        old = dict(title="开箱", titleOriginal="Unboxing", summary="木盒开箱",
-                   summarySource="description", views=9)
-        for summary in ("A wooden box", ""):
-            new = dict(title="Unboxing", titleOriginal="Unboxing", summary=summary,
-                       summarySource="description", views=19)
-            update.carry_summary(old, new)
-            self.assertEqual(new, dict(old, views=19))
-        renamed = dict(title="New title", titleOriginal="New title", summary="新内容")
-        update.carry_summary(old, renamed)
-        self.assertEqual(renamed["title"], "New title")
-        self.assertEqual(renamed["summary"], "新内容")
+    def curated(self):
+        return dict(title="开箱", titleOriginal="Unboxing", intro="旧导语",
+                    briefPoints=[dict(s="旧分点")], briefSource="transcript",
+                    discussion=[dict(s="旧讨论")], topComments=[dict(text="旧热评", likes=3)],
+                    views=9)
 
-    def test_polished_copy_survives_retranslation_until_source_changes(self):
-        old = dict(title="购物翻车", titleOriginal="Temu fails", summary="购物体验分享",
-                   descriptionKey=zh.description_key("Shopping review"), summarySource="description")
-        new = dict(old, title="Temu 失败了", summary="购物审查")
+    def test_auto_draft_keeps_curated_brief(self):
+        old = self.curated()
+        new = dict(title="Unboxing", titleOriginal="Unboxing", intro="New draft",
+                   briefPoints=[dict(s="New point")], briefSource="description",
+                   discussion=[], topComments=[dict(text="New comment", likes=9)],
+                   briefAuto=True, views=19)
         update.carry_summary(old, new)
-        self.assertEqual(new, old)
-        new.update(titleOriginal="Unboxing", title="开箱", summary="新简介",
-                   descriptionKey=zh.description_key("New description"))
-        update.carry_summary(old, new)
-        self.assertEqual((new["title"], new["summary"]), ("开箱", "新简介"))
+        self.assertEqual(new["intro"], "旧导语")
+        self.assertEqual(new["briefPoints"], [dict(s="旧分点")])
+        self.assertEqual(new["discussion"], [dict(s="旧讨论")])
+        self.assertEqual(new["briefSource"], "transcript")
+        self.assertEqual(new["topComments"], [dict(text="旧热评", likes=3)])
+        self.assertEqual(new["views"], 19)
+        self.assertNotIn("briefAuto", new)
+        self.assertEqual(new["title"], "开箱")
 
-    def test_ai_then_transcript_then_description(self):
-        ai = dict(summarySource="ai", aiSummary="字幕总结")
-        points = dict(summarySource="transcript", summaryPoints=[dict(t="0:12", s="第一句")])
-        desc = dict(summarySource="description", summary="视频简介")
-        foreign = dict(summarySource="transcript", summaryPoints=[dict(t="0:12", s="First")])
-        for better, worse in ((ai, points), (ai, desc), (points, desc),
-                              (points, foreign), (desc, foreign)):
-            with self.subTest(better=better, worse=worse):
-                new = worse.copy()
-                update.carry_summary(better, new)
-                self.assertEqual(new, better)
-                new = better.copy()
-                update.carry_summary(worse, new)
-                self.assertEqual(new, better)
+    def test_hand_curated_incoming_wins_and_unrelated_title_does_not_inherit(self):
+        old = self.curated()
+        new = dict(title="Temu 失败了", titleOriginal="Unboxing", intro="人工改稿",
+                   briefPoints=[dict(s="新分点")], briefSource="curated",
+                   discussion=[dict(s="新讨论")], views=19)
+        update.carry_summary(old, new)
+        self.assertEqual(new["intro"], "人工改稿")
+        self.assertEqual(new["briefPoints"], [dict(s="新分点")])
+        self.assertEqual(new["discussion"], [dict(s="新讨论")])
+        plain_new = dict(title="Unboxing", titleOriginal="Unboxing", intro="Auto", briefAuto=True)
+        update.carry_summary({}, plain_new)
+        self.assertEqual(plain_new["intro"], "Auto")
+
+    def test_update_entry_cleans_legacy_and_adds_new_id_discussion(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / "index.html"
+            feed = Path(tmp) / "videos.json"
+            today = update.datetime.now(update.CST).date().isoformat()
+            legacy = dict(videoId="legacy00001", fetchedAt=today, title="旧条目",
+                          feedback=dict(pos=1, take="旧反馈"), sampled=5, sentiment={},
+                          themes=[], commentSummary="偏正面", summary="旧简介",
+                          summarySource="description", topComments=[dict(text="旧热评内容", likes=2, sent="pos")])
+            curated = dict(videoId="curated0001", fetchedAt=today, title="整理条目",
+                           intro="整理后的导语", briefPoints=[dict(s="整理后的分点")],
+                           briefSource="transcript", discussion=[dict(s="整理后的讨论")],
+                           topComments=[dict(text="整理后的热评", likes=3)])
+            prefix, suffix = "新闻\n" + update.START_MARK, update.END_MARK + "\n游戏"
+            page.write_text(prefix + "const YOUTUBE_DATA = " +
+                            json.dumps({"videos": [legacy, curated]}, ensure_ascii=False) + ";" + suffix,
+                            encoding="utf-8")
+            incoming = [
+                dict(videoId="curated0001", title="整理条目", intro="新的自动草稿",
+                     briefPoints=[dict(s="草稿分点")], briefSource="description",
+                     discussion=[], topComments=[dict(text="草稿热评", likes=9)], briefAuto=True),
+                dict(videoId="brandnew0001", title="全新条目", intro="全新导语",
+                     briefPoints=[dict(s="全新分点")], briefSource="transcript",
+                     discussion=[dict(s="有观众说价格便宜但尺码偏小。")],
+                     topComments=[dict(text="有观众说价格便宜但尺码偏小。", likes=4)], views=88),
+            ]
+            feed.write_text(json.dumps({"videos": incoming}, ensure_ascii=False), encoding="utf-8")
+            with patch.object(update, "HTML_PATH", str(page)), \
+                    patch.object(sys, "argv", ["update_youtube.py", "--file", str(feed), "--no-translate"]):
+                update.main()
+                first = page.read_text(encoding="utf-8")
+                videos = update.read_block(first, "YOUTUBE_DATA")[0]
+                by_id = {v["videoId"]: v for v in videos["videos"]}
+                self.assertEqual(by_id["curated0001"]["intro"], "整理后的导语")
+                self.assertEqual(by_id["curated0001"]["briefPoints"], [dict(s="整理后的分点")])
+                self.assertEqual(by_id["curated0001"]["discussion"], [dict(s="整理后的讨论")])
+                self.assertEqual(by_id["brandnew0001"]["intro"], "全新导语")
+                self.assertEqual(by_id["brandnew0001"]["discussion"], [dict(s="有观众说价格便宜但尺码偏小。")])
+                self.assertEqual(by_id["brandnew0001"]["views"], 88)
+                for vid in ("legacy00001", "curated0001", "brandnew0001"):
+                    for retired in ("feedback", "sampled", "sentiment", "themes", "commentSummary",
+                                    "summary", "summarySource", "summaryPoints", "aiSummary", "briefAuto"):
+                        self.assertNotIn(retired, by_id[vid])
+                update.main()
+                self.assertEqual(page.read_text(encoding="utf-8"), first)
+
+    def test_retired_fields_are_stripped(self):
+        row = dict(feedback=dict(pos=1), sampled=5, sentiment={}, themes=[], commentSummary="偏正面",
+                   topComments=[dict(text="很好", likes=2, sent="pos")])
+        update.strip_retired(row)
+        self.assertEqual(row, {"topComments": [dict(text="很好", likes=2)]})
 
     def test_script_safe_json_and_balanced_object(self):
         data = {"title": '结束 } " \\ </script>\n{ {', "text": "中文 <b> & '💫"}
@@ -153,11 +201,14 @@ class MergeTests(unittest.TestCase):
             page = Path(tmp) / "index.html"
             feed = Path(tmp) / "videos.json"
             today = update.datetime.now(update.CST).date().isoformat()
-            history = dict(videoId="old", fetchedAt=today, title="历史", summary="Old description")
+            history = dict(videoId="old", fetchedAt=today, title="历史", intro="Old description",
+                           briefPoints=[dict(s="旧分点")], briefSource="description")
             prefix, suffix = "新闻\n" + update.START_MARK, update.END_MARK + "\n游戏"
             page.write_text(prefix + "const YOUTUBE_DATA = " +
                             json.dumps({"videos": [history]}) + ";" + suffix, encoding="utf-8")
-            incoming = dict(videoId="new", title="New arrival", views=10, transcriptText="private")
+            incoming = dict(videoId="new", title="New arrival", views=10, transcriptText="private",
+                            intro="New arrival", briefPoints=[dict(s="分点")],
+                            briefSource="description")
             feed.write_text(json.dumps({"videos": [incoming]}), encoding="utf-8")
             translate = partial(zh.translate_videos, cache_path=str(Path(tmp) / "cache.json"))
             answers = {"Old description": "旧简介", "New arrival": "新品到货"}
@@ -171,7 +222,7 @@ class MergeTests(unittest.TestCase):
                 self.assertTrue(first.startswith(prefix) and first.endswith(suffix))
                 i, j = update.balanced_object(first, "YOUTUBE_DATA")
                 latest, prior = update.eval_js_object(first[i:j])["videos"]
-                self.assertEqual(prior["summary"], "旧简介")
+                self.assertEqual(prior["intro"], "旧简介")
                 self.assertEqual(latest["titleOriginal"], "New arrival")
                 self.assertEqual(latest["title"], "新品到货")
                 self.assertNotIn("transcriptText", latest)
