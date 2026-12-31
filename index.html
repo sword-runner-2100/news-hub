@@ -284,9 +284,7 @@ html.is-mobile .yt-side{display:contents}
 .yt-tendency{margin-top:10px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg2)}
 .yt-tlabel{display:inline-block;margin-left:2px;padding:1px 7px;border-radius:6px;font-size:13px;font-weight:700;background:var(--soft);color:var(--t2)}
 .yt-tendency p{margin:4px 0 0;font-size:12px;line-height:1.6}
-.yt-tendency details.yt-scope{margin-top:4px;font-size:10px;color:var(--t3)}
-.yt-tendency details.yt-scope summary{cursor:pointer;color:var(--t3)}
-.yt-tendency details.yt-scope p{margin:3px 0 0;font-size:10px;line-height:1.5;color:var(--t3)}
+.yt-tendency .yt-scope{margin:3px 0 0;font-size:10px;line-height:1.5;color:var(--t3)}
 .yt-inline-toggle{display:inline-flex;align-items:center;gap:3px;margin-top:5px;padding:0;background:none;border:0;font-size:11.5px;color:var(--t3);line-height:1.5}
 .yt-inline-toggle svg{width:13px;height:13px;flex:none}
 .yt-inline-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
@@ -12480,11 +12478,12 @@ function ytCardHTML(v, rank){
   const summaryHTML=sections.map(x=>'<h4>'+esc(x.label)+'</h4><p>'+hl(x.text,terms)+'</p>').join('');
   const summaryOpen=searching&&sections.some(x=>matchesTerms([x.text],terms));
   const toggleBtn=(k,openLabel,closeLabel,isOpen,cls)=>'<button class="'+(cls||'yt-inline-toggle')+'" data-yt-show="'+k+'" data-open="'+esc(openLabel)+'" data-close="'+esc(closeLabel)+'" aria-expanded="'+(isOpen?'true':'false')+'">'+ICON_FOLD+esc(isOpen?closeLabel:openLabel)+'</button>';
-  const front=lead?'<div class="yt-intro"><span class="yt-label">核心结论</span>'+
-    '<p>'+hl(lead,terms)+'</p>'+
-    (summaryHTML?toggleBtn('summary','展开简介','收起简介',summaryOpen,'yt-inline-toggle'):'')+'</div>':'';
   const basisHTML=basis?'<div class="yt-basis">'+esc(basis)+(sum.coverage?' · '+esc(sum.coverage):'')+'</div>':'';
-  const summaryBlock=summaryHTML?'<div class="yt-extra yt-summary" data-yt-extra="summary"'+(summaryOpen?'':' hidden')+'>'+basisHTML+summaryHTML+'</div>':'';
+  const front=(lead||basisHTML||summaryHTML)?'<div class="yt-intro">'+
+    (lead?'<span class="yt-label">核心结论</span><p>'+hl(lead,terms)+'</p>':'')+
+    basisHTML+
+    (summaryHTML?toggleBtn('summary','展开简介','收起简介',summaryOpen,'yt-inline-toggle'):'')+'</div>':'';
+  const summaryBlock=summaryHTML?'<div class="yt-extra yt-summary" data-yt-extra="summary"'+(summaryOpen?'':' hidden')+'>'+summaryHTML+'</div>':'';
   const topics=(v.discussion||[]).map(d=>{
     if(d&&d.topic) return {topic:d.topic,points:(d.points||[]).map(ytText).map(x=>x.trim()).filter(x=>x&&isZh(x))};
     const t=ytText(d).trim(); return t&&isZh(t)?{topic:"",points:[t]}:null;
@@ -12505,7 +12504,7 @@ function ytCardHTML(v, rank){
   const tcls=ten&&ten.label?({'正向':'up','负向':'down','分歧':'split','中性':'mid','证据不足':'weak'}[ten.label]||'mid'):'';
   const tendencyHTML=ten&&ten.label?'<div class="yt-tendency '+tcls+'"><div><span class="yt-label">总体倾向</span><b class="yt-tlabel">'+esc(ten.label)+'</b></div>'+
     '<p>'+hl(ten.reason||"",terms)+'</p>'+
-    (ten.scope?'<details class="yt-scope"><summary>样本范围</summary><p>'+hl(ten.scope,terms)+'</p></details>':'')+'</div>':'';
+    (ten.scope?'<p class="yt-scope">样本范围：'+hl(ten.scope,terms)+'</p>':'')+'</div>':'';
   const commentArea=commentBtn?'<div class="yt-comment-area">'+commentBtn+'</div>'+commentsBlock:'';
   return open+'<div class="yt-side">'+cover+'</div>'+header+toggle+
     '<div class="yt-detail">'+front+summaryBlock+discussion+topicsBlock+commentArea+tendencyHTML+'</div></article>';
