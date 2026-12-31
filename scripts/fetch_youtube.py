@@ -455,20 +455,24 @@ def summarize_video(v, key, *, caption_deadline=None):
     stats = v["statistics"]
     desc = sn.get("description") or ""
 
-    log("        · 抓字幕做内容总结…")
+    log("        · 抓字幕整理导语…")
     transcript_segs = _caption_segments(v["videoId"], caption_deadline)
     summary_points = summarize_transcript(transcript_segs)
     transcript_text = ""
     timeline = []
     sections = []
+    summary_obj = None
     if summary_points:
         intro, _ = brief_from_transcript(summary_points)
-        sections = [{"label": "过程与细节", "text": " ".join(p["s"] for p in summary_points)}]
-        timeline = [{"t": p["t"], "s": p["s"]} for p in summary_points]
-        basis, basis_text = "transcript", "依据：字幕片段与摘要（非逐字稿）"
-        coverage = "未核实全片画面与音频"
         brief_source = "transcript"
         transcript_text = " ".join(tx for _, tx in transcript_segs)[:8000]
+        chapters = extract_chapters(desc)
+        if chapters:
+            summary_obj = {
+                "basis": "description", "basisText": "依据：视频原简介中的作者章节",
+                "coverage": "作者在简介中标注的章节；未核实全片画面与音频",
+                "sections": [], "timeline": [], "chapters": chapters,
+            }
     else:
         parts = clean_description(desc, limit=5)
         intro = parts[0] if parts else ""
@@ -480,6 +484,8 @@ def summarize_video(v, key, *, caption_deadline=None):
             "依据：视频简介原文（未取得字幕）" if parts else "依据：标题与元数据（未取得字幕与有效简介）")
         coverage = "平台简介原文" + ("及作者在简介中标注的章节" if timeline else "") + "；未核实全片画面与音频"
         brief_source = "description" if parts else "metadata"
+        summary_obj = {"basis": basis, "basisText": basis_text, "coverage": coverage,
+                       "sections": sections, "timeline": timeline, "chapters": []}
 
     channel_id = sn.get("channelId") or ""
     comments = fetch_comments(v["videoId"], key, channel_id=channel_id)
@@ -501,9 +507,7 @@ def summarize_video(v, key, *, caption_deadline=None):
         "commentCount": total_comments,
         "intro": intro,
         "briefSource": brief_source,
-        "summary": {"basis": basis, "basisText": basis_text, "coverage": coverage,
-                     "sections": sections, "timeline": timeline,
-                     "chapters": extract_chapters(desc) if basis == "transcript" else []},
+        "summary": summary_obj,
         "discussion": discussion,
         "tendency": tendency,
         "comments": ranked,
