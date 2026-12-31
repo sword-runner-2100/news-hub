@@ -111,20 +111,26 @@ def run_checks(files):
                 and all(len(r.get("date", "")) == 10 for r in g["history"]) for g in games))
         chk("YouTube videoId 唯一", len({v.get("videoId") for v in vids}) == len(vids), "%d 条" % len(vids))
         retired = ("feedback", "sampled", "sentiment", "themes", "commentSummary",
-                   "summary", "summarySource", "summaryPoints", "aiSummary", "chapters")
+                   "summarySource", "summaryPoints", "aiSummary", "chapters", "briefPoints")
         chk("视频卡片已移除购物反馈与评级抽样字段",
             all(not any(k in v for k in retired) for v in vids)
             and all(not (re.search(r"购物反馈|评级抽样|满意度|ytRating|yt-feedback|yt-rating", html)) for _ in [0]),
             "不再保存 feedback/sampled/sentiment/themes/commentSummary 等旧字段")
-        chk("视频简介分点与评论讨论渲染齐备",
-            all(x in html for x in ("briefPoints", "discussion", "yt-brief", "yt-disc", "评论讨论", "视频简介"))
+        chk("视频简介、完整总结、主题讨论与倾向渲染齐备",
+            all(x in html for x in ("summary.sections", "summary.timeline", "discussion", "tendency",
+                                    "yt-topic", "yt-tendency", "yt-pager", "全部评论", "视频简介"))
             and "ytRating" not in html and "feedback?.take" not in html)
+        chk("完整总结标注依据与覆盖且评论含倾向样本",
+            all(isinstance(v.get("summary"), dict) and v["summary"].get("basisText")
+                and v["summary"].get("coverage") and isinstance(v.get("tendency"), dict)
+                and v["tendency"].get("label") in ("正向", "负向", "中性", "分歧", "证据不足")
+                and v["tendency"].get("scope") for v in vids))
         yt_vals = [row[k] for row, k in fields(vids)]
         remained = [t for t in yt_vals if needs_translation(t)]
         chk("标题、简介与评论提炼包含中文",
             all(chinese(v.get("title")) and all(not v.get(f) or chinese(v[f]) for f in ("intro", "aiSummary", "summary"))
                 for v in vids))
-        chk("YouTube 简介 / 分点 / 讨论 / 热评全中文",
+        chk("YouTube 简介 / 完整总结 / 讨论 / 倾向 / 评论全中文",
             not remained,
             "%d 个可译字段，外文残留 %d 个%s" %
             (len(yt_vals), len(remained), ("：" + str(remained[0])[:40]) if remained else ""))
@@ -134,7 +140,7 @@ def run_checks(files):
             "%d/%d 条与译后标题不同" % (diff_title, len(vids)))
         chk("整理后的简介与评论受合并保护",
             all(k in uy for k in ("BRIEF_FIELDS", "RETIRED_FIELDS", "carry_summary(ov, nv)"))
-            and all(v.get("briefSource") in ("transcript", "description", "mixed", "curated", "none") for v in vids)
+            and all(v.get("briefSource") in ("transcript", "description", "metadata", "mixed", "curated", "none") for v in vids)
             and all(not v.get("briefAuto") for v in vids),
             "%d 条已整理，briefSource 齐备" % len(vids))
 
@@ -204,6 +210,100 @@ def run_checks(files):
     chk("Steam 时间范围（7 日、30 日、半年、一年、全部）",
         re.findall(r'<button\b[^>]*\bdata-srange="([^"]+)"', html) == ["7", "30", "180", "365", "all"])
     chk("Steam 卡片图标与数据源链接", "gavatar-img" in html and "steamSources" in html)
+    # ---- F. 视频卡片内容与纠错回归 ----
+    byid = {v.get("videoId"): v for v in vids}
+    def title_of(vid):
+        return (byid.get(vid) or {}).get("title", "")
+    def cover_text(vid):
+        return "".join(str(x[4]) for x in ((byid.get(vid) or {}).get("coverZh") or []))
+    chk("截图案例纠错：标题与封面标注",
+        "Napoleon Dynamite" in title_of("yy02wZrLtS0") and "拿破仑炸药" not in title_of("yy02wZrLtS0")
+        and "3 小时前" not in title_of("dPvpngOxV6Y")
+        and "弯下腰" in cover_text("ePNPhPNfXyQ")
+        and not (byid.get("yy02wZrLtS0") or {}).get("coverZh")
+        and not (byid.get("JoK-YVPUAG8") or {}).get("coverZh")
+        and not (byid.get("BOrh4En6i0w") or {}).get("coverZh")
+        and "开这辆车" in cover_text("CNWvedYUGXw")
+        and "普鲁士人" in cover_text("6aN7dHi5iyk")
+        and "1 万日元平板" in cover_text("cudE_B-K4pM"))
+    chk("回归样例：作者评分与历史分享不误判倾向",
+        ((byid.get("PgO7NnOpFEI") or {}).get("tendency") or {}).get("label") == "中性"
+        and "作者给出的评分不计入" in ((byid.get("PgO7NnOpFEI") or {}).get("tendency") or {}).get("reason", "")
+        and ((byid.get("6aN7dHi5iyk") or {}).get("tendency") or {}).get("label") == "中性"
+        and ((byid.get("DRJKaAK0IqI") or {}).get("tendency") or {}).get("label") == "证据不足")
+    total_comments = sum(len(v.get("comments") or []) for v in vids)
+    s_vid = byid.get("S_-TGoT9wVM") or {}
+    s_tl = " ".join(p.get("s", "") for p in ((s_vid.get("summary") or {}).get("timeline") or []))
+    tz_tl = " ".join(p.get("s", "") for p in ((byid.get("TZv0yEbRUh8") or {}).get("summary") or {}).get("timeline") or [])
+    yt_blob = json.dumps(vids, ensure_ascii=False)
+    translated_blob = json.dumps([
+        [v.get("intro", ""), v.get("title", ""),
+         [s.get("text", "") for s in (v.get("summary") or {}).get("sections", [])],
+         [p.get("s", "") for p in (v.get("summary") or {}).get("timeline", [])],
+         [p for d in (v.get("discussion") or []) for p in (d.get("points") or [])],
+         [c.get("text", "") for c in (v.get("comments") or [])]]
+        for v in vids
+    ], ensure_ascii=False)
+    s_secs = " ".join(x.get("text", "") for x in ((s_vid.get("summary") or {}).get("sections") or []))
+    tz_vid = byid.get("TZv0yEbRUh8") or {}
+    tz_secs = " ".join(x.get("text", "") for x in ((tz_vid.get("summary") or {}).get("sections") or []))
+    transcript_n = sum(1 for v in vids if (v.get("summary") or {}).get("basis") == "transcript")
+    chk("章节与措辞复核：Office 授权、未获取字幕与评论归因",
+        "Office 的真实身份（授权核验）" in s_tl and "办公室" not in s_tl
+        and "降幅达 60%" in tz_tl and "口径为消费/购买" in tz_tl and "150 万" in tz_tl
+        and "70 亿美元" in tz_secs and "100 件" in tz_secs and "40 件" in tz_secs
+        and "无字幕" not in yt_blob and "未取得字幕" not in yt_blob and "全篇字幕" not in yt_blob
+        and not re.search(r"\breaction\b", translated_blob, re.I) and "绝对影院" not in translated_blob
+        and "据观众讨论" in ((byid.get("5IBHOJ1sP64") or {}).get("intro") or "")
+        and "完整总结" not in yt_blob
+        and all(not (byid.get(vid) or {}).get("summary", {}).get("sections") for vid in ("ePNPhPNfXyQ", "DRJKaAK0IqI", "KXlqzUaET8w", "JoK-YVPUAG8"))
+        and all(x in html for x in ("展开简介", "查看讨论线索", "查看来源", "收起字幕总结"))
+        and transcript_n == 20 and (byid.get("xFA8fsQ8KUs") or {}).get("summary", {}).get("basis") == "transcript",
+        "字幕依据 20 条与主分支一致；TZ 统计口径按消费/购买")
+    chk("二组复核采纳：价格/温标/清单章节/仿版/来源矛盾",
+        "35 英镑" in ((byid.get("0SL1ARoWqrY") or {}).get("intro") or "")
+        and "约 20 英镑" not in json.dumps(byid.get("0SL1ARoWqrY"), ensure_ascii=False)
+        and "15–45°F" in json.dumps(byid.get("utqtMMl_QL8"), ensure_ascii=False)
+        and "零下" not in ((byid.get("utqtMMl_QL8") or {}).get("intro") or "")
+        and "仿版黏土人" in json.dumps(byid.get("zrPkQwnA0ng"), ensure_ascii=False)
+        and "音乐游戏" in ((byid.get("caV_x6JxCsE") or {}).get("intro") or "")
+        and "吉他英雄" not in ((byid.get("caV_x6JxCsE") or {}).get("intro") or "")
+        and "希音" in ((byid.get("5pWzeM0IdMQ") or {}).get("intro") or "")
+        and "11 项" in ((byid.get("OKCy9PfwLWk") or {}).get("intro") or "")
+        and len(((byid.get("OKCy9PfwLWk") or {}).get("summary") or {}).get("chapters") or []) == 6
+        and len(((byid.get("-V05DGzhac4") or {}).get("summary") or {}).get("chapters") or []) == 15
+        and "拖车式锯木机" in ((byid.get("ocuF3x8Y19U") or {}).get("intro") or "")
+        and not re.search(r"kgc8622|kjd8722|khk5976|kgq9735|dzh5763|kgs2697|KET 六三九四", yt_blob, re.I))
+    chk("分歧标签需有相反观点（笔记本不标分歧）",
+        ((s_vid.get("tendency") or {}).get("label") == "中性")
+        and ((byid.get("TZv0yEbRUh8") or {}).get("tendency") or {}).get("label") == "分歧"
+        and ((byid.get("JoK-YVPUAG8") or {}).get("tendency") or {}).get("label") == "中性")
+    cc = [((v.get("commentStats") or {}), v) for v in vids]
+    chk("评论统计区分平台总数、展示数与纳入分析去重观众样本",
+        all(st.get("analyzedComments") == st.get("displayed", 0) - st.get("creatorExcluded", 0) - st.get("uncertainExcluded", 0)
+            and st.get("analyzedViewers", 0) <= st.get("analyzedComments", 0)
+            and (v["videoId"] == "xFA8fsQ8KUs" or "纳入分析的观众样本" in (v.get("tendency") or {}).get("scope", ""))
+            for st, v in cc)
+        and ((byid.get("ePNPhPNfXyQ") or {}).get("commentStats") or {}).get("displayed") == 220
+        and ((byid.get("ePNPhPNfXyQ") or {}).get("commentStats") or {}).get("analyzedComments", 0) < 220
+        and ((byid.get("PgO7NnOpFEI") or {}).get("commentStats") or {}).get("creatorExcluded") == 1
+        and ((byid.get("5IBHOJ1sP64") or {}).get("commentStats") or {}).get("creatorExcluded", 0) >= 1)
+    chk("第三路评论复核：反讽归属、0SL 去重与争议归属",
+        any(c.get("creator") for c in ((byid.get("PgO7NnOpFEI") or {}).get("comments") or []))
+        and "创作者本人" in json.dumps(byid.get("PgO7NnOpFEI"), ensure_ascii=False)
+        and "反讽" in json.dumps(byid.get("ePNPhPNfXyQ"), ensure_ascii=False)
+        and "波拉布斯拉夫人" in json.dumps(byid.get("6aN7dHi5iyk"), ensure_ascii=False)
+        and "不能把任一说法当定论" in json.dumps(byid.get("6aN7dHi5iyk"), ensure_ascii=False)
+        and "家族口述史与个人记忆" in json.dumps(byid.get("6aN7dHi5iyk"), ensure_ascii=False)
+        and "皮夹克与饰品评价" in json.dumps(byid.get("0SL1ARoWqrY"), ensure_ascii=False))
+    chk("视频全量覆盖：导语/来源说明/倾向与有效评论样本",
+        all(v.get("intro") and isinstance(v.get("summary"), dict)
+            and v["summary"].get("basisText") and v["summary"].get("coverage") and v.get("tendency") for v in vids)
+        and total_comments >= 8000
+        and sum(1 for v in vids if v.get("comments")) == 67,
+        "%d 个视频，%d 条有效评论（含回复 %d 条）" % (
+            len(vids), total_comments,
+            sum(1 for v in vids for c in (v.get("comments") or []) if c.get("isReply"))))
     return R
 
 
@@ -229,7 +329,7 @@ SELF_TESTS = [
      "STATE 先于"),
     ("把 YouTube 标题改回外文", break_yt_title, "全中文"),
     ("把购物反馈字段加回视频", lambda h: h.replace('{"videoId":"', '{"feedback":{"pos":1},"videoId":"', 1), "购物反馈"),
-    ("删掉简介分点渲染", lambda h: h.replace("yt-brief", "yt-removed"), "评论讨论"),
+    ("删掉主题讨论渲染", lambda h: h.replace("yt-topic", "yt-removed"), "渲染齐备"),
     ("删掉添加游戏入口", lambda h: h.replace('id="gameAddBtn"', 'id="x"', 1), "添加游戏："),
     ("删掉站内取数函数", lambda h: h.replace("async function getSteamStats(", "async function removedDispatch(", 1), "站内只读取数"),
     ("删掉半年按钮", lambda h: h.replace('data-srange="180"', 'data-srange="x"', 1), "Steam 时间范围"),

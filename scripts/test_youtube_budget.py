@@ -34,7 +34,9 @@ class CaptionBudgetTests(unittest.TestCase):
             worker.assert_not_called()
             self.assertEqual("transcript", video["briefSource"])
             self.assertEqual("This is the first real caption with enough words for the summary.", video["intro"])
-            self.assertEqual("briefAuto", "briefAuto" if video.get("briefAuto") else "absent") if False else None
+            self.assertEqual("transcript", video["summary"]["basis"])
+            self.assertEqual("0:01", video["summary"]["timeline"][0]["t"])
+            self.assertTrue(video["summary"]["sections"])
 
     def test_expired_window_preserves_metadata_and_comments(self):
         with patch.object(yt.subprocess, "Popen") as worker, \
@@ -44,7 +46,9 @@ class CaptionBudgetTests(unittest.TestCase):
             self.assertEqual("description", video["briefSource"])
             self.assertEqual(self.video["snippet"]["description"], video["intro"])
             self.assertEqual(48, video["views"])
-            self.assertEqual([{"text": "测试评论内容足够长", "likes": 1}], video["topComments"])
+            self.assertEqual([{"text": "测试评论内容足够长", "likes": 1}], video["comments"])
+            self.assertEqual("description", video["summary"]["basis"])
+            self.assertIn(video["tendency"]["label"], ("正向", "负向", "中性", "分歧", "证据不足"))
 
     def test_new_video_gets_brief_and_discussion_from_valid_comments(self):
         video = {
@@ -64,10 +68,18 @@ class CaptionBudgetTests(unittest.TestCase):
             row = yt.summarize_video(video, "dummy", caption_deadline=0)
         self.assertEqual(row["briefSource"], "description")
         self.assertTrue(row["intro"].startswith("A compact review"))
-        self.assertEqual(len(row["discussion"]), 2)
-        self.assertTrue(all(8 <= len(d["s"]) <= 100 for d in row["discussion"]))
-        self.assertIn("20 dollars", row["discussion"][0]["s"])
-        self.assertEqual([c["likes"] for c in row["topComments"]], [50, 30])
+        self.assertTrue(row["discussion"])
+        self.assertTrue(all(d["topic"] and d["points"] for d in row["discussion"]))
+        points = [x["s"] for d in row["discussion"] for x in d["points"]]
+        self.assertEqual(len(points), 2)
+        self.assertTrue(all(8 <= len(x) <= 100 for x in points))
+        self.assertIn("20 dollars", points[0])
+        self.assertEqual([c["likes"] for c in row["comments"]], [50, 30])
+        self.assertTrue(row["tendency"]["label"] in ("正向", "负向", "中性", "分歧", "证据不足"))
+        self.assertIn("纳入分析的观众样本 2 条评论、2 位去重观众", row["tendency"]["scope"])
+        self.assertEqual(row["commentStats"]["displayed"], 2)
+        self.assertEqual(row["commentStats"]["analyzedComments"], 2)
+        self.assertEqual(row["commentStats"]["replies"], 0)
         for retired in ("feedback", "sampled", "sentiment", "themes", "commentSummary"):
             self.assertNotIn(retired, row)
         self.assertTrue(row["briefAuto"])

@@ -30,6 +30,7 @@ import re
 import sys
 from datetime import datetime, timedelta, timezone
 
+from youtube_brief import build_tendency, refresh_comment_stats
 from youtube_zh import chinese, description_key, translate_videos
 
 from page_io import (backup_page, balanced_object, eval_js_object, inline_json, read_block,
@@ -45,16 +46,17 @@ CST = timezone(timedelta(hours=8))
 RETAIN_DAYS = 10        # 旧视频保留窗口：首次上榜日算起的自然日数
 MAX_VIDEOS = 96         # 页面最多展示的视频数（每天最多 8 个新上榜 × 10 天窗口）
 
-# 整理后的卡片正文与评论字段：按 videoId 保护，自动抓取草稿不覆盖。
-BRIEF_FIELDS = ("intro", "briefPoints", "briefSource", "discussion", "topComments")
-# 已彻底移除的购物反馈 / 评级抽样字段。
+# 整理后的卡片正文、评论与总结字段：按 videoId 保护，自动抓取草稿不覆盖。
+BRIEF_FIELDS = ("intro", "summary", "briefSource", "discussion", "tendency",
+                "comments", "commentStats", "topComments")
+# 已彻底移除的购物反馈 / 评级抽样 / 旧版简版字段。
 RETIRED_FIELDS = ("feedback", "sampled", "sentiment", "themes", "commentSummary",
-                  "summary", "summarySource", "summaryPoints", "aiSummary",
-                  "introSource", "chapters")
+                  "summarySource", "summaryPoints", "aiSummary", "introSource",
+                  "chapters", "briefPoints")
 
 
 def carry_summary(ov, nv):
-    """按 videoId 保护旧卡片。自动草稿（briefAuto）不能覆盖整理过的简介、评论与译文。"""
+    """按 videoId 保护旧卡片。自动草稿（briefAuto）不能覆盖整理过的简介、评论、总结与译文。"""
     for key in ("coverZh", "channelZh"):
         if key in ov and key not in nv:
             nv[key] = ov[key]
@@ -65,13 +67,14 @@ def carry_summary(ov, nv):
             (same_title and not chinese(nv.get("title")))
             or (not nv.get("titleOriginal") and not chinese(nv.get("title")))):
         nv["title"] = ov["title"]
-    curated = bool(ov.get("intro") or ov.get("briefPoints") or ov.get("discussion"))
+    curated = bool(ov.get("intro") or ov.get("summary") or ov.get("discussion")
+                   or ov.get("comments") or ov.get("tendency"))
     if nv.get("briefAuto"):
         if curated:
             for key in BRIEF_FIELDS:
                 if key in ov:
                     nv[key] = ov[key]
-                elif key not in ("intro", "briefPoints"):
+                elif key in ("summary", "tendency", "comments", "commentStats"):
                     nv.pop(key, None)
             nv["briefSource"] = ov.get("briefSource") or "curated"
         nv.pop("briefAuto", None)
@@ -81,9 +84,10 @@ def carry_summary(ov, nv):
 def strip_retired(v):
     for key in RETIRED_FIELDS:
         v.pop(key, None)
-    for c in v.get("topComments") or []:
-        if isinstance(c, dict):
-            c.pop("sent", None)
+    for key in ("comments", "topComments"):
+        for c in v.get(key) or []:
+            if isinstance(c, dict):
+                c.pop("sent", None)
     return v
 
 
@@ -96,8 +100,10 @@ def backup():
     return backup_page(HTML_PATH, BACKUP_DIR)
 
 
-def _is_brief_row(row):
-    return isinstance(row, dict) and isinstance(row.get("s"), str) and row["s"].strip()
+def _is_points(rows):
+    return isinstance(rows, list) and all(
+        (isinstance(r, dict) and isinstance(r.get("s"), str) and r["s"].strip())
+        or (isinstance(r, str) and r.strip()) for r in rows)
 
 
 def valid_videos(rows, *, history=False):
@@ -121,15 +127,41 @@ def valid_videos(rows, *, history=False):
             return False
         if not isinstance(row.get("intro", ""), str):
             return False
-        for key in ("briefPoints", "discussion", "topComments"):
+        summary = row.get("summary")
+        if summary is not None and not (history and isinstance(summary, str)):
+            if not isinstance(summary, dict):
+                return False
+            if not isinstance(summary.get("sections", []), list) or not isinstance(summary.get("timeline", []), list):
+                return False
+            if not all(isinstance(x, dict) and isinstance(x.get("label"), str) and isinstance(x.get("text"), str)
+                       for x in summary.get("sections", [])):
+                return False
+            if not all(isinstance(x, dict) and isinstance(x.get("t"), str) and isinstance(x.get("s"), str)
+                       for x in summary.get("timeline", [])):
+                return False
+            if not isinstance(summary.get("chapters", []), list) or not all(
+                    isinstance(x, dict) and isinstance(x.get("t"), str) and isinstance(x.get("s"), str)
+                    for x in summary.get("chapters", [])):
+                return False
+        for key in ("comments", "topComments"):
             value = row.get(key, [])
             if not isinstance(value, list) or not all(isinstance(r, dict) for r in value):
                 return False
-        if not all(_is_brief_row(r) for r in row.get("briefPoints", []) + row.get("discussion", [])):
+            if key == "comments" and not all(isinstance(r.get("text"), str) and r["text"].strip() for r in value):
+                return False
+        discussion = row.get("discussion", [])
+        if not isinstance(discussion, list) or not all(isinstance(r, dict) for r in discussion):
             return False
-        if not all(isinstance(r.get("text"), str) and r["text"].strip()
-                   for r in row.get("topComments", [])):
-            return False
+        for d in discussion:
+            if "topic" in d:
+                if not isinstance(d.get("topic"), str) or not _is_points(d.get("points", [])):
+                    return False
+            elif not (isinstance(d.get("s"), str) and d["s"].strip()):
+                return False
+        tendency = row.get("tendency")
+        if tendency is not None:
+            if not isinstance(tendency, dict) or tendency.get("label") not in ("正向", "负向", "中性", "分歧", "证据不足"):
+                return False
         for key in ("views", "likes", "durationSec", "commentCount"):
             if key in row and (type(row[key]) is not int or row[key] < 0):
                 return False
@@ -174,8 +206,6 @@ def main():
 
     before = json.dumps(data["videos"], sort_keys=True, ensure_ascii=False)
     for nv in incoming:
-        if nv.get("briefSource") == "description" and nv.get("intro") and not chinese(nv["intro"]):
-            nv["descriptionKey"] = description_key(nv["intro"])
         if not nv.get("titleOriginal"):
             nv["titleOriginal"] = (old.get(nv.get("videoId"), {}).get("titleOriginal")
                                    if chinese(nv.get("title")) else None) or nv.get("title")
@@ -183,8 +213,10 @@ def main():
         translate_videos([v for v in incoming if not v.get("exclude")], budget=50)
 
     changed = []
+    auto_tendency = set()
     for nv in incoming:
         vid = nv.get("videoId")
+        was_auto = bool(nv.get("briefAuto"))
         # 排除标记：搜索噪声（如斯拉夫语 "temu" 词形巧合、纯引流标签）直接从页面剔除
         if nv.get("exclude"):
             if old.pop(vid, None) is not None:
@@ -196,12 +228,18 @@ def main():
             # 新上榜视频：以今天作为它的分组日（页面上出现在今天的块里）
             nv["fetchedAt"] = today
             changed.append(vid)
+            if was_auto:
+                auto_tendency.add(vid)
         else:
+            curated_old = bool(ov.get("intro") or ov.get("summary") or ov.get("discussion")
+                               or ov.get("comments") or ov.get("tendency"))
+            if was_auto and not curated_old:
+                auto_tendency.add(vid)
             nv["fetchedAt"] = ov["fetchedAt"] if ov["fetchedAt"] >= cutoff else today
             carry_summary(ov, nv)
             # 离线补写摘要的条目可能只带标题和新摘要，保留未提供的统计信息。
             for key in ("channel", "publishedAt", "durationSec", "views", "likes",
-                        "commentCount", "topComments", "briefSource"):
+                        "commentCount", "briefSource"):
                 if key in ov:
                     nv.setdefault(key, ov[key])
             if ov != nv:
@@ -218,6 +256,13 @@ def main():
         # 也处理没有再次进入搜索结果的历史视频。新条目已在上面重试过。
         fresh = {v.get("videoId") for v in incoming}
         translate_videos([v for v in merged if v["videoId"] not in fresh], budget=35)
+    for row in merged:
+        refresh_comment_stats(row)
+        if row["videoId"] in auto_tendency:
+            cs = row.get("commentStats") or {}
+            row["tendency"] = build_tendency(row.get("comments") or [],
+                                             total_comments=row.get("commentCount", cs.get("total", 0)),
+                                             fetched=cs.get("fetched"), reactions=cs.get("reactions", 0))
     if before == json.dumps(merged, sort_keys=True, ensure_ascii=False):
         print("[OK] 没有检测到变化，页面未改动")
         return

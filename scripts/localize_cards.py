@@ -9,6 +9,7 @@ import urllib.request
 from pathlib import Path
 
 from update_youtube import HTML_PATH
+from youtube_brief import refresh_comment_stats
 from page_io import backup_page, inline_json, read_block, render_block, save_page
 from youtube_zh import chinese, fields, pending
 
@@ -175,6 +176,8 @@ def localize(videos):
     for v in videos:
         if v.get("channel") in tr and not v.get("channelZh"):
             v["channelZh"] = tr[v["channel"]]
+        if v.get("comments"):
+            refresh_comment_stats(v)
     print("待补译片段 %d，本轮后剩余 %d，识别封面 %d 张" % (len(texts),len(pending(videos)),len(covers)))
 
 

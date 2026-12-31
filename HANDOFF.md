@@ -143,3 +143,40 @@ Python 测试用标准库。`--check-js` 需要 Node，静态校验不会执行�
   核实后写入；法国案例中流量与消费额口径不一致的 60% 降幅等数字已删除，不含真假判定、满意度套话或乱码。
 - **测试**：unittest 74 项、`validate_page.py --check-js`、`check_baseline.py --self-test`、Chrome 下
   `test_reader.cjs`、`test_browser_features.cjs` 与新增 `test_youtube_cards.cjs`（桌面 1320、移动 390）。
+
+## 2026-12-31 第六轮：空卡补全、完整总结、更多评论与总体倾向（DeepSeek）
+
+- **根因排查**：`ePNPhPNfXyQ` 的旧简介全是社交/商务链接与版权声明，被清洗规则整段丢弃；`DRJKaAK0IqI` 简介只有 @ 账号标签、评论全是表情；`5IBHOJ1sP64` 简介为空、评论为德语且旧流程只保留 5 条且译错。全量层面：旧流程每视频只取 5 条热评、无回复，部分日韩含汉字评论被错误当作中文跳过翻译，8 条标题为机翻误译（KXl/gXW/3d5/7ud/cudE/BOrh/yy02/dPvp），部分封面 OCR 译文与图不符或被叠加成残句。
+- **数据与页面**：`YOUTUBE_DATA.videos[]` 使用 `summary`（`basis` / `basisText` / `coverage` / `sections` / `timeline`）、`discussion`（`{topic, points}` 主题结构）、`tendency`（正向/负向/中性/分歧/证据不足 + 理由 + 样本范围）、`comments`（全部采集并翻译的有效评论，含 `isReply`）、`commentStats`；`stats` 区分视频总数与有效评论样本。卡片默认展示简短导语与依据覆盖、至多 2 个主题的讨论和独立倾向框；完整总结（过程/细节/结论与时间点）默认收起可展开，其余主题可展开，全部评论分页每页 6 条；搜索覆盖所有字段，命中隐藏总结或评论时自动展开到对应页。
+- **评论与倾向**：通过 YouTube Data API v3 补抓 68 条视频的详情、评论与回复（67 条可读取，`xFA8fsQ8KUs` 返回 404 沿用原页面 3 条热评），批量翻译为中文并过滤推广/纯表情/无有效文本；有效评论 8944 条（含回复 2066 条），原为 182 条、0 回复。倾向仅基于评论；作者评分不计入；提问、比价、历史分享不计正负。
+- **纠错**：KXlqzUaET8w、gXWYJ_ghc0U、3d5TR2JajcE、7udCHTBT_eQ、cudE_B-K4pM、BOrh4En6i0w、yy02wZrLtS0（Napoleon Dynamite 保留专名）、dPvpngOxV6Y（去除“发表于 3 小时前”）标题/导语已按原文修正；ePN/yy02/CNW/JoK/6aN 等封面译文纠正，无法核实的残句清空。`7udCHTBT_eQ` 的 91 赞长帖经 API 核实为创作者本人留言，不计入观众评价；`PgO7NnOpFEI` 任天堂仿制品质疑可在评论追溯，作者评分不进倾向，回归倾向为中性；`6aN7dHi5iyk` 历史/身份讨论回归倾向为中性。
+- **依据与限制**：本机匿名访问 YouTube 仍要求登录，无法取得视频画面与音频，未绕过限制；字幕通道也不可用。因此按依据分层标注：字幕分段要点 19 条、简介与作者章节/原文 42 条、简介+评论 2 条、评论 1 条、元数据+评论 3 条、沿用旧记录 1 条；其中 26 条带时间点（19 条字幕时间点 + 7 条作者章节）。未使用付费模型。
+- **测试**：unittest 76 项、`validate_page.py --check-js`、`check_baseline.py` 57 项及 `--self-test`、`test_reader.cjs`、`test_browser_features.cjs`、`test_youtube_cards.cjs`（桌面+移动）全部通过。
+
+## 2026-12-31 第七轮：预览验收修正（DeepSeek）
+
+- **章节与措辞复核**：`S_-TGoT9wVM` 时间线按日文原简介重译，05:01 由“办公室的真实身份”改为“Office 的真实身份（授权核验）”，补入 01:32 先拆机、07:54 收尾只需 6 分钟、09:22 7 台没见过的电脑、06:50 12 个 Key 等；其余作者章节（bXPo、7ud、m5v、QeE、O7A、6aN、Q13）由原文重译，删除 `TZv0yEbRUh8` 时间线里 9:07 的 150 万/60% 争议数字并改为“6 月至 9 月下滑趋势”。`ePNPhPNfXyQ` 用“看后反应”替代 reaction，“绝对影院”改为“简直是电影名场面”，评论原文同步修正；全局“无字幕/未取得字幕”统一为“未获取字幕”。
+- **归因与倾向**：`5IBHOJ1sP64` 导语/依据/要点改为“据观众讨论”；仅元数据/评论/沿用的卡片完整总结按钮改为“查看依据与范围”，不再称作完整总结。`S_-TGoT9wVM` 总体倾向由“分歧”改为“中性”（成本估算、重装建议与新手提醒不构成相反立场）；`JoK-YVPUAG8` 游戏内猜测改为中性；当前“分歧”仅 `TZv0yEbRUh8` 与 `dULgrFJQjYY`。清理非购物卡片中重复的商品/平台免责声明与统计栏重复提示。
+- **阅读与评论**：完整总结入口移到简介下方并就地展开；卡片顺序为视频内容（简介+完整总结）→ 评论讨论（含其余主题）→ 全部评论 → 总体倾向。全部评论按主楼分组、回复缩进归属；默认显示 20 个主楼，提供“加载更多 50 个主楼”和“显示全部”，不再 6 条一页翻 37 页；搜索命中深页评论时自动展开并加载到该主楼。
+- **测试**：unittest 76 项、validate_page --check-js、check_baseline 59 项与自检、test_youtube_cards.cjs（含 Office 章节、加载更多与深页搜索定位、移动首屏）、test_reader.cjs、test_browser_features.cjs 全部通过。预览位于 `/Users/darcy/work/news-hub-previews/v4/`。
+
+## 2026-12-31 第八轮：按钮按来源命名、原文对照与评论存疑标注（DeepSeek）
+
+- **来源按钮与无额外信息**：`ePNPhPNfXyQ`、`DRJKaAK0IqI`、`KXlqzUaET8w`、`JoK-YVPUAG8` 仅重复简介/元数据的信息已移除展开块且不再显示展开按钮；`ePNPhPNfXyQ` 导语改为“RICHLEV 观看 Zack Dih Films 广告视频后的反应（25:43）…”。按钮按来源命名并随状态切换：字幕要点→展开/收起字幕总结；简介→展开/收起简介；纯评论→查看/收起讨论线索；旧记录→查看/收起来源。页面不再出现“完整总结”。依据与覆盖合并为单行。
+- **ePN 玩梗原文**：为 ePN 全部 220 条评论对齐并保留英文原文，`Absolute cinema`→“简直是电影名场面”、`LEV HAS POSTED!` 保留人名 LEV；`speed died first on the 2011 Jupiter incident` 标注“原文梗，含义待核”，`Feels how it how feels it feels feelings feel` 标为“语义不明的英文玩梗（见原文）”；两条均标记 `uncertain`，不计入倾向分析，并展示原文。后续抓取评论保留 `orig`，翻译后数字不一致或未译出时自动标 `uncertain`，讨论/倾向生成跳过存疑评论。
+- **评论展示**：默认展示 30 个主楼，保留“加载更多 50 个主楼”和“显示全部”，回复缩进归属主楼；搜索深页评论自动加载到对应主楼；宽窄屏均无横向溢出。
+- **测试**：unittest 78 项、validate_page --check-js、check_baseline 59 项及自检、test_youtube_cards.cjs、test_reader.cjs、test_browser_features.cjs 全部通过。预览位于 `/Users/darcy/work/news-hub-previews/v5/`。
+
+## 2026-12-31 第九轮：二组复核并入与依据口径统一（DeepSeek）
+
+- **字幕依据口径**：主分支 20 个字幕标记与新版之差来自 `xFA8fsQ8KUs`（旧版有字幕摘要+5 个时间点，API 已 404）；现恢复其 transcript 依据并标“沿用旧记录，平台当前返回 404”，使字幕依据仍为 20 条。所有字幕依据改为“字幕片段与旧摘要（非逐字稿）”，不再出现“全篇字幕/完整总结”。
+- **二组复核采纳**：`ocuF3x8Y19U` 改为最便宜拖车式锯木机；`dULgrFJQjYY` 分开原简介与旧摘要的冲突案例；`PgO7NnOpFEI` 补充皮套、USB-C/3.5mm、500 合 1 掌机 3/10 等细节并清理时间线；`-rP1N95gqjg` 补 60 兹罗提与 HOLY 广告信息；`Hx6LzX9Xks0`/`okDGvFaHefQ` 标明“零元/全部免费”为博主口播口径、未核实规则；`utqtMMl_QL8` 采用原简介 15–45°F 睡袋并并列冲突说明，不改写为“零下 40 度”；`-MOeGZrcRy4`、`caV_x6JxCsE`（音乐游戏，不写死《吉他英雄》）、`OKCy9PfwLWk`（标题 10 件 vs 简介 11 项清单+6 章节）、`zrPkQwnA0ng`（仿版黏土人）、`xFA8fsQ8KUs`、`hb2TkN6m4wo`、`9g1bbLsGClw`、`TZv0yEbRUh8`（70 亿美元、6 月 100 件→9 月不足 40 件；字幕 150 万人/60% 注明为消费口径；2 亿罚单标低置信+4 作者章节）、`l4rXmbdWqc8`（150 PSI 充气泵与 18 项清单）、`5pWzeM0IdMQ`（标题/简介与字幕来源矛盾）、`-V05DGzhac4`（14 件清单+15 作者章节）、`0SL1ARoWqrY`（599→35 英镑 94% OFF，去掉旧摘要 20 英镑）、`K7CjZQyIBrk`（6 件商品与价格）均已并入；未采纳任何促销码/商务链接，仅保留必要的赞助披露。
+- **无额外信息不展开**：删除 30 张仅复述导语或元数据卡片的展开块，ePN/DRJ/KXl/JoK 等无额外信息卡片不再显示展开按钮；按钮按来源与开合状态显示“展开/收起简介、字幕总结、讨论线索、来源”。作者章节作为独立字段渲染并参与搜索。
+- **测试**：unittest 78 项、validate_page --check-js、check_baseline 60 项及自检、test_youtube_cards.cjs（含 TZ 口径、OKC 章节搜索、-V05 章节、复核样例、深页评论与手机首屏）、test_reader.cjs、test_browser_features.cjs 均通过。预览位于 `/Users/darcy/work/news-hub-previews/v6/`。
+
+## 2026-12-31 第十轮：第三路评论复核并入与观众样本统计（DeepSeek）
+
+- **评论复核并入**：`ePNPhPNfXyQ` 讨论改为“粉丝玩梗与互动”，注明 Absolute cinema/Hugging 的反讽与内部梗，倾向仍证据不足；`5IBHOJ1sP64` 补“词语与发音玩梗 / ‘健康’反讽与真实反馈 / 反讽还是真实”三主题，倾向中性；`PgO7NnOpFEI` 分开观众正负体验、创作者本人评论（《我的世界》评论带创作者标识）、反讽 Switch 仿制品质疑与使用提问/中性比价/4GB 测试争议；`6aN7dHi5iyk` 修正 Zosia.B 与 slavomoslavo 译文（“被灭绝并被德国化”“波拉布斯拉夫人”“马佐夫舍公爵康拉德”“齐格蒙特一世”“博娜·斯福尔扎”），讨论分为“家族口述史与个人记忆 / 历史归责与争议史实 / 语言复兴的不同意见”，明确争议史观不能当定论，倾向中性。`0SL1ARoWqrY` 重复的“优惠码+衣帽间”讨论合并为“优惠码与视频节奏”，第二主题改为“皮夹克与饰品评价”。
+- **样本口径**：为全部评论补作者短哈希与创作者标记（官方 API 重抓；ePN 0 条、5IB 7 条、PgO 1 条、7ud 10 条、TZ 25 条等创作者评论被识别）；新增 commentStats 字段：平台显示评论总数、已采集展示数（顶层/回复）、创作者本人剔除、译文存疑剔除、纳入分析评论数与去重观众数、表情/无文本反应。ePN 展示 220 条、剔除 2 条译文存疑后纳入分析 218 条/209 位去重观众；全页平台总数 20749 条、展示 8944 条（回复 2066）、纳入分析 8537 条/7571 位去重观众（剔除创作者 405 条、译文存疑 2 条）。倾向样本范围与评论面板、面板总览统计同步；创作者与存疑评论从讨论/倾向规则中排除，并给创作者评论加“创作者”徽标。
+- **更新流程**：fetch_youtube 抓取作者哈希与创作者标记；youtube_brief 新增 comment_stats/scope_text/refresh_comment_stats 并排除 creator/uncertain；update_youtube/localize_cards 在翻译与合并后刷新统计，自动草稿视频的倾向随最终样本重算；新增视频同样区分平台/展示/分析样本。
+- **测试**：unittest 79 项、validate_page --check-js、check_baseline 62 项及自检、test_youtube_cards.cjs（桌面+移动，含创作者徽标、样本口径、0SL 去重、三路复核）、test_reader.cjs、test_browser_features.cjs 全部通过。预览位于 `/Users/darcy/work/news-hub-previews/v7/`。

@@ -44,7 +44,8 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-from youtube_brief import brief_from_description, brief_from_transcript, build_discussion, rank_comments
+from youtube_brief import (author_key, brief_from_description, brief_from_transcript, build_discussion,
+                           build_tendency, clean_description, comment_stats, rank_comments, valid_comment)
 from youtube_zh import description_key, translate_videos
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -388,28 +389,68 @@ def fetch_video_details(ids, key):
     return out
 
 
-def fetch_comments(video_id, key, max_n=20):
-    """拉热门评论（relevance 排序）。失败返回空列表。"""
+def fetch_comments(video_id, key, max_n=200, channel_id=""):
+    """拉取热门评论（relevance 前 max_n 条）及回复，保留作者哈希与创作者标记；失败返回空列表。"""
     comments = []
-    try:
-        data = api_get("commentThreads", {
-            "part": "snippet", "videoId": video_id,
-            "maxResults": max_n, "order": "relevance", "textFormat": "plainText",
-        }, key)
+    token = None
+    pages = 0
+    while len(comments) < max_n and pages < 2:
+        params = {"part": "snippet,replies", "videoId": video_id, "maxResults": 100,
+                  "order": "relevance", "textFormat": "plainText"}
+        if token:
+            params["pageToken"] = token
+        try:
+            data = api_get("commentThreads", params, key, timeout=12)
+        except Exception:
+            break
+        pages += 1
         for it in data.get("items", []):
             sn = (((it.get("snippet") or {}).get("topLevelComment") or {}).get("snippet") or {})
-            # 评论里的推广链接是纯噪音，清掉再入库
             text = re.sub(r"https?://\S+", "", (sn.get("textDisplay") or "")).strip()
             if text:
-                comments.append({"text": text, "likes": int(sn.get("likeCount") or 0)})
-    except Exception:
-        return []          # 评论关闭 / 被删 / API 抖动，都当没有评论处理
+                cid = (sn.get("authorChannelId") or {}).get("value", "")
+                row = {"text": text, "orig": text, "likes": int(sn.get("likeCount") or 0),
+                       "authorKey": author_key(cid)}
+                if channel_id and cid == channel_id:
+                    row["creator"] = True
+                comments.append(row)
+            for r in ((it.get("replies") or {}).get("comments") or []):
+                rsn = (r.get("snippet") or {})
+                rt = re.sub(r"https?://\S+", "", (rsn.get("textDisplay") or "")).strip()
+                if rt:
+                    rcid = (rsn.get("authorChannelId") or {}).get("value", "")
+                    row = {"text": rt, "orig": rt, "likes": int(rsn.get("likeCount") or 0),
+                           "isReply": True, "authorKey": author_key(rcid)}
+                    if channel_id and rcid == channel_id:
+                        row["creator"] = True
+                    comments.append(row)
+            if len(comments) >= max_n:
+                break
+        token = data.get("nextPageToken")
+        if not token:
+            break
     return comments
 
 
+def extract_chapters(desc, max_n=12):
+    """从简介里抽作者标注的章节（00:00 名称）。"""
+    out = []
+    seen = set()
+    for m in re.finditer(r"(?:^|\n)\s*((?:\d{1,2}:)?\d{1,2}:\d{2})\s+[-–—~|]?\s*(.{2,60}?)\s*$",
+                         desc or "", re.M):
+        ts, name = m.group(1), m.group(2).strip()
+        if ts in seen or re.fullmatch(r"[\W\s]+", name):
+            continue
+        seen.add(ts)
+        out.append({"t": ts, "s": name})
+        if len(out) >= max_n:
+            break
+    return out
+
+
 def summarize_video(v, key, *, caption_deadline=None):
-    """单个视频的规则式整理，只摘取真实字幕、简介与评论，不做推测。
-    正文优先用字幕摘句；无字幕或抓取失败时降级为清理后的有效简介。"""
+    """单个视频的规则式整理：优先字幕，其次有效简介，评论按主题与倾向出草稿。
+    不做付费或外部大模型调用；生成结果标注依据与覆盖，人工整理后可被合并保护。"""
     sn = v["snippet"]
     stats = v["statistics"]
     desc = sn.get("description") or ""
@@ -418,18 +459,36 @@ def summarize_video(v, key, *, caption_deadline=None):
     transcript_segs = _caption_segments(v["videoId"], caption_deadline)
     summary_points = summarize_transcript(transcript_segs)
     transcript_text = ""
+    timeline = []
+    sections = []
     if summary_points:
-        intro, brief_points = brief_from_transcript(summary_points)
+        intro, _ = brief_from_transcript(summary_points)
+        sections = [{"label": "过程与细节", "text": " ".join(p["s"] for p in summary_points)}]
+        timeline = [{"t": p["t"], "s": p["s"]} for p in summary_points]
+        basis, basis_text = "transcript", "依据：字幕片段与摘要（非逐字稿）"
+        coverage = "未核实全片画面与音频"
         brief_source = "transcript"
-        # 字幕全文（截断）留给上层做全文总结用
         transcript_text = " ".join(tx for _, tx in transcript_segs)[:8000]
     else:
-        intro, brief_points = brief_from_description(desc)
-        brief_source = "description" if intro else "none"
+        parts = clean_description(desc, limit=5)
+        intro = parts[0] if parts else ""
+        if len(parts) > 1:
+            sections = [{"label": "过程与细节", "text": " ".join(parts[1:])}]
+        timeline = extract_chapters(desc)
+        basis = "description" if parts else "metadata"
+        basis_text = "依据：视频简介与作者章节（未取得字幕）" if timeline else (
+            "依据：视频简介原文（未取得字幕）" if parts else "依据：标题与元数据（未取得字幕与有效简介）")
+        coverage = "平台简介原文" + ("及作者在简介中标注的章节" if timeline else "") + "；未核实全片画面与音频"
+        brief_source = "description" if parts else "metadata"
 
-    comments = fetch_comments(v["videoId"], key)
-    hot = rank_comments(comments, limit=5)
+    channel_id = sn.get("channelId") or ""
+    comments = fetch_comments(v["videoId"], key, channel_id=channel_id)
+    ranked = rank_comments(comments, limit=200)
+    total_comments = int(stats.get("commentCount") or 0)
+    reactions = max(0, len(comments) - len(ranked))
     discussion = build_discussion(comments)
+    tendency = build_tendency(ranked, total_comments=total_comments, fetched=len(comments), reactions=reactions)
+    cstats = comment_stats(ranked, total=total_comments, fetched=len(comments), reactions=reactions)
 
     return {
         "videoId": v["videoId"],
@@ -439,14 +498,18 @@ def summarize_video(v, key, *, caption_deadline=None):
         "durationSec": parse_duration(v["contentDetails"].get("duration")),
         "views": int(stats.get("viewCount") or 0),
         "likes": int(stats.get("likeCount") or 0),
-        "commentCount": int(stats.get("commentCount") or 0),
+        "commentCount": total_comments,
         "intro": intro,
-        "briefPoints": brief_points,
         "briefSource": brief_source,
-        "briefAuto": True,
+        "summary": {"basis": basis, "basisText": basis_text, "coverage": coverage,
+                     "sections": sections, "timeline": timeline,
+                     "chapters": extract_chapters(desc) if basis == "transcript" else []},
         "discussion": discussion,
+        "tendency": tendency,
+        "comments": ranked,
+        "commentStats": cstats,
+        "briefAuto": True,
         "transcriptText": transcript_text,
-        "topComments": hot,
     }
 
 

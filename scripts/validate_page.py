@@ -106,15 +106,48 @@ def check_page(html):
         require(valid_day(video.get("fetchedAt")), "视频上榜日期错误")
         require(isinstance(video.get("intro", ""), str), "视频 intro 格式错误")
         require(video.get("briefSource") is None
-                or video.get("briefSource") in ("transcript", "description", "mixed", "curated", "none"),
+                or video.get("briefSource") in ("transcript", "description", "metadata", "mixed", "curated", "none"),
                 "视频 briefSource 异常")
-        for key in ("briefPoints", "discussion", "topComments"):
+        summary = video.get("summary")
+        if summary is not None:
+            require(isinstance(summary, dict), "视频 summary 格式错误")
+            require(isinstance(summary.get("basis", ""), str) and isinstance(summary.get("basisText", ""), str)
+                    and isinstance(summary.get("coverage", ""), str), "视频 summary 说明字段错误")
+            require(isinstance(summary.get("sections", []), list)
+                    and all(isinstance(x, dict) and isinstance(x.get("label"), str) and isinstance(x.get("text"), str)
+                            for x in summary.get("sections", [])), "视频 summary.sections 格式错误")
+            require(isinstance(summary.get("timeline", []), list)
+                    and all(isinstance(x, dict) and isinstance(x.get("t"), str) and isinstance(x.get("s"), str)
+                            for x in summary.get("timeline", [])), "视频 summary.timeline 格式错误")
+            require(isinstance(summary.get("chapters", []), list)
+                    and all(isinstance(x, dict) and isinstance(x.get("t"), str) and isinstance(x.get("s"), str)
+                            for x in summary.get("chapters", [])), "视频 summary.chapters 格式错误")
+        for key in ("briefPoints", "discussion"):
             rows = video.get(key, [])
             require(isinstance(rows, list) and all(isinstance(r, dict) for r in rows),
                     f"视频 {key} 格式错误")
-            if key in ("briefPoints", "discussion"):
-                require(all(isinstance(r.get("s"), str) and r["s"].strip() for r in rows),
-                        f"视频 {key} 缺少有效文本")
+        for d in video.get("discussion", []):
+            if "topic" in d:
+                require(isinstance(d.get("topic"), str) and d["topic"].strip(), "视频讨论主题缺失")
+                require(isinstance(d.get("points"), list) and all(
+                    (isinstance(r, dict) and isinstance(r.get("s"), str) and r["s"].strip())
+                    or (isinstance(r, str) and r.strip()) for r in d["points"]), "视频讨论要点格式错误")
+            else:
+                require(isinstance(d.get("s"), str) and d["s"].strip(), "视频讨论要点格式错误")
+        tendency = video.get("tendency")
+        if tendency is not None:
+            require(isinstance(tendency, dict)
+                    and tendency.get("label") in ("正向", "负向", "中性", "分歧", "证据不足")
+                    and isinstance(tendency.get("reason"), str) and tendency["reason"].strip()
+                    and isinstance(tendency.get("scope"), str) and tendency["scope"].strip(),
+                    "视频 tendency 格式错误")
+        for key in ("comments", "topComments"):
+            rows = video.get(key, [])
+            require(isinstance(rows, list) and all(isinstance(r, dict) for r in rows),
+                    f"视频 {key} 格式错误")
+            if key == "comments":
+                require(all(isinstance(r.get("text"), str) and r["text"].strip() for r in rows),
+                        "视频 comments 缺少文本")
         for key in ("summaryPoints", "chapters"):
             rows = video.get(key, [])
             require(isinstance(rows, list) and all(isinstance(r, dict) for r in rows),
