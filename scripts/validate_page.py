@@ -104,7 +104,18 @@ def check_page(html):
                 and video["title"].strip() and isinstance(video.get("videoId"), str)
                 and re.fullmatch(r"[A-Za-z0-9_-]{11}", video["videoId"]), "视频标题或 ID 异常")
         require(valid_day(video.get("fetchedAt")), "视频上榜日期错误")
-        for key in ("summaryPoints", "chapters", "topComments"):
+        require(isinstance(video.get("intro", ""), str), "视频 intro 格式错误")
+        require(video.get("briefSource") is None
+                or video.get("briefSource") in ("transcript", "description", "mixed", "curated", "none"),
+                "视频 briefSource 异常")
+        for key in ("briefPoints", "discussion", "topComments"):
+            rows = video.get(key, [])
+            require(isinstance(rows, list) and all(isinstance(r, dict) for r in rows),
+                    f"视频 {key} 格式错误")
+            if key in ("briefPoints", "discussion"):
+                require(all(isinstance(r.get("s"), str) and r["s"].strip() for r in rows),
+                        f"视频 {key} 缺少有效文本")
+        for key in ("summaryPoints", "chapters"):
             rows = video.get(key, [])
             require(isinstance(rows, list) and all(isinstance(r, dict) for r in rows),
                     f"视频 {key} 格式错误")

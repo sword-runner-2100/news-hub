@@ -122,12 +122,15 @@ YouTube Data API v3（需要免费的 API key，存仓库 Secret：YOUTUBE_API_K
    └─ commentThreads ×N  每个视频的热门评论（relevance 前 20 条）
 ```
 
-- **横向视频卡片**。电脑宽屏每行两张，窄屏每行一张。小图旁直接展示中文简介、评论汇总和最多三条热评。
-  可点开较长的字幕总结、时间点及其他热评。已读状态和按日期折叠的偏好继续使用原来的存储键。
-- **购物反馈**。卡片显示样本条数、明确好评及差评的数量。色条以好评和差评之和为分母。
-  夸博主、提问、纯互动和难以判断的留言不计入色条，样本不能代表全体买家。
-  校对过的评论样本与汇总按视频编号一起保留。新视频由 `scripts/product_feedback.py`
-  对已取得的热评进行保守匹配，实际样本量显示在卡片内。没有明确反馈时显示原因。
+- **横向视频卡片**。电脑宽屏每行两张，窄屏每行一张。卡片展示「视频简介」（导语 + 分点）与
+  「评论讨论」（按实际讨论主题提炼的观点、分歧或疑问），以及最多三条有效热评，可展开全部热评。
+  旧版购物反馈、评级抽样、满意度推断与占位文案已彻底移除；缺少有效信息时整块省略。
+  已读状态和按日期折叠的偏好继续使用原来的存储键。
+- **简介与评论来源**。新抓取的视频由 `scripts/youtube_brief.py` 按规则清洗：优先使用字幕摘句，
+  无字幕时只保留去除了链接、标签、章节、优惠码、联系方式与免责声明的有效简介；无信息则留空。
+  整理后的 `intro / briefPoints / discussion / topComments` 按视频编号优先继承，自动抓取草稿
+  （`briefAuto`）不会覆盖人工或外部整理的结果；`feedback / sampled / sentiment / themes /
+  commentSummary` 等旧字段在合并时清除。
 - **封面和备用翻译**。云端 `scripts/localize_cards.py` 使用
   [RapidOCR](https://pypi.org/project/rapidocr-onnxruntime/) 检测新封面文字，生成网页中文标注。
   标注坐标以 320×180 为基准，原图来自视频站。低清小字、特殊字体及后续换封面可能导致漏识别或标注错位。
@@ -135,18 +138,18 @@ YouTube Data API v3（需要免费的 API key，存仓库 Secret：YOUTUBE_API_K
   在运行任务的机器上尝试补译。模型按需下载并校验文件，约 496 MB，不会打包进网页。
   该步骤有独立的超时和降级处理。未通过校验的标注不显示，原始文本留待后续补译。
 - **中文展示和补译**。抓取和合并使用同一套语言判断（`scripts/youtube_zh.py`），覆盖
-  标题、字幕总结、视频简介、字幕摘句、章节和热评，保留 `titleOriginal` 供对照和搜索。
+  标题、简介导语、简介分点、评论讨论和热评，保留 `titleOriginal` 供对照和搜索。
   合并时还会补译没有再次上榜的历史视频。译文缓存在本机 `inbox/yt-translation-cache.json`。
-  对暂时无法取得中文的摘要，卡片显示翻译状态，可从视频链接核对原文。缺少字幕和有效简介时只显示标题。
+  无法取得中文的字段保留原文待下一轮补译；缺少字幕和有效简介时不显示简介块，只保留标题与元数据。
   可用 `python3 scripts/translate_youtube_content.py --dry-run` 检查待译量，去掉参数可单独补译。
-- **阅读操作**。可按视频标题、原始标题、频道和摘要搜索，筛选有字幕或未读的条目。
-  摘要可展开，点时间戳可定位原视频。筛选期间批量已读只作用于筛选结果。
+- **阅读操作**。可按视频标题、原始标题、频道、简介分点、评论讨论与热评搜索，筛选有字幕或未读的条目。
+  简介分点与评论讨论直接展示在卡片上，热评可展开。筛选期间批量已读只作用于筛选结果。
   新闻按七个收录日分批显示，搜索和导出仍覆盖全部历史数据。
 - **过滤**：时长 < 60 秒的 shorts 默认丢弃（`--min-duration` 可调），标题+描述须含 "Temu"。
 - **配额**：每天约 210 units（搜索 200 + 详情 1 + 评论 8），免费额度 10000 units/天。
-- **合并**：`update_youtube.py` 按 videoId 去重，新数据覆盖旧数据（但高级总结来源不会被低级来源降级），
-  中文优先于未译原文。用原标题和简介原文指纹识别重复抓取，保留校对过的译文。
-  近 10 天内抓到过的视频保留在页面上，上限 **96 条**（`MAX_VIDEOS`）。数据没变化不改动文件。
+- **合并**：`update_youtube.py` 按 videoId 去重，新数据覆盖播放量等统计（但整理过的简介、评论讨论与热评
+  不会被自动草稿覆盖），中文优先于未译原文。近 10 天内抓到过的视频保留在页面上，上限 **96 条**
+  （`MAX_VIDEOS`）。数据没变化不改动文件。
 - **没配 key 时的行为**：`fetch_youtube.py` 打印 `[SKIP]` 后 exit 0，不影响其他抓取步骤。
 - **配置只需两步**：
   1. 到 [Google Cloud Console](https://console.cloud.google.com/) 新建项目 → 启用 **YouTube Data API v3** →
@@ -166,12 +169,12 @@ scripts/
   update_steam.py               把 Steam 数据合并进 index.html
   build_steam_catalog.py        生成「添加游戏」弹窗的内联搜索目录（STEAM_CATALOG 块）
   steam_game.py                 云端清单增删：抓 Steam 元数据与 SteamCharts 全部可用历史并写回页面
-  update_youtube.py             把视频合并进 index.html（总结来源优先级继承）
+  update_youtube.py             把视频合并进 index.html（整理后的简介与评论优先继承）
+  youtube_brief.py              视频简介与评论的离线清洗规则（去推广/标签/章节/无效热评）
   push_wechat.py                企业微信群机器人早报（读 inbox/added.json）
   backfill_translate.py         把存量英文条目批量回译（幂等）
   dedupe_lib.py                 去重工具（精确键 + 2-gram 相似度），增量与存量共用
   dedupe_news.py                清洗存量重复条目（幂等）
-  compact_comment_summaries.py   把存量评论区总结压成一行结论（幂等）
   youtube_zh.py                  YouTube 中文检测、并发翻译、校验与缓存
   translate_youtube_content.py   单独补译存量视频
   check_baseline.py             不可回退基线检查 / 自检 / 最小上下文包（只读）

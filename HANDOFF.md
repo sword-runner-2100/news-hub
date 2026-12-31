@@ -122,3 +122,23 @@ Python 测试用标准库。`--check-js` 需要 Node，静态校验不会执行�
 - 线上联调：`gh workflow run steam-game.yml -f action=add -f appid=1172470` → 运行成功，工作流提交 `2d93d14`（Apex Legends™，abbr AL，current 114,051，daily 7 + history 92 + 图标），Pages 构建成功，线上页面 4 款；再 `action=remove` → 提交 `b4dea06` 移除，Pages 构建成功，线上恢复 3 款（三角洲 / 暗区 / 彩虹六号），每款 daily 7 + history 92。工作流添加时旧游戏带 `updatedAt=19:34`、顶层 `19:40`，页面显示「部分更新于 19:40」，下一次 21:00 定时刷新生效后自动清掉。
 - 线上浏览器实测：3 张卡片图标全部加载、3 个删除按钮、`7 日 / 30 日 / 半年` 切换后首卡圆点数 7 → 11 → 14，脚注随范围变化；未连接令牌时点「添加」进入连接视图；无脚本报错；手机宽度无溢出。
 - 注意：`test_game_add.cjs` 用 `window.fetch` mock 覆盖 `api.github.com` / `raw.githubusercontent.com`，不触网；`gh workflow run` 的 dispatch 权限来自站长令牌（细粒度 PAT，Actions: Read and write，存本机 `wb_newshub_steam_v2.token`，不随导出 JSON 备份写出）。
+
+
+## 2026-12-31 第五轮：视频速览卡片简介与评论重写（DeepSeek）
+
+- **数据模型**：`YOUTUBE_DATA.videos[]` 改用 `intro`（导语）、`briefPoints`（`{s}` 分点）、
+  `briefSource`（transcript / description / mixed / curated / none）、`discussion`（`{s}` 评论讨论）与
+  精简后的 `topComments`（仅 `text`、`likes`）。彻底删除 `feedback / sampled / sentiment / themes /
+  commentSummary / summary / summarySource / summaryPoints / aiSummary / chapters` 等旧字段。
+- **页面**：移除 `ytRating`、`yt-meter`、`yt-count`、`yt-base`、`yt-feedback` 及相关样式与清样；
+  卡片直接展示「视频简介」和「评论讨论」，无有效信息整块省略；搜索覆盖新字段；筛选、排序、已读、折叠、
+  全部热评展开与其它板块保持不变。旧记录若缺新字段仍可按旧字段回退渲染，但不会显示购物反馈。
+- **生成源**：新增 `scripts/youtube_brief.py`（离线清洗简介、生成导语/分点、过滤无效热评）；
+  `fetch_youtube.py` 不再生成情绪/主题/抽样/评论结论，输出 `briefAuto` 草稿；`update_youtube.py`
+  按 `briefAuto` 保护整理过的简介与评论并在合并时清除旧字段；`localize_cards.py` 只补译；
+  删除 `product_feedback.py`、`test_product_feedback.py`、`compact_comment_summaries.py`。
+- **存量内容**：68 条视频全部重写（64 条有简介，40 条有分点，54 条有评论讨论，54 条有有效热评；
+  3 条无有效材料仅保留标题与元数据）。验收样例 `S_-TGoT9wVM` 与 `TZv0yEbRUh8` 已按原始简介/字幕要点/评论
+  核实后写入，不含真假判定、满意度套话或乱码。
+- **测试**：unittest 67 项、`validate_page.py --check-js`、`check_baseline.py --self-test`、Chrome 下
+  `test_reader.cjs`、`test_browser_features.cjs` 与新增 `test_youtube_cards.cjs`（桌面 1320、移动 390）。

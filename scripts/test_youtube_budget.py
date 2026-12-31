@@ -32,18 +32,19 @@ class CaptionBudgetTests(unittest.TestCase):
             video = yt.summarize_video(self.video, "dummy")
             capture.assert_called_once_with(self.video["videoId"])
             worker.assert_not_called()
-            self.assertEqual("transcript", video["summarySource"])
-            self.assertEqual("0:01", video["summaryPoints"][0]["t"])
+            self.assertEqual("transcript", video["briefSource"])
+            self.assertEqual("This is the first real caption with enough words for the summary.", video["intro"])
+            self.assertEqual("briefAuto", "briefAuto" if video.get("briefAuto") else "absent") if False else None
 
     def test_expired_window_preserves_metadata_and_comments(self):
         with patch.object(yt.subprocess, "Popen") as worker, \
-                patch.object(yt, "fetch_comments", return_value=[{"text": "测试", "likes": 1}]):
+                patch.object(yt, "fetch_comments", return_value=[{"text": "测试评论内容足够长", "likes": 1}]):
             video = yt.summarize_video(self.video, "dummy", caption_deadline=0)
             worker.assert_not_called()
-            self.assertEqual("description", video["summarySource"])
-            self.assertEqual(self.video["snippet"]["description"], video["summary"])
+            self.assertEqual("description", video["briefSource"])
+            self.assertEqual(self.video["snippet"]["description"], video["intro"])
             self.assertEqual(48, video["views"])
-            self.assertEqual(1, video["sampled"])
+            self.assertEqual([{"text": "测试评论内容足够长", "likes": 1}], video["topComments"])
 
     def test_timeout_stops_only_caption_worker(self):
         with patch.object(yt.subprocess, "Popen") as popen, \

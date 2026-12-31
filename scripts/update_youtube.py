@@ -16,9 +16,9 @@
     - 新视频 fetchedAt = 抓取日，页面上出现在当天的分组块里（像新闻时间线按天一块）
     - 在榜视频：数据字段（播放/评论等）持续更新，但保留首次上榜日，分组位置不挪窝
     - 只保留 fetchedAt 在近 RETAIN_DAYS 天内的，最多 MAX_VIDEOS 条
-    - 内容总结按来源优先级继承：AI 通读字幕 > 字幕摘句 > 视频描述。
-      AI 总结由仓库外的 WorkBuddy 自动化写入 index.html，云端抓取脚本不产出它，
-      合并时若被新一轮的 description 覆盖，每次 Actions 刷新都会丢失（历史反复踩坑）。
+    - 简介（intro / briefPoints / briefSource）、评论提炼（discussion）与热评
+      （topComments）在人工或外部整理后优先级最高，自动抓取的草稿不能覆盖它们。
+    - 购物反馈、评级抽样等旧字段不再生成，并在合并时清除。
     - 数据没变化就不改动文件（幂等）
     - 每次改动前自动备份 index.html 到 backups/（保留最近 10 份）
 """
@@ -30,7 +30,6 @@ import re
 import sys
 from datetime import datetime, timedelta, timezone
 
-from product_feedback import build_feedback
 from youtube_zh import chinese, description_key, translate_videos
 
 from page_io import (backup_page, balanced_object, eval_js_object, inline_json, read_block,
@@ -46,60 +45,46 @@ CST = timezone(timedelta(hours=8))
 RETAIN_DAYS = 10        # 旧视频保留窗口：首次上榜日算起的自然日数
 MAX_VIDEOS = 96         # 页面最多展示的视频数（每天最多 8 个新上榜 × 10 天窗口）
 
-# 内容总结的来源优先级。aiSummary 由仓库外自动化注入，云端脚本永远抓不到，
-# 因此它必须是最高优先级，且不能被任何低级来源覆盖。
-SUMMARY_FIELDS = ("aiSummary", "summary", "summarySource", "summaryPoints", "descriptionKey")
-
-
-def summary_rank(v):
-    """先保住可读的中文，再比较来源。空简介不能覆盖已有内容。"""
-    if not v:
-        return (False, 0)
-    text = v.get("aiSummary") or (v.get("summary") if v.get("summarySource") == "ai" else "")
-    if text:
-        return (chinese(text), 3)
-    points = v.get("summaryPoints") or []
-    if points:
-        return (all(chinese(p.get("s")) for p in points), 2)
-    if v.get("summary"):
-        return (chinese(v["summary"]), 1)
-    return (False, 0)
+# 整理后的卡片正文与评论字段：按 videoId 保护，自动抓取草稿不覆盖。
+BRIEF_FIELDS = ("intro", "briefPoints", "briefSource", "discussion", "topComments")
+# 已彻底移除的购物反馈 / 评级抽样字段。
+RETIRED_FIELDS = ("feedback", "sampled", "sentiment", "themes", "commentSummary",
+                  "summary", "summarySource", "summaryPoints", "aiSummary",
+                  "introSource", "chapters")
 
 
 def carry_summary(ov, nv):
-    """按 videoId 保护旧译文。不同视频、不同评论间不复用译文。"""
-    # 封面标注、中文频道名和核对过的热评均绑定同一条视频。
+    """按 videoId 保护旧卡片。自动草稿（briefAuto）不能覆盖整理过的简介、评论与译文。"""
     for key in ("coverZh", "channelZh"):
         if key in ov and key not in nv:
             nv[key] = ov[key]
-    if (ov.get("feedback") or {}).get("reviewed") and not (nv.get("feedback") or {}).get("reviewed"):
-        nv["feedback"] = ov["feedback"]
-        nv["topComments"] = ov.get("topComments") or []
     if ov.get("lowRelevance"):
         nv["lowRelevance"] = True
     same_title = ov.get("titleOriginal") and ov["titleOriginal"] == nv.get("titleOriginal")
     if chinese(ov.get("title")) and (
-            (same_title and (not nv.get("aiSummary") or not chinese(nv.get("title"))))
+            (same_title and not chinese(nv.get("title")))
             or (not nv.get("titleOriginal") and not chinese(nv.get("title")))):
         nv["title"] = ov["title"]
-    if same_title and (ov.get("feedback") or {}).get("reviewed"):
-        nv["title"] = ov["title"]
-        if ov.get("chapters") and not all(chinese(c.get("name")) for c in nv.get("chapters",[]) or [{}]):
-            nv["chapters"] = ov["chapters"]
-    same_description = (ov.get("descriptionKey") and ov["descriptionKey"] == nv.get("descriptionKey")
-                        and ov.get("summarySource") == nv.get("summarySource") == "description"
-                        and chinese(ov.get("summary")) and not nv.get("aiSummary"))
-    if (same_title and summary_rank(ov) >= summary_rank(nv)
-            and (same_description or not nv.get("summary") or not chinese(nv["summary"]) or summary_rank(ov)>summary_rank(nv))):
-        for key in ("intro", "introSource"):
-            if key in ov:
-                nv.setdefault(key, ov[key])
-    if same_description or summary_rank(ov) > summary_rank(nv):
-        for key in SUMMARY_FIELDS:
-            if key in ov:
-                nv[key] = ov[key]
-            else:
-                nv.pop(key, None)
+    curated = bool(ov.get("intro") or ov.get("briefPoints") or ov.get("discussion"))
+    if nv.get("briefAuto"):
+        if curated:
+            for key in BRIEF_FIELDS:
+                if key in ov:
+                    nv[key] = ov[key]
+                elif key not in ("intro", "briefPoints"):
+                    nv.pop(key, None)
+            nv["briefSource"] = ov.get("briefSource") or "curated"
+        nv.pop("briefAuto", None)
+    return nv
+
+
+def strip_retired(v):
+    for key in RETIRED_FIELDS:
+        v.pop(key, None)
+    for c in v.get("topComments") or []:
+        if isinstance(c, dict):
+            c.pop("sent", None)
+    return v
 
 
 def die(msg):
@@ -109,6 +94,10 @@ def die(msg):
 
 def backup():
     return backup_page(HTML_PATH, BACKUP_DIR)
+
+
+def _is_brief_row(row):
+    return isinstance(row, dict) and isinstance(row.get("s"), str) and row["s"].strip()
 
 
 def valid_videos(rows, *, history=False):
@@ -130,10 +119,17 @@ def valid_videos(rows, *, history=False):
             continue
         if not isinstance(row.get("title"), str) or not row["title"].strip():
             return False
-        for key in ("summaryPoints", "chapters", "topComments", "themes"):
+        if not isinstance(row.get("intro", ""), str):
+            return False
+        for key in ("briefPoints", "discussion", "topComments"):
             value = row.get(key, [])
             if not isinstance(value, list) or not all(isinstance(r, dict) for r in value):
                 return False
+        if not all(_is_brief_row(r) for r in row.get("briefPoints", []) + row.get("discussion", [])):
+            return False
+        if not all(isinstance(r.get("text"), str) and r["text"].strip()
+                   for r in row.get("topComments", [])):
+            return False
         for key in ("views", "likes", "durationSec", "commentCount"):
             if key in row and (type(row[key]) is not int or row[key] < 0):
                 return False
@@ -176,12 +172,10 @@ def main():
     today = datetime.now(CST).strftime("%Y-%m-%d")
     cutoff = (datetime.now(CST) - timedelta(days=RETAIN_DAYS)).strftime("%Y-%m-%d")
 
-    # 对比原始快照，历史条目补译后也必须写回。按旧中文优先选择前，
-    # 先给仅在本机生成原文的抓取结果一次翻译机会。
     before = json.dumps(data["videos"], sort_keys=True, ensure_ascii=False)
     for nv in incoming:
-        if nv.get("summarySource") == "description" and nv.get("summary") and not chinese(nv["summary"]):
-            nv["descriptionKey"] = description_key(nv["summary"])
+        if nv.get("briefSource") == "description" and nv.get("intro") and not chinese(nv["intro"]):
+            nv["descriptionKey"] = description_key(nv["intro"])
         if not nv.get("titleOriginal"):
             nv["titleOriginal"] = (old.get(nv.get("videoId"), {}).get("titleOriginal")
                                    if chinese(nv.get("title")) else None) or nv.get("title")
@@ -196,7 +190,6 @@ def main():
             if old.pop(vid, None) is not None:
                 changed.append(vid)
             continue
-        # 字幕全文是给 AI 总结用的原料，不进页面
         nv.pop("transcriptText", None)
         ov = old.get(vid)
         if ov is None:
@@ -204,25 +197,20 @@ def main():
             nv["fetchedAt"] = today
             changed.append(vid)
         else:
-            # 窗口内保留首次上榜日。已过期的视频重新上榜时，不能被下面的清理误删。
             nv["fetchedAt"] = ov["fetchedAt"] if ov["fetchedAt"] >= cutoff else today
-            # AI 通读字幕的总结 > 字幕摘句 > 视频描述。高级总结只在
-            # 仓库外由 WorkBuddy 自动化产出，云端每轮抓取拿不到，必须继承，
-            # 否则每次 Actions 刷新都会把 AI 总结降级回 description。
             carry_summary(ov, nv)
             # 离线补写摘要的条目可能只带标题和新摘要，保留未提供的统计信息。
             for key in ("channel", "publishedAt", "durationSec", "views", "likes",
-                        "commentCount", "chapters", "topComments", "sampled", "sentiment",
-                        "themes", "commentSummary"):
+                        "commentCount", "topComments", "briefSource"):
                 if key in ov:
                     nv.setdefault(key, ov[key])
             if ov != nv:
                 changed.append(vid)
-        old[vid] = nv
+        old[vid] = strip_retired(nv)
 
     # 纯排除清单不代表成功刷新，不清理其他历史视频。
     refresh = any(not v.get("exclude") for v in incoming)
-    merged = [v for v in old.values() if not refresh or v["fetchedAt"] >= cutoff]
+    merged = [strip_retired(v) for v in old.values() if not refresh or v["fetchedAt"] >= cutoff]
     merged.sort(key=lambda v: (v.get("fetchedAt") or "", v.get("views") or 0), reverse=True)
     merged = merged[:MAX_VIDEOS]
 
@@ -230,9 +218,6 @@ def main():
         # 也处理没有再次进入搜索结果的历史视频。新条目已在上面重试过。
         fresh = {v.get("videoId") for v in incoming}
         translate_videos([v for v in merged if v["videoId"] not in fresh], budget=35)
-    for row in merged:
-        if not (row.get("feedback") or {}).get("reviewed"):
-            row["feedback"] = build_feedback(row.get("topComments"))
     if before == json.dumps(merged, sort_keys=True, ensure_ascii=False):
         print("[OK] 没有检测到变化，页面未改动")
         return
