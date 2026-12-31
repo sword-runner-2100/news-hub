@@ -48,6 +48,23 @@ class BriefTests(unittest.TestCase):
         self.assertEqual([r["likes"] for r in rows], [12, 8])
         self.assertIn("三年", rows[0]["text"])
 
+    def test_discussion_from_valid_comments_is_short_and_deduped(self):
+        rows = brief.build_discussion([
+            {"text": "Download Temu and use my code for 100 dollars coupon", "likes": 99},
+            {"text": "I paid 20 dollars and it broke in two days, avoid this seller!", "likes": 50},
+            {"text": "I paid 20 dollars and it broke in two days, avoid this seller!", "likes": 20},
+            {"text": "Actually the tax makes it more expensive than local stores, but the shoes are still cheaper.", "likes": 40},
+            {"text": "Thanks!", "likes": 10},
+            {"text": "Does the size run small? I usually wear medium and the chart says order one size up.", "likes": 30},
+        ])
+        texts = [r["s"] for r in rows]
+        self.assertEqual(len(texts), 3)
+        self.assertTrue(all(8 <= len(t) <= 100 for t in texts))
+        self.assertIn("20 dollars", texts[0])
+        self.assertEqual(len(set(texts)), 3)
+        self.assertEqual(brief.build_discussion([{"text": "Thanks!", "likes": 1}]), [])
+        self.assertEqual(brief.build_discussion([]), [])
+
 
 if __name__ == "__main__":
     unittest.main()

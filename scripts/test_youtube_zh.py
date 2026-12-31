@@ -136,6 +136,52 @@ class MergeTests(unittest.TestCase):
         update.carry_summary({}, plain_new)
         self.assertEqual(plain_new["intro"], "Auto")
 
+    def test_update_entry_cleans_legacy_and_adds_new_id_discussion(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / "index.html"
+            feed = Path(tmp) / "videos.json"
+            today = update.datetime.now(update.CST).date().isoformat()
+            legacy = dict(videoId="legacy00001", fetchedAt=today, title="旧条目",
+                          feedback=dict(pos=1, take="旧反馈"), sampled=5, sentiment={},
+                          themes=[], commentSummary="偏正面", summary="旧简介",
+                          summarySource="description", topComments=[dict(text="旧热评内容", likes=2, sent="pos")])
+            curated = dict(videoId="curated0001", fetchedAt=today, title="整理条目",
+                           intro="整理后的导语", briefPoints=[dict(s="整理后的分点")],
+                           briefSource="transcript", discussion=[dict(s="整理后的讨论")],
+                           topComments=[dict(text="整理后的热评", likes=3)])
+            prefix, suffix = "新闻\n" + update.START_MARK, update.END_MARK + "\n游戏"
+            page.write_text(prefix + "const YOUTUBE_DATA = " +
+                            json.dumps({"videos": [legacy, curated]}, ensure_ascii=False) + ";" + suffix,
+                            encoding="utf-8")
+            incoming = [
+                dict(videoId="curated0001", title="整理条目", intro="新的自动草稿",
+                     briefPoints=[dict(s="草稿分点")], briefSource="description",
+                     discussion=[], topComments=[dict(text="草稿热评", likes=9)], briefAuto=True),
+                dict(videoId="brandnew0001", title="全新条目", intro="全新导语",
+                     briefPoints=[dict(s="全新分点")], briefSource="transcript",
+                     discussion=[dict(s="有观众说价格便宜但尺码偏小。")],
+                     topComments=[dict(text="有观众说价格便宜但尺码偏小。", likes=4)], views=88),
+            ]
+            feed.write_text(json.dumps({"videos": incoming}, ensure_ascii=False), encoding="utf-8")
+            with patch.object(update, "HTML_PATH", str(page)), \
+                    patch.object(sys, "argv", ["update_youtube.py", "--file", str(feed), "--no-translate"]):
+                update.main()
+                first = page.read_text(encoding="utf-8")
+                videos = update.read_block(first, "YOUTUBE_DATA")[0]
+                by_id = {v["videoId"]: v for v in videos["videos"]}
+                self.assertEqual(by_id["curated0001"]["intro"], "整理后的导语")
+                self.assertEqual(by_id["curated0001"]["briefPoints"], [dict(s="整理后的分点")])
+                self.assertEqual(by_id["curated0001"]["discussion"], [dict(s="整理后的讨论")])
+                self.assertEqual(by_id["brandnew0001"]["intro"], "全新导语")
+                self.assertEqual(by_id["brandnew0001"]["discussion"], [dict(s="有观众说价格便宜但尺码偏小。")])
+                self.assertEqual(by_id["brandnew0001"]["views"], 88)
+                for vid in ("legacy00001", "curated0001", "brandnew0001"):
+                    for retired in ("feedback", "sampled", "sentiment", "themes", "commentSummary",
+                                    "summary", "summarySource", "summaryPoints", "aiSummary", "briefAuto"):
+                        self.assertNotIn(retired, by_id[vid])
+                update.main()
+                self.assertEqual(page.read_text(encoding="utf-8"), first)
+
     def test_retired_fields_are_stripped(self):
         row = dict(feedback=dict(pos=1), sampled=5, sentiment={}, themes=[], commentSummary="偏正面",
                    topComments=[dict(text="很好", likes=2, sent="pos")])

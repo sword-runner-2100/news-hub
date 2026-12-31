@@ -131,14 +131,15 @@ Python 测试用标准库。`--check-js` 需要 Node，静态校验不会执行�
   精简后的 `topComments`（仅 `text`、`likes`）。彻底删除 `feedback / sampled / sentiment / themes /
   commentSummary / summary / summarySource / summaryPoints / aiSummary / chapters` 等旧字段。
 - **页面**：移除 `ytRating`、`yt-meter`、`yt-count`、`yt-base`、`yt-feedback` 及相关样式与清样；
-  卡片直接展示「视频简介」和「评论讨论」，无有效信息整块省略；搜索覆盖新字段；筛选、排序、已读、折叠、
-  全部热评展开与其它板块保持不变。旧记录若缺新字段仍可按旧字段回退渲染，但不会显示购物反馈。
-- **生成源**：新增 `scripts/youtube_brief.py`（离线清洗简介、生成导语/分点、过滤无效热评）；
-  `fetch_youtube.py` 不再生成情绪/主题/抽样/评论结论，输出 `briefAuto` 草稿；`update_youtube.py`
+  卡片默认展示简洁导语、独立信息分点（默认最多 2 条，其余可展开）与精炼的「评论讨论」，无有效信息整块省略；
+  原始热评默认收起，可点「查看热评」展开；搜索覆盖全部新字段（含收起的分点与热评）。筛选、排序、已读、
+  折叠与其它板块保持不变。旧记录若缺新字段仍可按旧字段回退渲染，但不会显示购物反馈。
+- **生成源**：新增 `scripts/youtube_brief.py`（离线清洗简介、生成导语/分点、过滤无效热评；
+  `build_discussion` 从有效评论截取精炼讨论草稿，全新 ID 也会生成）；`fetch_youtube.py` 不再生成情绪/主题/抽样/评论结论，输出 `briefAuto` 草稿（含 `discussion`）；`update_youtube.py`
   按 `briefAuto` 保护整理过的简介与评论并在合并时清除旧字段；`localize_cards.py` 只补译；
   删除 `product_feedback.py`、`test_product_feedback.py`、`compact_comment_summaries.py`。
-- **存量内容**：68 条视频全部重写（64 条有简介，40 条有分点，54 条有评论讨论，54 条有有效热评；
+- **存量内容**：68 条视频全部重写为简短版本（64 条有导语，25 条有补充分点，54 条有评论讨论，54 条有有效热评；
   3 条无有效材料仅保留标题与元数据）。验收样例 `S_-TGoT9wVM` 与 `TZv0yEbRUh8` 已按原始简介/字幕要点/评论
-  核实后写入，不含真假判定、满意度套话或乱码。
-- **测试**：unittest 67 项、`validate_page.py --check-js`、`check_baseline.py --self-test`、Chrome 下
+  核实后写入；法国案例中流量与消费额口径不一致的 60% 降幅等数字已删除，不含真假判定、满意度套话或乱码。
+- **测试**：unittest 74 项、`validate_page.py --check-js`、`check_baseline.py --self-test`、Chrome 下
   `test_reader.cjs`、`test_browser_features.cjs` 与新增 `test_youtube_cards.cjs`（桌面 1320、移动 390）。

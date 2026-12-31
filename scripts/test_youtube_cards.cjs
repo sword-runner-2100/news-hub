@@ -32,10 +32,18 @@ async function check(browser, viewport, mobile) {
     return bad;
   });
   assert.deepEqual(mismatches, []);
+  if (mobile) {
+    const first = p.locator('.yt-card').first();
+    const box = await first.locator('.yt-discussion').boundingBox();
+    const introBox = await first.locator('.yt-intro').boundingBox();
+    assert.ok(introBox && introBox.y < 844 && box && box.y + box.height <= 844,
+      '手机首屏应完整看到首卡简介与评论讨论');
+  }
   const s = await p.locator('.yt-card[data-yt-id="S_-TGoT9wVM"]').innerText();
-  for (const word of ['1 万日元', '拆开', 'Office', '重装系统', '新手']) assert.ok(s.includes(word), 'S_-TGoT9wVM 缺少: ' + word);
+  for (const word of ['1 万日元', '拆机', 'Office', '授权', '重装系统', '4,500']) assert.ok(s.includes(word), 'S_-TGoT9wVM 缺少: ' + word);
   const t = await p.locator('.yt-card[data-yt-id="TZv0yEbRUh8"]').innerText();
-  for (const word of ['低价补贴', '法国', '六成', '税费', '15 厘米']) assert.ok(t.includes(word), 'TZv0yEbRUh8 缺少: ' + word);
+  for (const word of ['低价补贴', '法国', '税费', '15 厘米']) assert.ok(t.includes(word), 'TZv0yEbRUh8 缺少: ' + word);
+  for (const bad of ['六成', '60%', '150 万']) assert.ok(!t.includes(bad), 'TZv0yEbRUh8 仍有争议数字: ' + bad);
   // 搜索覆盖新字段：简介分点与评论讨论。
   await p.fill('#ytSearch', '重装系统');
   await p.waitForTimeout(250);
@@ -48,12 +56,20 @@ async function check(browser, viewport, mobile) {
   assert.ok(ids.includes('TZv0yEbRUh8'));
   await p.fill('#ytSearch', '');
   await p.waitForTimeout(250);
-  // 全部热评展开与已读折叠仍可用。
+  // 原始热评默认收起，可展开；超过两条的分点也可按需展开。
+  const firstComments = p.locator('.yt-card[data-yt-id="S_-TGoT9wVM"]');
+  assert.equal(await firstComments.locator('.yt-extra[data-yt-extra="comments"]').isHidden(), true);
   const more = p.locator('.yt-card [data-yt-show="comments"]').first();
   if (await more.count()) {
     await more.click();
     assert.equal(await more.getAttribute('aria-expanded'), 'true');
   }
+  await p.fill('#ytSearch', '6.7 万');
+  await p.waitForTimeout(250);
+  assert.ok((await p.locator('.yt-card').evaluateAll(cs => cs.map(c => c.dataset.ytId))).includes('TZv0yEbRUh8'));
+  assert.ok((await p.locator('.yt-card[data-yt-id="TZv0yEbRUh8"]').innerText()).includes('6.7 万'));
+  await p.fill('#ytSearch', '');
+  await p.waitForTimeout(250);
   await p.locator('.yt-card [data-yt-read]').first().click();
   assert.equal(await p.locator('.yt-card.read').count(), 1);
   if (mobile) {

@@ -46,6 +46,32 @@ class CaptionBudgetTests(unittest.TestCase):
             self.assertEqual(48, video["views"])
             self.assertEqual([{"text": "测试评论内容足够长", "likes": 1}], video["topComments"])
 
+    def test_new_video_gets_brief_and_discussion_from_valid_comments(self):
+        video = {
+            "videoId": "abcdefghijk",
+            "snippet": {"title": "Temu desk lamp review",
+                        "description": "A compact review of a 20 dollar desk lamp with a USB port."},
+            "statistics": {"viewCount": "1234"},
+            "contentDetails": {"duration": "PT4M2S"},
+        }
+        comments = [
+            {"text": "Download Temu and use my code for 100 dollars coupon", "likes": 99},
+            {"text": "I paid 20 dollars and it broke in two days, avoid this seller!", "likes": 50},
+            {"text": "The brightness is fine but the USB port is too slow to charge a phone.", "likes": 30},
+            {"text": "Thanks!", "likes": 8},
+        ]
+        with patch.object(yt, "fetch_comments", return_value=comments):
+            row = yt.summarize_video(video, "dummy", caption_deadline=0)
+        self.assertEqual(row["briefSource"], "description")
+        self.assertTrue(row["intro"].startswith("A compact review"))
+        self.assertEqual(len(row["discussion"]), 2)
+        self.assertTrue(all(8 <= len(d["s"]) <= 100 for d in row["discussion"]))
+        self.assertIn("20 dollars", row["discussion"][0]["s"])
+        self.assertEqual([c["likes"] for c in row["topComments"]], [50, 30])
+        for retired in ("feedback", "sampled", "sentiment", "themes", "commentSummary"):
+            self.assertNotIn(retired, row)
+        self.assertTrue(row["briefAuto"])
+
     def test_timeout_stops_only_caption_worker(self):
         with patch.object(yt.subprocess, "Popen") as popen, \
                 patch.object(yt.time, "monotonic", return_value=100), \

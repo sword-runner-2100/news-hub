@@ -119,7 +119,7 @@ _PROMO_COMMENT_RE = re.compile(
     re.I,
 )
 _GREETING_RE = re.compile(
-    r"^(?:感谢分享|感谢|谢谢|你好|您好|嗨|hi|hello|hey|圣诞快乐|新年快乐|生日快乐|"
+    r"^(?:感谢分享|感谢|谢谢|thanks|thank you|你好|您好|嗨|hi|hello|hey|圣诞快乐|新年快乐|生日快乐|"
     r"merry christmas|happy new year|nice|great video|cool|first|[\s,，、!！。.~～❤️🎄🙏😊😍🤣😂])+$",
     re.I,
 )
@@ -155,3 +155,85 @@ def rank_comments(comments, *, limit=5):
         rows.append({"text": text, "likes": int(likes) if isinstance(likes, (int, float)) else 0})
     rows.sort(key=lambda r: -r["likes"])
     return rows[:limit]
+
+
+# ---------------------------------------------------------------------------
+# 评论讨论草稿（自动抓取用）：从有信息量的评论中截取最短完整分句，
+# 保留数字、价格、对比与建议，去重后形成不超过 3 条的简明讨论。
+# 人工或外部整理的 discussion 由 update_youtube 保护，不会被草稿覆盖。
+# ---------------------------------------------------------------------------
+_CLAUSE_RE = re.compile(r"[^。！？!?；;\n]+[。！？!?；;]?")
+_HINT_RE = re.compile(
+    r"\d|[$¥€£₽]|(?:but|however|though|although|price|cost|tax|fee|size|cm|inch|"
+    r"shipping|refund|recommend|should|avoid|better|worse|"
+    r"但|不过|然而|可是|价格|税|运费|尺码|退款|建议|推荐|别|不值得|划算)",
+    re.I,
+)
+
+
+def _norm_key(text):
+    return re.sub(r"[\W_]+", "", text).lower()
+
+
+def _bigrams(text):
+    key = _norm_key(text)
+    return {key[i:i + 2] for i in range(max(0, len(key) - 1))}
+
+
+def _similar(a, b):
+    A, B = _bigrams(a), _bigrams(b)
+    if not A or not B:
+        return False
+    return len(A & B) / len(A | B) >= 0.62
+
+
+def condense_comment(text, *, max_len=96):
+    """把一条评论压成一段不超过 max_len 的短句；只截取，不补写。"""
+    text = URL_RE.sub(" ", str(text or ""))
+    text = EMAIL_RE.sub(" ", text)
+    text = EMOJI_RE.sub(" ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    if not text:
+        return ""
+    # 去掉常见的 “@user” 前缀与纯寒暄开头。
+    text = re.sub(r"^(?:@\S+\s*)+", "", text).strip()
+    clauses = [c.strip() for c in _CLAUSE_RE.findall(text) if c and c.strip()]
+    clauses = [c for c in clauses if _has_content(c)]
+    if not clauses:
+        return ""
+    # 在不超过上限的窗口里，优先保留带数字/对比/建议的分句。
+    best, best_score = "", -1
+    for start in range(len(clauses)):
+        buf = ""
+        for end in range(start, len(clauses)):
+            cand = (buf + " " + clauses[end]).strip() if buf else clauses[end]
+            if len(cand) > max_len:
+                break
+            buf = cand
+            score = len(cand) * 0.02 + (2 if _HINT_RE.search(cand) else 0)
+            if score > best_score:
+                best, best_score = cand, score
+        if buf:
+            break
+    if not best:
+        best = clauses[0][:max_len].rstrip()
+    best = best.strip(" ,，;；:：-—")
+    if best and len(best) + 4 < len(text) and best[-1] not in "。！？!?.":
+        best += "…"
+    return best[:max_len]
+
+
+def build_discussion(comments, *, limit=3):
+    """有效评论 → 精炼的评论讨论条目 [{s}]；没有有效评论时返回空列表。"""
+    rows = rank_comments(comments, limit=12)
+    picked = []
+    for row in rows:
+        short = condense_comment(row.get("text"))
+        if len(short) < 8 or not _has_content(short):
+            continue
+        if any(_similar(short, old) for old in picked):
+            continue
+        picked.append(short)
+        if len(picked) >= limit:
+            break
+    return [{"s": short} for short in picked]

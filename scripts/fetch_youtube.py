@@ -44,7 +44,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-from youtube_brief import brief_from_description, brief_from_transcript, rank_comments
+from youtube_brief import brief_from_description, brief_from_transcript, build_discussion, rank_comments
 from youtube_zh import description_key, translate_videos
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -429,6 +429,7 @@ def summarize_video(v, key, *, caption_deadline=None):
 
     comments = fetch_comments(v["videoId"], key)
     hot = rank_comments(comments, limit=5)
+    discussion = build_discussion(comments)
 
     return {
         "videoId": v["videoId"],
@@ -443,7 +444,7 @@ def summarize_video(v, key, *, caption_deadline=None):
         "briefPoints": brief_points,
         "briefSource": brief_source,
         "briefAuto": True,
-        "discussion": [],
+        "discussion": discussion,
         "transcriptText": transcript_text,
         "topComments": hot,
     }
