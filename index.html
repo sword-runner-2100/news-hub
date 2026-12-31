@@ -231,24 +231,15 @@ h1{font-size:26px;line-height:1.4;letter-spacing:.3px;font-weight:720}
 .yt-daygroup.folded .yt-daytoggle svg{transform:rotate(-90deg)}
 .yt-daygroup.folded .yt-grid{display:none}
 #olderNews{display:block;margin:26px auto 0;min-height:44px}
-/* 横向卡片，视频简介、评论讨论和热评在首屏直接可读。 */
-.yt-panel{
-  background:linear-gradient(150deg,rgba(166,107,255,.08),rgba(126,140,255,.045) 50%,transparent);
-  border:1px solid rgba(166,107,255,.24);border-radius:var(--r);
-  padding:18px 20px;margin:0 0 20px;position:relative;overflow:hidden;
-}
-.yt-panel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(#A66BFF,#FF5C7A)}
-.yt-heading{margin-bottom:12px}
-.yt-heading h2{font-size:17px}
-.yt-heading h2 svg{width:23px;height:18px}
-.yt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;align-items:start}
+/* 视频卡片固定四段：视频简介、评论总结、全部评论、总体倾向；仅全部评论可折叠。 */
+.yt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 .yt-card{
-  position:relative;display:grid;min-width:0;grid-template-columns:clamp(130px,12.5vw,178px) minmax(0,1fr);
+  position:relative;display:grid;min-width:0;grid-template-columns:clamp(150px,13vw,186px) minmax(0,1fr);
   grid-template-areas:"side head" "side detail";grid-template-rows:auto 1fr;
   border:1px solid var(--border);border-radius:var(--r);background:var(--panel);
   overflow-wrap:anywhere;overflow:hidden;align-items:start;transition:border-color .16s;
 }
-.yt-card:hover{border-color:#505b80}
+.yt-card:hover{border-color:var(--border2)}
 .yt-side{grid-area:side;min-width:0}
 html.is-mobile .yt-side{display:contents}
 .yt-thumb{
@@ -260,86 +251,86 @@ html.is-mobile .yt-side{display:contents}
 .yt-thumb-img{position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block;object-fit:cover}
 .yt-cover-zh{position:absolute;z-index:2;display:grid;place-items:center;white-space:nowrap;text-align:center;color:#fff;background:#131626;font-size:10px;font-weight:750;line-height:1.15;border-radius:3px;letter-spacing:0}
 .yt-thumb:not(:has(.loaded)) .yt-cover-zh{display:none}
-.yt-body{grid-area:head;padding:12px 36px 0 14px;flex:1;min-width:0}
-.yt-title{font-size:16.5px;line-height:1.42;margin:0;letter-spacing:.1px;font-weight:730}
-.yt-title a:hover,.yt-footer button:hover,.yt-points a:hover{color:#BBC3FF}
-.yt-meta{margin:4px -20px 0 0;font-size:10.5px;color:var(--t3);gap:2px 8px;flex-wrap:wrap;line-height:1.5;font-variant-numeric:tabular-nums}
-.yt-meta b{color:#b3c0dc;font-weight:550}
-.yt-meta span,.yt-hc .lk,.yt-footer button,.yt-toggle{display:inline-flex;align-items:center;gap:4px}
-.yt-meta svg,.yt-hc svg{width:12px;height:12px}
-.yt-detail{grid-area:detail;padding:8px 14px 11px;min-width:0;font-size:13px;color:#c7d1e4;line-height:1.68}
-.yt-label{font-size:10.5px;color:#bac0ff;font-weight:650;white-space:nowrap;margin-right:7px}
-.yt-intro>.yt-label,.yt-discussion>.yt-label{display:block;margin:0 0 2px}
-.yt-intro p{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--t1);line-height:1.55}
-.yt-brief,.yt-disc{margin:2px 0 0;padding-left:17px;display:grid;gap:2px}
-.yt-brief li,.yt-disc li{padding-left:1px}
-.yt-brief li::marker{color:#8fa8ff}
-.yt-disc{margin-top:2px}
-.yt-disc li::marker{color:#5fc9a9}
-.yt-discussion{margin-top:9px}
-.yt-intro+.yt-discussion{padding-top:8px;border-top:1px solid var(--border)}
-.yt-basis{margin-top:4px;font-size:10px;line-height:1.5;color:var(--t3)}
-.yt-topic{margin-top:6px}
-.yt-topic h5{margin:0 0 2px;font-size:11.5px;font-weight:650;color:#aab5de}
-.yt-tendency{margin-top:10px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg2)}
-.yt-tlabel{display:inline-block;margin-left:2px;padding:1px 7px;border-radius:6px;font-size:13px;font-weight:700;background:var(--soft);color:var(--t2)}
-.yt-tendency p{margin:4px 0 0;font-size:12px;line-height:1.6}
-.yt-tendency .yt-scope{margin:3px 0 0;font-size:10px;line-height:1.5;color:var(--t3)}
-.yt-inline-toggle{display:inline-flex;align-items:center;gap:3px;margin-top:5px;padding:0;background:none;border:0;font-size:11.5px;color:var(--t3);line-height:1.5}
-.yt-inline-toggle svg{width:13px;height:13px;flex:none}
-.yt-inline-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
-.yt-comment-area{margin-top:8px}
-.yt-comment-area .yt-inline-toggle{margin-top:0}
+.yt-body{grid-area:head;padding:14px 40px 0 16px;min-width:0}
+.yt-title{font-size:16px;line-height:1.45;margin:0;letter-spacing:.1px;font-weight:720}
+.yt-title a:hover{color:var(--acc1)}
+.yt-meta{margin:5px 0 0;font-size:11.5px;color:var(--t3);gap:2px 8px;flex-wrap:wrap;line-height:1.5;font-variant-numeric:tabular-nums}
+.yt-meta b{color:var(--t2);font-weight:600}
+.yt-meta span{display:inline-flex;align-items:center;gap:4px}
+.yt-meta svg{width:12px;height:12px}
+.yt-detail{grid-area:detail;padding:12px 16px 16px;min-width:0;font-size:13.5px;color:var(--t2);line-height:1.68}
+.yt-section + .yt-section{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.yt-section-title{display:flex;align-items:center;gap:7px;margin:0 0 7px;font-size:12.5px;font-weight:700;letter-spacing:.04em;line-height:1.4;color:var(--t2)}
+.yt-section-title::before{content:"";width:3px;height:12px;border-radius:2px;background:var(--acc1);flex:none}
+.yt-discussion .yt-section-title::before{background:var(--emerald)}
+.yt-comments-section .yt-section-title::before{background:#A66BFF}
+.yt-tendency .yt-section-title::before{background:var(--amber)}
+.yt-lead{margin:0;font-size:14.5px;font-weight:600;line-height:1.6;color:var(--t1)}
+.yt-summary{display:grid;gap:8px;margin-top:9px}
+.yt-sum-item h5{margin:0 0 2px;font-size:11.5px;font-weight:650;letter-spacing:.02em;color:var(--t3)}
+.yt-sum-item p{margin:0;font-size:13px;line-height:1.65;color:var(--t2)}
+.yt-basis{margin-top:9px;font-size:11px;line-height:1.55;color:var(--t3)}
+.yt-topic{margin-top:9px}
+.yt-topic:first-of-type{margin-top:0}
+.yt-topic h5{margin:0 0 3px;font-size:12.5px;font-weight:650;color:var(--t1)}
+.yt-disc{margin:0;padding-left:18px;display:grid;gap:3px}
+.yt-disc li{padding-left:1px;font-size:13px;line-height:1.65;color:var(--t2)}
+.yt-disc li::marker{color:var(--emerald)}
+.yt-tendency{padding:12px 13px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)}
+.yt-tendency-head{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.yt-tendency-head .yt-section-title{margin:0}
+.yt-tlabel{display:inline-flex;align-items:center;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.55;background:var(--soft);color:var(--t2)}
+.yt-tendency.up .yt-tlabel{background:rgba(0,135,117,.14);color:var(--emerald)}
+.yt-tendency.down .yt-tlabel{background:rgba(191,59,66,.13);color:var(--red)}
+.yt-tendency.split .yt-tlabel{background:rgba(178,118,14,.15);color:var(--amber)}
+.yt-tendency.mid .yt-tlabel{background:var(--soft);color:var(--acc1)}
+.yt-tendency.weak .yt-tlabel{background:var(--soft);color:var(--t3)}
+.yt-tendency p{margin:0;font-size:13px;line-height:1.65;color:var(--t2)}
+.yt-tendency .yt-scope{margin:6px 0 0;font-size:11px;line-height:1.55;color:var(--t3)}
+.yt-comments-toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:var(--panel2);text-align:left;color:var(--t2);transition:border-color .16s,background .16s}
+.yt-comments-toggle:hover{border-color:var(--acc1);color:var(--t1)}
+.yt-comments-toggle .yt-section-title{margin:0}
+.yt-comments-count{font-size:12px;color:var(--t3);font-variant-numeric:tabular-nums}
+.yt-comments-action{margin-left:auto;font-size:12px;font-weight:600;color:var(--acc1)}
+.yt-comments-toggle svg{width:14px;height:14px;flex:none;color:var(--t3);transition:transform .16s}
+.yt-comments-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+.yt-comments{margin-top:10px;padding-top:2px}
 .yt-clist{display:grid;gap:0}
-.yt-cmeta{margin-bottom:5px;font-size:11px;color:var(--t3)}
-.yt-cgroup{padding:5px 0;border-bottom:1px solid var(--border)}
+.yt-cmeta{margin-bottom:7px;font-size:11px;line-height:1.6;color:var(--t3)}
+.yt-cgroup{padding:7px 0;border-bottom:1px solid var(--border)}
 .yt-cgroup:last-child{border-bottom:0}
-.yt-replies{display:grid;gap:4px;margin:4px 0 0 8px;padding-left:10px;border-left:2px solid var(--border)}
-.yt-hc.is-reply{font-size:11.5px;color:var(--t2)}
+.yt-replies{display:grid;gap:4px;margin:5px 0 0 8px;padding-left:10px;border-left:2px solid var(--border)}
+.yt-hc{display:flex;gap:6px;align-items:baseline;font-size:12.5px;color:var(--t2);line-height:1.62}
+.yt-hc .lk{flex:none;display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--t3);min-width:35px}
+.yt-hc svg{width:12px;height:12px}
+.yt-comments .yt-hc{margin-top:4px}
+.yt-replies .yt-hc{margin-top:0}
+.yt-hc.is-reply{font-size:12px}
 .yt-rbadge{font-style:normal;margin-right:3px;padding:1px 4px;border-radius:4px;font-size:10px;background:var(--soft);color:var(--t3)}
 .yt-cbadge{font-style:normal;margin-right:4px;padding:1px 4px;border-radius:4px;font-size:10px;background:#263655;color:#bcd0ff}
 .yt-ubadge{font-style:normal;margin-left:4px;padding:1px 4px;border-radius:4px;font-size:10px;background:#3b3029;color:#ffd18a}
 .yt-orig{margin-top:2px;font-size:11px;color:var(--t3)}
 .yt-orig summary{display:inline;cursor:pointer;color:var(--acc1);font-size:11px}
 .yt-orig p{margin:2px 0 0;white-space:pre-wrap;color:var(--t2);font-size:11.5px;line-height:1.5}
-.yt-more{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:8px}
-.yt-more button{padding:4px 10px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:var(--t2);font-size:11.5px}
-.yt-pager{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;font-size:11.5px;color:var(--t3)}
+.yt-more{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:10px}
+.yt-more button{min-height:34px;padding:5px 11px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--t2);font-size:12px}
+.yt-more button:hover{border-color:var(--acc1);color:var(--acc1)}
+.yt-pager{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:12px;color:var(--t3)}
 .yt-stats{margin:3px 0 0;font-size:10.5px;line-height:1.4;color:var(--t3)}
-html.is-mobile .yt-stats{margin-top:2px;font-size:10px;line-height:1.4}
-html.is-mobile .yt-more button{min-height:32px}
-html.is-mobile .yt-inline-toggle{min-height:26px;margin-top:3px}
-html.is-mobile .yt-basis{font-size:10px;line-height:1.45;margin-top:3px}
-html.is-mobile .yt-discussion{margin-top:6px}
-html.is-mobile .yt-intro+.yt-discussion{padding-top:6px}
-html.is-mobile .yt-topic{margin-top:4px}
-html.is-mobile .yt-disc li{line-height:1.55}
-.yt-toggle{position:absolute;right:6px;top:7px;justify-content:center;width:27px;height:27px;border-radius:8px;background:#0e1320;color:var(--t3);border:1px solid var(--border2)}
-.yt-toggle svg{width:14px;height:14px;flex:none}
-.yt-toggle:hover{color:var(--t1)}
-.yt-footer{gap:16px;flex-wrap:wrap;margin-top:7px}
-.yt-footer button{min-height:24px;font-size:12px;color:#aab5de;padding:0}
-.yt-footer button[aria-expanded=true]{color:#d6d9ff}
-.yt-extra{border-top:1px solid var(--border);padding:8px 0 0;color:#c5d0e4;font-size:13px;line-height:1.7;margin-top:6px}
-.yt-hc{display:flex;gap:5px;align-items:baseline;font-size:12px;color:#a6b1c9;line-height:1.6}
-.yt-hc .lk{flex:none;gap:3px;font-size:11px;color:var(--t3);min-width:35px}
-.yt-extra .yt-hc{margin-top:5px}
-.yt-extra h4{font-size:12px;color:var(--t3);margin:0 0 4px}
-.yt-extra p{margin:0}
-.yt-extra h4:not(:first-child){margin-top:12px}
+.yt-toggle{position:absolute;right:8px;top:9px;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--panel);color:var(--t3);border:1px solid var(--border2);transition:color .16s,border-color .16s}
+.yt-toggle svg{width:15px;height:15px;flex:none}
+.yt-toggle:hover{color:var(--acc1);border-color:var(--acc1)}
+.yt-toggle[aria-pressed="true"]{color:var(--emerald);border-color:var(--emerald);background:var(--panel)}
+.yt-card.read .yt-title a{color:var(--t2)}
 .yt-points{list-style:none;padding:0;margin:3px 0}
 .yt-points a{display:flex;gap:10px;align-items:baseline;padding:4px 0}
-.yt-points b{font-size:12px;font-weight:600;min-width:40px;color:#aeb6ff;font-variant-numeric:tabular-nums;white-space:nowrap}
-.yt-card.read{grid-template-columns:102px minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"image head";opacity:.76}
-.yt-card.read .yt-body{padding:9px 40px 8px 12px}
-.yt-card.read .yt-title{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.yt-card.read .yt-toggle{color:var(--emerald)}
+.yt-points b{font-size:12px;font-weight:600;min-width:40px;color:var(--acc1);font-variant-numeric:tabular-nums;white-space:nowrap}
 .yt-panel .srcnote{margin-top:10px;font-size:10.5px;color:var(--t3)}
 #ytResult{color:var(--t2);font-size:12px}
 #ytGrid .empty button{display:block;margin:16px auto}
 @media(max-width:1000px){.yt-grid{grid-template-columns:1fr}.yt-card{grid-template-columns:165px minmax(0,1fr)}}
 html.is-mobile .yt-panel{margin-bottom:14px;padding:14px 10px}
-html.is-mobile .yt-grid{grid-template-columns:1fr;gap:11px}
+html.is-mobile .yt-grid{grid-template-columns:1fr;gap:12px}
 html.is-mobile .yt-heading{gap:7px;margin:0 0 9px;justify-content:space-between}
 html.is-mobile .yt-heading h2{font-size:15px;gap:6px}
 html.is-mobile .yt-heading h2 svg{width:19px}
@@ -353,19 +344,24 @@ html.is-mobile .yt-daygroup{margin-top:13px}
 html.is-mobile .yt-daygroup .daybar{margin-bottom:9px;gap:7px}
 html.is-mobile .yt-daygroup .daybar .d{font-size:14px}
 html.is-mobile .yt-card{grid-template-columns:min(35%,155px) minmax(0,1fr);grid-template-areas:"image head" "detail detail";grid-template-rows:auto auto}
-html.is-mobile .yt-body{padding:10px 31px 0 10px}
-html.is-mobile .yt-title{font-size:15px;line-height:1.4}
-html.is-mobile .yt-intro p{font-size:13.5px}
-html.is-mobile .yt-meta{font-size:10px;gap:2px 7px}
-html.is-mobile .yt-detail{padding:4px 12px 9px;font-size:13.5px}
-html.is-mobile .yt-footer button{min-height:32px}
+html.is-mobile .yt-body{padding:11px 38px 0 10px}
+html.is-mobile .yt-title{font-size:15.5px;line-height:1.42}
+html.is-mobile .yt-meta{font-size:10.5px;gap:2px 7px}
+html.is-mobile .yt-detail{padding:10px 12px 14px;font-size:13.5px}
+html.is-mobile .yt-section + .yt-section{margin-top:12px;padding-top:12px}
+html.is-mobile .yt-lead{font-size:14px}
+html.is-mobile .yt-summary{gap:7px}
+html.is-mobile .yt-comments-toggle{min-height:44px;padding:9px 11px}
+html.is-mobile .yt-more button{min-height:36px}
+html.is-mobile .yt-tendency{padding:11px 12px}
+html.is-mobile .yt-toggle{width:29px;height:29px;right:7px;top:8px}
+html.is-mobile .yt-stats{margin-top:2px;font-size:10px;line-height:1.4}
+html.is-mobile .yt-basis{font-size:11px;line-height:1.5;margin-top:7px}
+html.is-mobile .yt-topic{margin-top:8px}
+html.is-mobile .yt-disc li{line-height:1.6}
 html.is-mobile .yt-card .yt-hc{font-size:12.5px}
-html.is-mobile .yt-toggle{width:28px;height:28px}
-html.is-mobile .yt-body{padding-right:39px}
-@media(max-width:370px){html.is-mobile .yt-panel{padding:12px 8px}html.is-mobile .yt-heading h2{font-size:14px}}
-html.is-mobile .yt-card.read{grid-template-columns:82px minmax(0,1fr);grid-template-areas:"image head";grid-template-rows:auto}
-html.is-mobile .yt-card.read .yt-body{padding-bottom:7px}
 html.is-mobile .yt-daytoggle{width:30px;height:30px}
+@media(max-width:370px){html.is-mobile .yt-panel{padding:12px 8px}html.is-mobile .yt-heading h2{font-size:14px}}
 html.is-mobile .steam-head .upd{margin-left:0;font-size:11px}
 
 /* ---------- Steam 在线人数 ---------- */
@@ -449,11 +445,7 @@ html.is-mobile .gkpi .n{font-size:16px}
 .yt-heading h2 svg,.steam-head h2 svg{width:24px;height:24px}
 .yt-filter[aria-pressed=true]{background:var(--soft);color:var(--acc1);border-color:var(--acc1)}
 .yt-card:hover{border-color:var(--border2)}
-.yt-card .yt-detail,.yt-card .yt-meta b,.yt-card .yt-hc,.yt-card .yt-extra{color:var(--t2)}
-.yt-card .yt-toggle{background:var(--panel)}
-.yt-card .yt-label,.yt-card .yt-footer button,.yt-card .yt-points b,.yt-card .yt-title a:hover,.yt-daygroup .daybar .rel{color:var(--acc1)}
-.yt-card .yt-footer button:hover,.yt-card .yt-footer button[aria-expanded=true]{text-decoration:underline;color:var(--acc1)}
-.yt-card .yt-discussion>.yt-label{color:var(--emerald)}
+.yt-daygroup .daybar .rel{color:var(--acc1)}
 .yt-daygroup .daybar{min-height:32px}
 .gtip{background:var(--panel);border-color:var(--border2);box-shadow:var(--shadow)}
 .gtip::after{background:var(--panel);border-color:var(--border2)}
@@ -1390,6 +1382,8 @@ function ytState(){
 }
 const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
 const ICON_FOLD  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+const ICON_MARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.4 12.4l2.5 2.5 4.7-5.1"/></svg>';
+const ICON_CIRCLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/></svg>';
 
 const ytSearch = document.getElementById("ytSearch");
 let ytFilter = "all";
@@ -1534,55 +1528,51 @@ function ytCardHTML(v, rank){
   const link="https://www.youtube.com/watch?v="+encodeURIComponent(v.videoId);
   const read=!!STATE.ytRead[v.videoId];
   const terms=queryTerms(ytQuery);
-  const searching=terms.length>0;
   const rawTitle=isZh(v.title)?v.title:"视频标题待译";
   const title=esc(rawTitle);
   const channel=isZh(v.channelZh)?v.channelZh:isZh(v.channel)?v.channel:"";
   const cover=ytCover(v,link,title,rank);
-  const toggle='<button class="yt-toggle" data-yt-read="'+id+'" aria-pressed="'+read+'" title="'+(read?'恢复未读并展开':'标为已读并收起')+'" aria-label="'+(read?'恢复未读':'标为已读')+'">'+
-    (read?ICON_CHECK:ICON_FOLD)+'</button>';
+  const toggle='<button class="yt-toggle" data-yt-read="'+id+'" aria-pressed="'+read+'" title="'+(read?'恢复未读':'标为已读')+'" aria-label="'+(read?'恢复未读':'标为已读')+'">'+(read?ICON_MARK:ICON_CIRCLE)+'</button>';
   const header='<div class="yt-body"><h3 class="yt-title"><a href="'+link+'" target="_blank" rel="noopener noreferrer">'+hl(rawTitle,terms)+'</a></h3>'+
     '<div class="yt-meta">'+(channel?'<b>'+esc(channel)+'</b>':'')+
     '<span>'+ICON_EYE+fmtWan(v.views)+' 播放</span></div></div>';
   const open='<article class="yt-card'+(read?' read':'')+'" data-yt-id="'+id+'">';
-  if(read) return open+cover+header+toggle+'</article>';
   const sum=(v.summary&&typeof v.summary==="object")?v.summary:null;
   const lead=isZh(v.intro)?v.intro:"";
   const sections=sum?(sum.sections||[]).filter(x=>x.text&&isZh(x.text)):[];
   const basis=sum&&isZh(sum.basisText)?sum.basisText:"";
-  const summaryHTML=sections.map(x=>'<h4>'+esc(x.label)+'</h4><p>'+hl(x.text,terms)+'</p>').join('');
-  const summaryOpen=searching&&sections.some(x=>matchesTerms([x.text],terms));
-  const toggleBtn=(k,openLabel,closeLabel,isOpen,cls)=>'<button class="'+(cls||'yt-inline-toggle')+'" data-yt-show="'+k+'" data-open="'+esc(openLabel)+'" data-close="'+esc(closeLabel)+'" aria-expanded="'+(isOpen?'true':'false')+'">'+ICON_FOLD+esc(isOpen?closeLabel:openLabel)+'</button>';
+  const summaryHTML=sections.map(x=>'<div class="yt-sum-item"><h5>'+esc(x.label)+'</h5><p>'+hl(x.text,terms)+'</p></div>').join('');
   const basisHTML=basis?'<div class="yt-basis">'+esc(basis)+(sum.coverage?' · '+esc(sum.coverage):'')+'</div>':'';
-  const front=(lead||basisHTML||summaryHTML)?'<div class="yt-intro">'+
-    (lead?'<span class="yt-label">核心结论</span><p>'+hl(lead,terms)+'</p>':'')+
-    basisHTML+
-    (summaryHTML?toggleBtn('summary','展开简介','收起简介',summaryOpen,'yt-inline-toggle'):'')+'</div>':'';
-  const summaryBlock=summaryHTML?'<div class="yt-extra yt-summary" data-yt-extra="summary"'+(summaryOpen?'':' hidden')+'>'+summaryHTML+'</div>':'';
+  const aboutHTML=(lead||summaryHTML||basisHTML)?'<section class="yt-section yt-intro" data-yt-section="intro">'+
+    '<h4 class="yt-section-title">视频简介</h4>'+
+    (lead?'<p class="yt-lead">'+hl(lead,terms)+'</p>':'')+
+    (summaryHTML?'<div class="yt-summary" data-yt-extra="summary">'+summaryHTML+'</div>':'')+
+    basisHTML+'</section>':'';
   const topics=(v.discussion||[]).map(d=>{
     if(d&&d.topic) return {topic:d.topic,points:(d.points||[]).map(ytText).map(x=>x.trim()).filter(x=>x&&isZh(x))};
     const t=ytText(d).trim(); return t&&isZh(t)?{topic:"",points:[t]}:null;
   }).filter(x=>x&&x.points.length);
   const renderTopic=t=>'<div class="yt-topic">'+(t.topic?'<h5>'+esc(t.topic)+'</h5>':'')+'<ul class="yt-disc">'+t.points.map(x=>'<li>'+hl(x,terms)+'</li>').join('')+'</ul></div>';
-  const shownTopics=searching?topics:topics.slice(0,2), restTopics=searching?[]:topics.slice(2);
-  const discussion=topics.length?'<div class="yt-discussion"><span class="yt-label">评论讨论</span>'+shownTopics.map(renderTopic).join('')+
-    (restTopics.length?toggleBtn('topics','展开其余主题 '+restTopics.length,'收起其余主题 '+restTopics.length,false,'yt-inline-toggle'):'')+'</div>':'';
-  const topicsBlock=restTopics.length?'<div class="yt-extra" data-yt-extra="topics" hidden>'+restTopics.map(renderTopic).join('')+'</div>':'';
+  const discussion=topics.length?'<section class="yt-section yt-discussion" data-yt-section="discussion"><h4 class="yt-section-title">评论总结</h4>'+topics.map(renderTopic).join('')+'</section>':'';
   const groups=ytCommentGroups(v);
-  const matchedGroup=searching?groups.findIndex(g=>matchesTerms([g.top.text,...g.replies.map(r=>r.text)],terms)):-1;
+  const matchedGroup=terms.length?groups.findIndex(g=>matchesTerms([g.top.text,...g.replies.map(r=>r.text)],terms)):-1;
   const commentsOpen=matchedGroup>=0;
   const limit=commentsOpen?Math.max(30,matchedGroup+1):30;
-  const commentsBlock=groups.length?'<div class="yt-extra yt-comments" data-yt-extra="comments" data-yt-limit="'+limit+'"'+(commentsOpen?'':' hidden')+'>'+ytCommentsHTML(v,limit,terms)+'</div>':'';
   const cN=ytCommentList(v).length;
-  const commentBtn=groups.length?toggleBtn('comments','查看全部评论（'+cN+' 条）','收起全部评论（'+cN+' 条）',commentsOpen,'yt-inline-toggle'):'';
+  const commentsSection=groups.length?'<section class="yt-section yt-comments-section" data-yt-section="comments">'+
+    '<button type="button" class="yt-comments-toggle" data-yt-show="comments" aria-expanded="'+(commentsOpen?'true':'false')+'" aria-controls="ytC-'+id+'">'+
+      '<span class="yt-section-title">全部评论</span><span class="yt-comments-count">'+cN+' 条</span>'+
+      '<span class="yt-comments-action">'+(commentsOpen?'收起':'展开')+'</span>'+ICON_FOLD+'</button>'+
+    '<div class="yt-comments" id="ytC-'+id+'" data-yt-extra="comments" data-yt-limit="'+limit+'"'+(commentsOpen?'':' hidden')+'>'+ytCommentsHTML(v,limit,terms)+'</div>'+
+    '</section>':'';
   const ten=v.tendency;
   const tcls=ten&&ten.label?({'正向':'up','负向':'down','分歧':'split','中性':'mid','证据不足':'weak'}[ten.label]||'mid'):'';
-  const tendencyHTML=ten&&ten.label?'<div class="yt-tendency '+tcls+'"><div><span class="yt-label">总体倾向</span><b class="yt-tlabel">'+esc(ten.label)+'</b></div>'+
+  const tendencyHTML=ten&&ten.label?'<section class="yt-section yt-tendency '+tcls+'" data-yt-section="tendency">'+
+    '<div class="yt-tendency-head"><h4 class="yt-section-title">总体倾向</h4><b class="yt-tlabel">'+esc(ten.label)+'</b></div>'+
     '<p>'+hl(ten.reason||"",terms)+'</p>'+
-    (ten.scope?'<p class="yt-scope">样本范围：'+hl(ten.scope,terms)+'</p>':'')+'</div>':'';
-  const commentArea=commentBtn?'<div class="yt-comment-area">'+commentBtn+'</div>'+commentsBlock:'';
+    (ten.scope?'<p class="yt-scope">样本范围：'+hl(ten.scope,terms)+'</p>':'')+'</section>':'';
   return open+'<div class="yt-side">'+cover+'</div>'+header+toggle+
-    '<div class="yt-detail">'+front+summaryBlock+discussion+topicsBlock+commentArea+tendencyHTML+'</div></article>';
+    '<div class="yt-detail">'+aboutHTML+discussion+commentsSection+tendencyHTML+'</div></article>';
 }
 
 function handleYtAction(act){
@@ -1631,31 +1621,32 @@ document.getElementById("ytPanel").addEventListener("click",e=>{
       extra.dataset.ytLimit=String(next);
       extra.innerHTML=ytCommentsHTML(v,next,queryTerms(ytQuery));
     }
-  }else if(b.dataset.ytShow){
+  }else if(b.dataset.ytShow==="comments"){
     const opened=b.getAttribute("aria-expanded")==="false";
-    card.querySelectorAll("[data-yt-show]").forEach(k=>{
-      const active=k===b&&opened;
-      k.setAttribute("aria-expanded",String(active));
-      if(k.dataset.open&&k.dataset.close){
-        const svg=k.querySelector("svg");
-        k.innerHTML=(svg?svg.outerHTML:"")+esc(active?k.dataset.close:k.dataset.open);
-      }
-    });
-    card.querySelectorAll("[data-yt-extra]").forEach(el=>{ el.hidden=!opened||el.dataset.ytExtra!==b.dataset.ytShow; });
+    b.setAttribute("aria-expanded",String(opened));
+    const label=b.querySelector(".yt-comments-action");
+    if(label) label.textContent=opened?"收起":"展开";
+    const extra=card.querySelector('[data-yt-extra="comments"]');
+    if(extra) extra.hidden=!opened;
   }else if(b.dataset.ytRead){
     const id=b.dataset.ytRead;
     if(STATE.ytRead[id]) delete STATE.ytRead[id]; else STATE.ytRead[id]=1;
     saveState();
     if(ytFilter==="unread"){ renderYouTube(); return; }
+    const nowRead=!!STATE.ytRead[id];
+    card.classList.toggle("read",nowRead);
+    const markLabel=nowRead?"恢复未读":"标为已读";
+    b.setAttribute("aria-pressed",String(nowRead));
+    b.setAttribute("title",markLabel);
+    b.setAttribute("aria-label",markLabel);
+    b.innerHTML=nowRead?ICON_MARK:ICON_CIRCLE;
     const group=b.closest(".yt-daygroup");
-    const v=YOUTUBE_DATA.videos.find(item=>item.videoId===id);
-    const parent=card.parentElement, idx=Array.from(parent.children).indexOf(card);
-    const rankEl=card.querySelector(".yt-rank");
-    card.outerHTML=ytCardHTML(v,rankEl?Number(rankEl.textContent):undefined);
-    const total=parent.children.length, un=total-parent.querySelectorAll(".read").length;
-    group.querySelector(".n").textContent=total+" 个视频"+(un<total?" · 未读 "+un:"");
+    if(group){
+      const parent=card.parentElement, total=parent.children.length, un=total-parent.querySelectorAll(".read").length;
+      const n=group.querySelector(".n");
+      if(n) n.textContent=total+" 个视频"+(un<total?" · 未读 "+un:"");
+    }
     renderYtActs();
-    parent.children[idx].querySelector(".yt-toggle").focus({preventScroll:true});
   }else if(b.dataset.ytFold){
     const d=b.dataset.ytFold;
     const folded=b.closest(".yt-daygroup").classList.toggle("folded");
