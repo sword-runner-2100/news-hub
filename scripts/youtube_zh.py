@@ -43,17 +43,51 @@ def description_key(text):
 
 
 def fields(videos):
-    """先处理标题与简介，再处理分点、评论提炼和热评。禁止修改 titleOriginal。"""
+    """先处理标题与简介，再处理完整总结、评论讨论与已采集评论。禁止修改 titleOriginal。"""
     for v in videos:
-        for key in ("title", "intro", "aiSummary", "summary"):
+        for key in ("title", "intro", "aiSummary"):
             if v.get(key):
                 yield v, key
-    for group, key in (("briefPoints", "s"), ("discussion", "s"),
-                       ("summaryPoints", "s"), ("chapters", "name"), ("topComments", "text")):
+        summary = v.get("summary")
+        if isinstance(summary, dict):
+            for sec in summary.get("sections") or ():
+                if isinstance(sec, dict) and sec.get("text"):
+                    yield sec, "text"
+            for row in summary.get("timeline") or ():
+                if isinstance(row, dict) and row.get("s"):
+                    yield row, "s"
+            for key in ("basisText", "coverage"):
+                if summary.get(key):
+                    yield summary, key
+        tendency = v.get("tendency")
+        if isinstance(tendency, dict):
+            for key in ("reason", "scope"):
+                if tendency.get(key):
+                    yield tendency, key
+        elif v.get("summary") and isinstance(v.get("summary"), str):
+            yield v, "summary"
+    for group, key in (("briefPoints", "s"), ("summaryPoints", "s"), ("chapters", "name"),
+                       ("topComments", "text"), ("comments", "text")):
         for v in videos:
             for row in v.get(group) or ():
                 if isinstance(row, dict) and row.get(key):
                     yield row, key
+    for v in videos:
+        for block in v.get("discussion") or ():
+            if not isinstance(block, dict):
+                continue
+            for key in ("topic",):
+                if block.get(key):
+                    yield block, key
+            if isinstance(block.get("points"), list):
+                for row in block["points"]:
+                    if isinstance(row, dict) and row.get("s"):
+                        yield row, "s"
+                    elif isinstance(row, str) and row:
+                        # 兼容字符串要点：用临时容器参与翻译后回写由调用方完成，暂不修改。
+                        pass
+            if block.get("s"):
+                yield block, "s"
 
 
 def request_zh(text):
@@ -85,6 +119,23 @@ def translate(text, deadline):
     return None
 
 
+
+def request_zh_many(texts):
+    """批量翻译评论碎片：免费网页接口支持多个 q 参数，失败时由调用方降级。"""
+    params = [("client", "dict-chrome-ex"), ("sl", "auto"), ("tl", "zh-CN")]
+    for text in texts:
+        params.append(("q", text[:1500]))
+    req = urllib.request.Request(
+        "https://clients5.google.com/translate_a/t?" + urllib.parse.urlencode(params),
+        headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        data = json.load(resp)
+    if not isinstance(data, list) or len(data) != len(texts):
+        raise ValueError("批量翻译数量不匹配")
+    return [row[0] if isinstance(row, list) and row else (row if isinstance(row, str) else "")
+            for row in data]
+
+
 def pending(videos):
     return list(dict.fromkeys(row[key] for row, key in fields(videos) if needs_translation(row[key])))
 
@@ -106,10 +157,35 @@ def translate_videos(videos, *, workers=4, limit=0, budget=70, cache_path=CACHE_
         missed = missed[:limit]
     if missed:
         deadline = time.monotonic() + budget
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            for src, result in zip(missed, pool.map(lambda s: translate(s, deadline), missed)):
-                if result:
-                    cache[src] = result
+        if len(missed) > 25:
+            # 评论量大时先走多参数批量接口；失败的片段再用逐条翻译收尾。
+            chunks, cur, size = [], [], 0
+            for text in missed:
+                add = len(text) + 1
+                if cur and (size + add > 1500 or len(cur) >= 20):
+                    chunks.append(cur); cur, size = [], 0
+                cur.append(text); size += add
+            if cur:
+                chunks.append(cur)
+            batch_deadline = min(deadline, time.monotonic() + budget * 0.65)
+            def run_chunk(chunk):
+                if time.monotonic() >= batch_deadline:
+                    return []
+                try:
+                    return list(zip(chunk, request_zh_many(chunk)))
+                except (http.client.HTTPException, OSError, ValueError, TypeError, KeyError):
+                    return []
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                for pairs in pool.map(run_chunk, chunks):
+                    for src, result in pairs:
+                        if result and result != src and chinese(result):
+                            cache[src] = result
+            missed = [s for s in missed if not chinese(cache.get(s))]
+        if missed and time.monotonic() < deadline:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                for src, result in zip(missed, pool.map(lambda s: translate(s, deadline), missed)):
+                    if result:
+                        cache[src] = result
         try:
             os.makedirs(os.path.dirname(cache_path), exist_ok=True)
             tmp = cache_path + ".%s.tmp" % os.getpid()

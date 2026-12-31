@@ -152,7 +152,10 @@ def rank_comments(comments, *, limit=5):
             continue
         seen.add(key)
         likes = c.get("likes")
-        rows.append({"text": text, "likes": int(likes) if isinstance(likes, (int, float)) else 0})
+        row = {"text": text, "likes": int(likes) if isinstance(likes, (int, float)) else 0}
+        if c.get("isReply"):
+            row["isReply"] = True
+        rows.append(row)
     rows.sort(key=lambda r: -r["likes"])
     return rows[:limit]
 
@@ -223,17 +226,98 @@ def condense_comment(text, *, max_len=96):
     return best[:max_len]
 
 
+_TOPIC_RULES = (
+    ("价格与税费", re.compile(r"价格|多少钱|便宜|贵|税|关税|运费|性价比|美元|欧元|日元|英镑|折合|划算|成本|利润|贵一倍|两倍")),
+    ("质量与尺寸", re.compile(r"质量|做工|材质|耐用|坏|碎|漏|劣质|垃圾|尺码|尺寸|大小|厘米|偏大|偏小|实物|图片|货不对板")),
+    ("物流与售后", re.compile(r"发货|物流|快递|到货|配送|退款|退货|客服|太慢|送达")),
+    ("真实性与安全", re.compile(r"假|仿|正版|授权|病毒|隐私|安全|后门|骗局|山寨|抄袭|AI|数据")),
+    ("使用与性能", re.compile(r"游戏|主机|运行|流畅|卡顿|屏幕|性能|手柄|电池|充电|续航|难用|好用")),
+    ("历史与文化", re.compile(r"历史|语言|普鲁士|条顿|博物馆|祖先|家族|传统|战争|地名|后裔|流放|文化")),
+    ("玩梗与互动", re.compile(r"笑|梗|哈哈|名场面|演技|剧情|催更|喜欢|爱了|圣诞|新年|生日快乐|感谢|频道|博主|主持|视频")),
+    ("外观与穿搭", re.compile(r"好看|漂亮|可爱|穿搭|衣服|裙子|外套|裤子|鞋子|颜色|款式|毛衣|睡衣")),
+)
+_QUESTION_RE = re.compile(r"[?？]|(?:吗|呢|怎么|为什么|是否|能不能|如何|哪|谁|多少|几时|几)\s*$|(?:请问|求问|有人知道)")
+_POS_RE = re.compile(r"不错|好评|喜欢|爱了|棒|精彩|满意|推荐|值得|划算|便宜|惊喜|超出预期|实用|好用|好看|漂亮|可爱|优秀|流畅|扎实|感谢|支持|完美|厉害|治愈|真值|不差|很好|好玩|有趣|深刻印象|过瘾")
+_COMPARE_RE = re.compile(r"比.{0,14}(?:便宜|贵|慢|快|好|差|多|少|大|小)|(?:贵|便宜)(?:一倍|两倍|很多)|卖(?:到|到|两倍)")
+_JUDGE_RE = re.compile(r"推荐|值得|不值|别买|垃圾|骗局|太贵|离谱|划算|不划算|满意|失望|喜欢|太差|很好")
+_NEG_RE = re.compile(r"垃圾|骗局|失望|太差|很差|糟糕|浪费|不值|别买|不推荐|踩坑|坑人|后悔|退货|退款|难吃|恶心|太慢|坏了|碎了|漏水|不能|不行|失败|愚蠢|荒谬|假货|劣质|虚标|后门|可怕|离谱|不划算|贵了|太贵|没用|不好用|不满意|受潮|故障")
+
+
+def _topic_of(text):
+    for name, pat in _TOPIC_RULES:
+        if pat.search(text):
+            return name
+    return "其他讨论"
+
+
 def build_discussion(comments, *, limit=3):
-    """有效评论 → 精炼的评论讨论条目 [{s}]；没有有效评论时返回空列表。"""
-    rows = rank_comments(comments, limit=12)
-    picked = []
+    """有效评论 → 按讨论主题归类的要点 [{topic, points:[{s}]}]。
+
+    只做截取和归类，不编造立场；没有有效评论时返回空列表。
+    人工整理的 discussion 由 update_youtube 保护，不会自动覆盖。
+    """
+    rows = rank_comments(comments, limit=24)
+    groups = {}
+    picked_all = []
     for row in rows:
         short = condense_comment(row.get("text"))
         if len(short) < 8 or not _has_content(short):
             continue
-        if any(_similar(short, old) for old in picked):
+        if any(_similar(short, old) for old in picked_all):
             continue
-        picked.append(short)
-        if len(picked) >= limit:
-            break
-    return [{"s": short} for short in picked]
+        picked_all.append(short)
+        groups.setdefault(_topic_of(short), []).append({"s": short})
+    topics = sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    out = []
+    for name, points in topics[:limit]:
+        out.append({"topic": name, "points": points[:3]})
+    if not out and picked_all:
+        out.append({"topic": "评论讨论", "points": [{"s": x} for x in picked_all[:3]]})
+    return out
+
+
+def build_tendency(comments, *, total_comments=None, fetched=None, reactions=0):
+    """按可追溯评论给出总体倾向草稿。提问、比价、玩梗不当作肯定/否定。"""
+    rows = rank_comments(comments, limit=400)
+    pos = neg = neutral = 0
+    for r in rows:
+        text = r["text"]
+        if _QUESTION_RE.search(text):
+            neutral += 1
+            continue
+        # 历史/文化分享、单纯比价本身不代表肯定或否定。
+        topic = _topic_of(text)
+        if topic == "历史与文化":
+            neutral += 1
+            continue
+        if _COMPARE_RE.search(text) and not _JUDGE_RE.search(text):
+            neutral += 1
+            continue
+        p = bool(_POS_RE.search(text))
+        n = bool(_NEG_RE.search(text))
+        # 反讽/否定表达里常见“好…好…”或“不”前缀，交给负向词优先。
+        if n and not p:
+            neg += 1
+        elif p and not n:
+            pos += 1
+        else:
+            neutral += 1
+    valid = len(rows)
+    if valid < 3:
+        label, reason = "证据不足", "有效评论不足 3 条，不足以判断总体倾向。"
+    elif pos >= 2 and neg >= 2 and min(pos, neg) / max(pos, neg) >= 0.5:
+        label, reason = "分歧", f"评论中既有肯定（约 {pos} 条）也有批评（约 {neg} 条），存在明显分歧。"
+    elif pos >= 3 and pos >= neg * 2:
+        label, reason = "正向", f"有效评论中肯定意见占多数（约 {pos} 条），批评较少（约 {neg} 条）。"
+    elif neg >= 3 and neg >= pos * 2:
+        label, reason = "负向", f"有效评论中批评或质疑占多数（约 {neg} 条），肯定较少（约 {pos} 条）。"
+    else:
+        label = "中性"
+        reason = f"评论以提问、比价、玩梗或中性分享为主（约 {neutral} 条），未形成明确的正负倾向。"
+    scope = f"有效评论 {valid} 条（含回复 {sum(1 for r in rows if r.get('isReply'))} 条）"
+    if total_comments is not None:
+        scope += f"；该视频显示评论总数 {total_comments} 条"
+    if reactions:
+        scope += f"，另有 {reactions} 条仅表情/无可译文本未计入"
+    scope += "。"
+    return {"label": label, "reason": reason, "scope": scope}

@@ -126,8 +126,12 @@ class WriteTests(unittest.TestCase):
     def test_returning_video_survives_expiry_with_review(self):
         old_date = (date.fromisoformat(news.today()) - timedelta(days=20)).isoformat()
         old = dict(videoId="a", title="开箱", fetchedAt=old_date, views=100,
-                   intro="人工总结", briefPoints=[dict(s="人工分点")],
-                   briefSource="transcript", discussion=[dict(s="评论提炼")])
+                   intro="人工总结", briefSource="transcript",
+                   summary={"basis": "transcript", "basisText": "依据：字幕", "coverage": "覆盖",
+                            "sections": [{"label": "过程", "text": "人工分点"}], "timeline": []},
+                   discussion=[{"topic": "主题", "points": [{"s": "评论提炼"}]}],
+                   tendency={"label": "中性", "reason": "理由", "scope": "样本 5 条"},
+                   comments=[{"text": "人工评论内容", "likes": 2}])
         self.page.write_text(sample("YOUTUBE", {"videos": [old]}), encoding="utf-8")
         html = self.run_update(youtube, {"videos": [dict(videoId="a", title="开箱",
                                                           intro="Auto draft", briefAuto=True)]},
@@ -135,8 +139,10 @@ class WriteTests(unittest.TestCase):
         videos = files.read_block(html, "YOUTUBE_DATA")[0]["videos"]
         self.assertEqual(len(videos), 1)
         self.assertEqual(videos[0]["intro"], old["intro"])
-        self.assertEqual(videos[0]["briefPoints"], old["briefPoints"])
+        self.assertEqual(videos[0]["summary"], old["summary"])
         self.assertEqual(videos[0]["discussion"], old["discussion"])
+        self.assertEqual(videos[0]["tendency"], old["tendency"])
+        self.assertEqual(videos[0]["comments"], old["comments"])
         self.assertEqual(videos[0]["fetchedAt"], news.today())
         self.assertEqual(videos[0]["views"], 100)
 

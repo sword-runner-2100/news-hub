@@ -143,3 +143,12 @@ Python 测试用标准库。`--check-js` 需要 Node，静态校验不会执行�
   核实后写入；法国案例中流量与消费额口径不一致的 60% 降幅等数字已删除，不含真假判定、满意度套话或乱码。
 - **测试**：unittest 74 项、`validate_page.py --check-js`、`check_baseline.py --self-test`、Chrome 下
   `test_reader.cjs`、`test_browser_features.cjs` 与新增 `test_youtube_cards.cjs`（桌面 1320、移动 390）。
+
+## 2026-12-31 第六轮：空卡补全、完整总结、更多评论与总体倾向（DeepSeek）
+
+- **根因排查**：`ePNPhPNfXyQ` 的旧简介全是社交/商务链接与版权声明，被清洗规则整段丢弃；`DRJKaAK0IqI` 简介只有 @ 账号标签、评论全是表情；`5IBHOJ1sP64` 简介为空、评论为德语且旧流程只保留 5 条且译错。全量层面：旧流程每视频只取 5 条热评、无回复，部分日韩含汉字评论被错误当作中文跳过翻译，8 条标题为机翻误译（KXl/gXW/3d5/7ud/cudE/BOrh/yy02/dPvp），部分封面 OCR 译文与图不符或被叠加成残句。
+- **数据与页面**：`YOUTUBE_DATA.videos[]` 使用 `summary`（`basis` / `basisText` / `coverage` / `sections` / `timeline`）、`discussion`（`{topic, points}` 主题结构）、`tendency`（正向/负向/中性/分歧/证据不足 + 理由 + 样本范围）、`comments`（全部采集并翻译的有效评论，含 `isReply`）、`commentStats`；`stats` 区分视频总数与有效评论样本。卡片默认展示简短导语与依据覆盖、至多 2 个主题的讨论和独立倾向框；完整总结（过程/细节/结论与时间点）默认收起可展开，其余主题可展开，全部评论分页每页 6 条；搜索覆盖所有字段，命中隐藏总结或评论时自动展开到对应页。
+- **评论与倾向**：通过 YouTube Data API v3 补抓 68 条视频的详情、评论与回复（67 条可读取，`xFA8fsQ8KUs` 返回 404 沿用原页面 3 条热评），批量翻译为中文并过滤推广/纯表情/无有效文本；有效评论 8944 条（含回复 2066 条），原为 182 条、0 回复。倾向仅基于评论；作者评分不计入；提问、比价、历史分享不计正负。
+- **纠错**：KXlqzUaET8w、gXWYJ_ghc0U、3d5TR2JajcE、7udCHTBT_eQ、cudE_B-K4pM、BOrh4En6i0w、yy02wZrLtS0（Napoleon Dynamite 保留专名）、dPvpngOxV6Y（去除“发表于 3 小时前”）标题/导语已按原文修正；ePN/yy02/CNW/JoK/6aN 等封面译文纠正，无法核实的残句清空。`7udCHTBT_eQ` 的 91 赞长帖经 API 核实为创作者本人留言，不计入观众评价；`PgO7NnOpFEI` 任天堂仿制品质疑可在评论追溯，作者评分不进倾向，回归倾向为中性；`6aN7dHi5iyk` 历史/身份讨论回归倾向为中性。
+- **依据与限制**：本机匿名访问 YouTube 仍要求登录，无法取得视频画面与音频，未绕过限制；字幕通道也不可用。因此按依据分层标注：字幕分段要点 19 条、简介与作者章节/原文 42 条、简介+评论 2 条、评论 1 条、元数据+评论 3 条、沿用旧记录 1 条；其中 26 条带时间点（19 条字幕时间点 + 7 条作者章节）。未使用付费模型。
+- **测试**：unittest 76 项、`validate_page.py --check-js`、`check_baseline.py` 57 项及 `--self-test`、`test_reader.cjs`、`test_browser_features.cjs`、`test_youtube_cards.cjs`（桌面+移动）全部通过。

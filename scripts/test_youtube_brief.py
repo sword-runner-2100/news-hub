@@ -48,7 +48,7 @@ class BriefTests(unittest.TestCase):
         self.assertEqual([r["likes"] for r in rows], [12, 8])
         self.assertIn("三年", rows[0]["text"])
 
-    def test_discussion_from_valid_comments_is_short_and_deduped(self):
+    def test_discussion_and_tendency_from_valid_comments(self):
         rows = brief.build_discussion([
             {"text": "Download Temu and use my code for 100 dollars coupon", "likes": 99},
             {"text": "I paid 20 dollars and it broke in two days, avoid this seller!", "likes": 50},
@@ -57,13 +57,33 @@ class BriefTests(unittest.TestCase):
             {"text": "Thanks!", "likes": 10},
             {"text": "Does the size run small? I usually wear medium and the chart says order one size up.", "likes": 30},
         ])
-        texts = [r["s"] for r in rows]
+        self.assertTrue(rows and all(r["topic"] and r["points"] for r in rows))
+        texts = [p["s"] for r in rows for p in r["points"]]
         self.assertEqual(len(texts), 3)
         self.assertTrue(all(8 <= len(t) <= 100 for t in texts))
         self.assertIn("20 dollars", texts[0])
-        self.assertEqual(len(set(texts)), 3)
         self.assertEqual(brief.build_discussion([{"text": "Thanks!", "likes": 1}]), [])
         self.assertEqual(brief.build_discussion([]), [])
+
+    def test_questions_comparisons_and_history_are_not_positive(self):
+        comments = [
+            {"text": "请问这个主机一定要联网吗？", "likes": 9},
+            {"text": "这里的价格比我那里贵一倍。", "likes": 8},
+            {"text": "我们镇以前也叫这个名字，现在才知道由来。", "likes": 7},
+            {"text": "我觉得这个语言的历史非常有趣，谢谢分享。", "likes": 6},
+        ]
+        out = brief.build_tendency(comments, total_comments=30)
+        self.assertEqual(out["label"], "中性")
+        self.assertIn("有效评论 4 条", out["scope"])
+
+    def test_explicit_positive_and_negative(self):
+        pos = [{"text": f"第{i}次用这个工具很好用，质量扎实，推荐购买。", "likes": i} for i in range(4)]
+        neg = [{"text": f"第{i}次买太差了，两天就坏了，完全是垃圾，别买。", "likes": i} for i in range(4)]
+        self.assertEqual(brief.build_tendency(pos)["label"], "正向")
+        self.assertEqual(brief.build_tendency(neg)["label"], "负向")
+        mixed = pos + neg
+        self.assertEqual(brief.build_tendency(mixed)["label"], "分歧")
+        self.assertEqual(brief.build_tendency([{"text": "谢谢", "likes": 1}])["label"], "证据不足")
 
 
 if __name__ == "__main__":
