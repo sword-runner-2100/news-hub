@@ -44,8 +44,8 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-from youtube_brief import (brief_from_description, brief_from_transcript, build_discussion,
-                           build_tendency, clean_description, rank_comments, valid_comment)
+from youtube_brief import (author_key, brief_from_description, brief_from_transcript, build_discussion,
+                           build_tendency, clean_description, comment_stats, rank_comments, valid_comment)
 from youtube_zh import description_key, translate_videos
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -389,8 +389,8 @@ def fetch_video_details(ids, key):
     return out
 
 
-def fetch_comments(video_id, key, max_n=200):
-    """拉取热门评论（relevance 前 max_n 条）及其回复；失败返回空列表。"""
+def fetch_comments(video_id, key, max_n=200, channel_id=""):
+    """拉取热门评论（relevance 前 max_n 条）及回复，保留作者哈希与创作者标记；失败返回空列表。"""
     comments = []
     token = None
     pages = 0
@@ -408,12 +408,22 @@ def fetch_comments(video_id, key, max_n=200):
             sn = (((it.get("snippet") or {}).get("topLevelComment") or {}).get("snippet") or {})
             text = re.sub(r"https?://\S+", "", (sn.get("textDisplay") or "")).strip()
             if text:
-                comments.append({"text": text, "orig": text, "likes": int(sn.get("likeCount") or 0)})
+                cid = (sn.get("authorChannelId") or {}).get("value", "")
+                row = {"text": text, "orig": text, "likes": int(sn.get("likeCount") or 0),
+                       "authorKey": author_key(cid)}
+                if channel_id and cid == channel_id:
+                    row["creator"] = True
+                comments.append(row)
             for r in ((it.get("replies") or {}).get("comments") or []):
                 rsn = (r.get("snippet") or {})
                 rt = re.sub(r"https?://\S+", "", (rsn.get("textDisplay") or "")).strip()
                 if rt:
-                    comments.append({"text": rt, "orig": rt, "likes": int(rsn.get("likeCount") or 0), "isReply": True})
+                    rcid = (rsn.get("authorChannelId") or {}).get("value", "")
+                    row = {"text": rt, "orig": rt, "likes": int(rsn.get("likeCount") or 0),
+                           "isReply": True, "authorKey": author_key(rcid)}
+                    if channel_id and rcid == channel_id:
+                        row["creator"] = True
+                    comments.append(row)
             if len(comments) >= max_n:
                 break
         token = data.get("nextPageToken")
@@ -471,13 +481,14 @@ def summarize_video(v, key, *, caption_deadline=None):
         coverage = "平台简介原文" + ("及作者在简介中标注的章节" if timeline else "") + "；未核实全片画面与音频"
         brief_source = "description" if parts else "metadata"
 
-    comments = fetch_comments(v["videoId"], key)
+    channel_id = sn.get("channelId") or ""
+    comments = fetch_comments(v["videoId"], key, channel_id=channel_id)
     ranked = rank_comments(comments, limit=200)
     total_comments = int(stats.get("commentCount") or 0)
     reactions = max(0, len(comments) - len(ranked))
     discussion = build_discussion(comments)
     tendency = build_tendency(ranked, total_comments=total_comments, fetched=len(comments), reactions=reactions)
-    replies = sum(1 for c in ranked if c.get("isReply"))
+    cstats = comment_stats(ranked, total=total_comments, fetched=len(comments), reactions=reactions)
 
     return {
         "videoId": v["videoId"],
@@ -496,8 +507,7 @@ def summarize_video(v, key, *, caption_deadline=None):
         "discussion": discussion,
         "tendency": tendency,
         "comments": ranked,
-        "commentStats": {"total": total_comments, "fetched": len(comments), "valid": len(ranked),
-                          "replies": replies, "reactions": reactions},
+        "commentStats": cstats,
         "briefAuto": True,
         "transcriptText": transcript_text,
     }

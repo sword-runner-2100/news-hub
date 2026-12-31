@@ -30,6 +30,7 @@ import re
 import sys
 from datetime import datetime, timedelta, timezone
 
+from youtube_brief import build_tendency, refresh_comment_stats
 from youtube_zh import chinese, description_key, translate_videos
 
 from page_io import (backup_page, balanced_object, eval_js_object, inline_json, read_block,
@@ -212,8 +213,10 @@ def main():
         translate_videos([v for v in incoming if not v.get("exclude")], budget=50)
 
     changed = []
+    auto_tendency = set()
     for nv in incoming:
         vid = nv.get("videoId")
+        was_auto = bool(nv.get("briefAuto"))
         # 排除标记：搜索噪声（如斯拉夫语 "temu" 词形巧合、纯引流标签）直接从页面剔除
         if nv.get("exclude"):
             if old.pop(vid, None) is not None:
@@ -225,7 +228,13 @@ def main():
             # 新上榜视频：以今天作为它的分组日（页面上出现在今天的块里）
             nv["fetchedAt"] = today
             changed.append(vid)
+            if was_auto:
+                auto_tendency.add(vid)
         else:
+            curated_old = bool(ov.get("intro") or ov.get("summary") or ov.get("discussion")
+                               or ov.get("comments") or ov.get("tendency"))
+            if was_auto and not curated_old:
+                auto_tendency.add(vid)
             nv["fetchedAt"] = ov["fetchedAt"] if ov["fetchedAt"] >= cutoff else today
             carry_summary(ov, nv)
             # 离线补写摘要的条目可能只带标题和新摘要，保留未提供的统计信息。
@@ -247,6 +256,13 @@ def main():
         # 也处理没有再次进入搜索结果的历史视频。新条目已在上面重试过。
         fresh = {v.get("videoId") for v in incoming}
         translate_videos([v for v in merged if v["videoId"] not in fresh], budget=35)
+    for row in merged:
+        refresh_comment_stats(row)
+        if row["videoId"] in auto_tendency:
+            cs = row.get("commentStats") or {}
+            row["tendency"] = build_tendency(row.get("comments") or [],
+                                             total_comments=row.get("commentCount", cs.get("total", 0)),
+                                             fetched=cs.get("fetched"), reactions=cs.get("reactions", 0))
     if before == json.dumps(merged, sort_keys=True, ensure_ascii=False):
         print("[OK] 没有检测到变化，页面未改动")
         return

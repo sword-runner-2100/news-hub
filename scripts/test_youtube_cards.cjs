@@ -37,7 +37,7 @@ async function check(browser, viewport, mobile) {
     return bad;
   });
   assert.deepEqual(mismatches, []);
-  assert.match(await p.locator('#ytStats').innerText(), /共 68 个视频；67 个有有效评论样本/);
+  assert.match(await p.locator('#ytStats').innerText(), /共 68 个视频；67 个有评论样本：平台显示评论总数 20749 条；本页展示 8944 条.*纳入分析 8537 条 \/ 7571 位去重观众/);
   if (mobile) {
     const first = p.locator('.yt-card').first();
     const introBox = await first.locator('.yt-intro').boundingBox();
@@ -52,7 +52,7 @@ async function check(browser, viewport, mobile) {
   assert.ok(s.includes('总体倾向') && s.includes('中性'));
   assert.ok(!s.includes('分歧'));
   const tz = await p.locator('.yt-card[data-yt-id="TZv0yEbRUh8"]').innerText();
-  for (const word of ['低价补贴', '法国', '税费', '15 厘米', '分歧', '有效评论 130 条']) assert.ok(tz.includes(word), 'TZv0yEbRUh8 缺少: ' + word);
+  for (const word of ['低价补贴', '法国', '税费', '15 厘米', '分歧', '纳入分析的观众样本 105 条评论、69 位去重观众']) assert.ok(tz.includes(word), 'TZv0yEbRUh8 缺少: ' + word);
   assert.ok(!tz.includes('六成'));
   const tzCardDefault = p.locator('.yt-card[data-yt-id="TZv0yEbRUh8"]');
   await tzCardDefault.locator('[data-yt-show="summary"]').click();
@@ -62,16 +62,22 @@ async function check(browser, viewport, mobile) {
   const pg = await p.locator('.yt-card[data-yt-id="PgO7NnOpFEI"]').innerText();
   assert.ok(pg.includes('总体倾向') && pg.includes('中性'));
   assert.ok(!pg.includes('2/10') && !pg.includes('7 分'));
+  assert.ok(pg.includes('创作者评论与反讽玩梗') && pg.includes('42 条评论、42 位去重观众'));
+  assert.ok(pg.includes('创作者') || (await p.locator('.yt-card[data-yt-id="PgO7NnOpFEI"] .yt-cbadge').count()) > 0);
+  const ibTextDefault = await p.locator('.yt-card[data-yt-id="5IBHOJ1sP64"]').innerText();
+  assert.ok(ibTextDefault.includes('词语与发音玩梗') && ibTextDefault.includes('反讽') && ibTextDefault.includes('173 条评论、162 位去重观众'));
   const pr = await p.locator('.yt-card[data-yt-id="6aN7dHi5iyk"]').innerText();
-  assert.ok(pr.includes('历史与家族记忆') && pr.includes('身份与语言争议'));
+  assert.ok(pr.includes('家族口述史与个人记忆') && pr.includes('历史归责与争议史实'));
+  assert.ok(pr.includes('不能把任一说法当定论') && pr.includes('174 条评论、125 位去重观众'));
   assert.ok(/总体倾向\s*中性/.test(pr));
   const ep = await p.locator('.yt-card[data-yt-id="ePNPhPNfXyQ"]').innerText();
   assert.ok(ep.includes('Zack Dih') && ep.includes('玩梗') && ep.includes('证据不足'));
-  assert.ok(ep.includes('观看 Zack Dih Films 广告视频后的反应') && ep.includes('电影名场面'));
+  assert.ok(ep.includes('观看 Zack Dih Films 广告视频后的反应') && ep.includes('简直是大片/名场面'));
   assert.ok(!ep.includes('reaction') && !ep.includes('绝对影院') && !ep.includes('看后反应'));
   const epTop = p.locator('.yt-card[data-yt-id="ePNPhPNfXyQ"]');
   assert.equal(await epTop.locator('[data-yt-show="summary"]').count(), 0);
   assert.ok(!ep.includes('完整总结'));
+  assert.ok(ep.includes('粉丝玩梗与互动') && ep.includes('反讽套话') && ep.includes('218 条评论、209 位去重观众'));
   const ibCard = p.locator('.yt-card[data-yt-id="5IBHOJ1sP64"]');
   const ib = await ibCard.innerText();
   assert.ok(ib.includes('据观众讨论') && (ib.includes('Wurst/Gorke') || ib.includes('Worst/Gorke')));
@@ -86,6 +92,12 @@ async function check(browser, viewport, mobile) {
   assert.ok(dr.includes('证据不足') && dr.includes('表情') && !dr.includes('查看全部评论'));
   assert.equal(await drCard.locator('[data-yt-show="summary"]').count(), 0);
   assert.ok(!dr.includes('完整总结'));
+  // 0SL 两个讨论主题不再重复讲衣帽间/优惠码。
+  const zCard = p.locator('.yt-card[data-yt-id="0SL1ARoWqrY"]');
+  const zText = await zCard.locator('.yt-discussion').innerText();
+  assert.ok(zText.includes('优惠码与视频节奏') && zText.includes('皮夹克与饰品评价'));
+  assert.equal((zText.match(/衣帽间/g) || []).length, 1);
+  assert.ok((zText.match(/优惠码/g) || []).length <= 2);
   // 二组复核采纳：价格、温标、清单章节、仿版、来源矛盾。
   const r0 = p.locator('.yt-card[data-yt-id="0SL1ARoWqrY"]');
   const r0Text = await r0.innerText();
@@ -130,7 +142,7 @@ async function check(browser, viewport, mobile) {
   const epExtra = epCard.locator('.yt-extra[data-yt-extra="comments"]');
   assert.equal(await epExtra.isVisible(), true);
   assert.equal(await epExtra.locator('.yt-cgroup').count(), 30);
-  assert.match(await epExtra.locator('.yt-cmeta').innerText(), /共 220 条有效评论：193 个主楼、27 条回复/);
+  assert.match(await epExtra.locator('.yt-cmeta').innerText(), /平台显示评论总数 1162 条 · 本页展示 220 条（193 个主楼、27 条回复）· 纳入分析的观众样本 218 条 \/ 209 位（已剔除创作者 0 条、译文存疑 2 条）/);
   assert.ok(await epExtra.locator('.yt-replies .yt-hc.is-reply').count() > 0);
   assert.ok((await epExtra.innerText()).includes('译文存疑'));
   assert.ok((await epExtra.innerText()).includes('Feels how it how feels it feels feelings feel'));

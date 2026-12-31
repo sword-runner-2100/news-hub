@@ -278,6 +278,24 @@ def run_checks(files):
         ((s_vid.get("tendency") or {}).get("label") == "中性")
         and ((byid.get("TZv0yEbRUh8") or {}).get("tendency") or {}).get("label") == "分歧"
         and ((byid.get("JoK-YVPUAG8") or {}).get("tendency") or {}).get("label") == "中性")
+    cc = [((v.get("commentStats") or {}), v) for v in vids]
+    chk("评论统计区分平台总数、展示数与纳入分析去重观众样本",
+        all(st.get("analyzedComments") == st.get("displayed", 0) - st.get("creatorExcluded", 0) - st.get("uncertainExcluded", 0)
+            and st.get("analyzedViewers", 0) <= st.get("analyzedComments", 0)
+            and (v["videoId"] == "xFA8fsQ8KUs" or "纳入分析的观众样本" in (v.get("tendency") or {}).get("scope", ""))
+            for st, v in cc)
+        and ((byid.get("ePNPhPNfXyQ") or {}).get("commentStats") or {}).get("displayed") == 220
+        and ((byid.get("ePNPhPNfXyQ") or {}).get("commentStats") or {}).get("analyzedComments", 0) < 220
+        and ((byid.get("PgO7NnOpFEI") or {}).get("commentStats") or {}).get("creatorExcluded") == 1
+        and ((byid.get("5IBHOJ1sP64") or {}).get("commentStats") or {}).get("creatorExcluded", 0) >= 1)
+    chk("第三路评论复核：反讽归属、0SL 去重与争议归属",
+        any(c.get("creator") for c in ((byid.get("PgO7NnOpFEI") or {}).get("comments") or []))
+        and "创作者本人" in json.dumps(byid.get("PgO7NnOpFEI"), ensure_ascii=False)
+        and "反讽" in json.dumps(byid.get("ePNPhPNfXyQ"), ensure_ascii=False)
+        and "波拉布斯拉夫人" in json.dumps(byid.get("6aN7dHi5iyk"), ensure_ascii=False)
+        and "不能把任一说法当定论" in json.dumps(byid.get("6aN7dHi5iyk"), ensure_ascii=False)
+        and "家族口述史与个人记忆" in json.dumps(byid.get("6aN7dHi5iyk"), ensure_ascii=False)
+        and "皮夹克与饰品评价" in json.dumps(byid.get("0SL1ARoWqrY"), ensure_ascii=False))
     chk("视频全量覆盖：导语/来源说明/倾向与有效评论样本",
         all(v.get("intro") and isinstance(v.get("summary"), dict)
             and v["summary"].get("basisText") and v["summary"].get("coverage") and v.get("tendency") for v in vids)

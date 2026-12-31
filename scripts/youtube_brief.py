@@ -5,6 +5,7 @@
 只做清洗、截取和过滤：不调用任何模型或付费服务，不编造视频里没有的情节。
 生成后的结果可由人工校对覆盖，update_youtube 会按 videoId 保护整理过的字段。
 """
+import hashlib
 import re
 
 URL_RE = re.compile(r"https?://\S+|www\.\S+|\b[\w-]+\.(?:com|net|org|jp|br|ly|me|tv)/?\S*", re.I)
@@ -159,6 +160,10 @@ def rank_comments(comments, *, limit=5):
             row["orig"] = c["orig"].strip()
         if c.get("uncertain"):
             row["uncertain"] = True
+        if c.get("creator"):
+            row["creator"] = True
+        if isinstance(c.get("authorKey"), str) and c["authorKey"]:
+            row["authorKey"] = c["authorKey"]
         rows.append(row)
     rows.sort(key=lambda r: -r["likes"])
     return rows[:limit]
@@ -264,7 +269,7 @@ def build_discussion(comments, *, limit=3):
     groups = {}
     picked_all = []
     for row in rows:
-        if row.get("uncertain"):
+        if row.get("uncertain") or row.get("creator"):
             continue
         short = condense_comment(row.get("text"))
         if len(short) < 8 or not _has_content(short):
@@ -282,11 +287,62 @@ def build_discussion(comments, *, limit=3):
     return out
 
 
+def author_key(channel_id):
+    """把频道/作者 ID 转成短哈希，仅用于去重计数，不保存原始 ID。"""
+    return "a" + hashlib.sha1((channel_id or "").encode("utf-8")).hexdigest()[:10] if channel_id else ""
+
+
+def comment_stats(comments, *, total=0, fetched=None, reactions=0):
+    """统计平台评论总数、本页展示数与真正纳入分析的观众样本。"""
+    rows = [c for c in (comments or []) if isinstance(c, dict)]
+    displayed = len(rows)
+    top_level = sum(1 for c in rows if not c.get("isReply"))
+    replies = displayed - top_level
+    creator = sum(1 for c in rows if c.get("creator"))
+    uncertain = sum(1 for c in rows if c.get("uncertain") and not c.get("creator"))
+    analyzed = [c for c in rows if not c.get("creator") and not c.get("uncertain")]
+    viewers = len({c.get("authorKey") or ("t" + hashlib.sha1(str(c.get("text") or "").encode("utf-8")).hexdigest()[:10])
+                   for c in analyzed})
+    return {"total": int(total or 0), "fetched": int(fetched if fetched is not None else displayed),
+            "displayed": displayed, "topLevel": top_level, "replies": replies,
+            "analyzedComments": len(analyzed), "analyzedViewers": viewers,
+            "creatorExcluded": creator, "uncertainExcluded": uncertain, "reactions": int(reactions or 0)}
+
+
+def scope_text(st, *, legacy=False):
+    if legacy:
+        return ("平台当前返回 404，无法核对评论总数；沿用旧记录展示 %d 条热评（作者身份无法核验，按旧记录纳入倾向分析）。"
+                % st["displayed"])
+    if st["displayed"]:
+        text = ("平台显示评论总数 %d 条；本页展示已采集评论 %d 条（顶层 %d 条、回复 %d 条）；"
+                "纳入分析的观众样本 %d 条评论、%d 位去重观众（已剔除创作者本人评论 %d 条、译文存疑 %d 条）。"
+                % (st["total"], st["displayed"], st["topLevel"], st["replies"], st["analyzedComments"],
+                   st["analyzedViewers"], st["creatorExcluded"], st["uncertainExcluded"]))
+        if st.get("reactions"):
+            text += "另有 %d 条仅表情或无可译文本未展示。" % st["reactions"]
+        return text
+    if st["total"]:
+        return ("平台显示评论总数 %d 条；本页展示有效文字评论 0 条（采集到 %d 条仅表情/符号反应）；"
+                "纳入分析的观众样本 0 条、0 位；无法判断立场。" % (st["total"], st.get("reactions", 0)))
+    return "未能采集到该视频的评论；纳入分析的观众样本 0 条、0 位。"
+
+
+def refresh_comment_stats(video):
+    """按当前评论列表刷新 commentStats 与倾向样本范围；保留人工倾向结论。"""
+    cs = video.get("commentStats") or {}
+    st = comment_stats(video.get("comments") or [], total=cs.get("total", video.get("commentCount", 0)),
+                       fetched=cs.get("fetched"), reactions=cs.get("reactions", 0))
+    video["commentStats"] = st
+    if isinstance(video.get("tendency"), dict):
+        video["tendency"]["scope"] = scope_text(st, legacy=(video.get("videoId") == "xFA8fsQ8KUs"))
+    return st
+
+
 def build_tendency(comments, *, total_comments=None, fetched=None, reactions=0):
-    """按可追溯评论给出总体倾向草稿。提问、比价、玩梗不当作肯定/否定。"""
-    rows = rank_comments(comments, limit=400)
-    uncertain = sum(1 for r in rows if r.get("uncertain"))
-    rows = [r for r in rows if not r.get("uncertain")]
+    """按可追溯评论给出总体倾向草稿。创作者本人、译文存疑、提问、比价、玩梗不算肯定/否定。"""
+    all_rows = rank_comments(comments, limit=400)
+    st = comment_stats(all_rows, total=total_comments or 0, fetched=fetched, reactions=reactions)
+    rows = [r for r in all_rows if not r.get("creator") and not r.get("uncertain")]
     pos = neg = neutral = 0
     for r in rows:
         text = r["text"]
@@ -303,7 +359,6 @@ def build_tendency(comments, *, total_comments=None, fetched=None, reactions=0):
             continue
         p = bool(_POS_RE.search(text))
         n = bool(_NEG_RE.search(text))
-        # 反讽/否定表达里常见“好…好…”或“不”前缀，交给负向词优先。
         if n and not p:
             neg += 1
         elif p and not n:
@@ -312,22 +367,14 @@ def build_tendency(comments, *, total_comments=None, fetched=None, reactions=0):
             neutral += 1
     valid = len(rows)
     if valid < 3:
-        label, reason = "证据不足", "有效评论不足 3 条，不足以判断总体倾向。"
+        label, reason = "证据不足", "纳入分析的有效观众评论不足 3 条，不足以判断总体倾向。"
     elif pos >= 2 and neg >= 2 and min(pos, neg) / max(pos, neg) >= 0.5:
-        label, reason = "分歧", f"评论中既有肯定（约 {pos} 条）也有批评（约 {neg} 条），存在明显分歧。"
+        label, reason = "分歧", f"观众评论中既有肯定（约 {pos} 条）也有批评（约 {neg} 条），存在明显分歧。"
     elif pos >= 3 and pos >= neg * 2:
-        label, reason = "正向", f"有效评论中肯定意见占多数（约 {pos} 条），批评较少（约 {neg} 条）。"
+        label, reason = "正向", f"观众评论中肯定意见占多数（约 {pos} 条），批评较少（约 {neg} 条）。"
     elif neg >= 3 and neg >= pos * 2:
-        label, reason = "负向", f"有效评论中批评或质疑占多数（约 {neg} 条），肯定较少（约 {pos} 条）。"
+        label, reason = "负向", f"观众评论中批评或质疑占多数（约 {neg} 条），肯定较少（约 {pos} 条）。"
     else:
         label = "中性"
-        reason = f"评论以提问、比价、玩梗或中性分享为主（约 {neutral} 条），未形成明确的正负倾向。"
-    scope = f"有效评论 {valid} 条（含回复 {sum(1 for r in rows if r.get('isReply'))} 条）"
-    if total_comments is not None:
-        scope += f"；该视频显示评论总数 {total_comments} 条"
-    if reactions:
-        scope += f"，另有 {reactions} 条仅表情/无可译文本未计入"
-    if uncertain:
-        scope += f"，另有 {uncertain} 条译文存疑未纳入分析"
-    scope += "。"
-    return {"label": label, "reason": reason, "scope": scope}
+        reason = f"观众评论以提问、比价、玩梗或中性分享为主（约 {neutral} 条），未形成明确的正负倾向。"
+    return {"label": label, "reason": reason, "scope": scope_text(st)}

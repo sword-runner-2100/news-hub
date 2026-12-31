@@ -74,7 +74,7 @@ class BriefTests(unittest.TestCase):
         ]
         out = brief.build_tendency(comments, total_comments=30)
         self.assertEqual(out["label"], "中性")
-        self.assertIn("有效评论 4 条", out["scope"])
+        self.assertIn("纳入分析的观众样本 4 条评论、4 位去重观众", out["scope"])
 
     def test_explicit_positive_and_negative(self):
         pos = [{"text": f"第{i}次用这个工具很好用，质量扎实，推荐购买。", "likes": i} for i in range(4)]
@@ -84,6 +84,18 @@ class BriefTests(unittest.TestCase):
         mixed = pos + neg
         self.assertEqual(brief.build_tendency(mixed)["label"], "分歧")
         self.assertEqual(brief.build_tendency([{"text": "谢谢", "likes": 1}])["label"], "证据不足")
+
+    def test_creator_comments_are_excluded_from_analysis(self):
+        rows = [
+            {"text": "这是创作者本人的说明，不计入观众立场。", "likes": 99, "creator": True, "authorKey": "a-creator"},
+            {"text": "这个工具很好用，质量扎实，推荐购买。", "likes": 9, "authorKey": "a-viewer1"},
+            {"text": "请问它需要连接网络吗？", "likes": 3, "authorKey": "a-viewer2"},
+        ]
+        flat = " ".join(x["s"] for t in brief.build_discussion(rows) for x in t["points"])
+        self.assertNotIn("创作者本人", flat)
+        out = brief.build_tendency(rows, total_comments=40)
+        self.assertIn("纳入分析的观众样本 2 条评论、2 位去重观众", out["scope"])
+        self.assertIn("创作者本人评论 1 条", out["scope"])
 
     def test_uncertain_comments_are_not_used_in_analysis(self):
         rows = [
@@ -96,8 +108,8 @@ class BriefTests(unittest.TestCase):
         self.assertNotIn("Speed", flat)
         self.assertNotIn("语义不明", flat)
         scope = brief.build_tendency(rows)["scope"]
-        self.assertIn("有效评论 1 条（含回复 0 条）", scope)
-        self.assertIn("2 条译文存疑未纳入分析", scope)
+        self.assertIn("纳入分析的观众样本 1 条评论、1 位去重观众", scope)
+        self.assertIn("译文存疑 2 条", scope)
         self.assertEqual(brief.rank_comments(rows)[1].get("orig"), "Speed died first")
 
 

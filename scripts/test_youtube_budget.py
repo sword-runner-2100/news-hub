@@ -76,8 +76,9 @@ class CaptionBudgetTests(unittest.TestCase):
         self.assertIn("20 dollars", points[0])
         self.assertEqual([c["likes"] for c in row["comments"]], [50, 30])
         self.assertTrue(row["tendency"]["label"] in ("正向", "负向", "中性", "分歧", "证据不足"))
-        self.assertIn("有效评论", row["tendency"]["scope"])
-        self.assertEqual(row["commentStats"]["valid"], 2)
+        self.assertIn("纳入分析的观众样本 2 条评论、2 位去重观众", row["tendency"]["scope"])
+        self.assertEqual(row["commentStats"]["displayed"], 2)
+        self.assertEqual(row["commentStats"]["analyzedComments"], 2)
         self.assertEqual(row["commentStats"]["replies"], 0)
         for retired in ("feedback", "sampled", "sentiment", "themes", "commentSummary"):
             self.assertNotIn(retired, row)
