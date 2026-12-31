@@ -28,6 +28,7 @@ from datetime import datetime, timezone, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dedupe_lib import SimilarIndex   # noqa: E402
+from news_quality import quality_reason, describe_reason   # noqa: E402
 from page_io import backup_page, read_seed, render_block, save_page
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -95,13 +96,34 @@ def main():
     seed, s, e = read_seed(html)
     print("  原始条目 %d 条" % len(seed))
 
-    # 1) 清理噪声
+    # 1) 清理噪声与低价值条目（与抓取/入库共用 news_quality 规则）
     noises = [x for x in seed if is_noise(x)]
     clean = [x for x in seed if not is_noise(x)]
     if noises:
         print("\n  === 噪声条目 %d 条 ===" % len(noises))
         for x in noises[:10]:
             print("    [%s] %s" % (x.get("source", "")[:14], (x.get("title") or "")[:44]))
+    lowq = []
+    kept_clean = []
+    for x in clean:
+        reason = quality_reason(x)
+        if reason:
+            lowq.append((reason, x))
+        else:
+            kept_clean.append(x)
+    clean = kept_clean
+    if lowq:
+        counts = {}
+        for reason, _ in lowq:
+            counts[reason] = counts.get(reason, 0) + 1
+        detail = "、".join("%s %d 条" % (describe_reason(k), v)
+                          for k, v in sorted(counts.items(), key=lambda kv: -kv[1]))
+        print("\n  === 低价值条目 %d 条（%s）===" % (len(lowq), detail))
+        for reason, x in lowq[:15]:
+            print("    [%s][%s] %s" % (x.get("date", ""), describe_reason(reason),
+                                      (x.get("title") or "")[:46]))
+        if len(lowq) > 15:
+            print("    … 另有 %d 条" % (len(lowq) - 15))
 
     # 2) 按标题去重：精确键 + 2-gram 相似度兜底（逻辑见 dedupe_lib.py）
 
@@ -122,9 +144,9 @@ def main():
         if len(dups) > 12:
             print("    … 另有 %d 条" % (len(dups) - 12))
 
-    removed = len(noises) + len(dups)
-    print("\n  汇总：清理噪声 %d 条 + 重复 %d 条 = 删除 %d 条，剩余 %d 条"
-          % (len(noises), len(dups), removed, len(kept)))
+    removed = len(noises) + len(lowq) + len(dups)
+    print("\n  汇总：清理噪声 %d 条 + 低价值 %d 条 + 重复 %d 条 = 删除 %d 条，剩余 %d 条"
+          % (len(noises), len(lowq), len(dups), removed, len(kept)))
 
     if args.dry_run:
         print("\n  [dry-run] 未改动任何文件")

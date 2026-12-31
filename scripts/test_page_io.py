@@ -55,7 +55,7 @@ class WriteTests(unittest.TestCase):
         self.page.write_text(original, encoding="utf-8")
         with patch.object(files.os, "replace", side_effect=OSError("磁盘空间不足")):
             with self.assertRaises(OSError):
-                self.run_update(news, [{"title": TRICKY, "topic": "temu"}])
+                self.run_update(news, [{"title": "Temu " + TRICKY, "topic": "temu"}])
         self.assertEqual(self.page.read_text(encoding="utf-8"), original)
         self.assertEqual(list(self.root.glob("*.tmp")), [])
         self.assertFalse(self.digest.exists())
@@ -63,10 +63,10 @@ class WriteTests(unittest.TestCase):
     def test_news_round_trip_and_same_day_official_update(self):
         self.page.write_text(sample("SEED", []), encoding="utf-8")
         self.page.chmod(0o640)
-        row = {"title": TRICKY, "topic": "temu", "url": "https://example.org/1"}
+        row = {"title": "Temu " + TRICKY, "topic": "temu", "url": "https://example.org/1"}
         html = self.run_update(news, [row])
         self.assertNotIn("</script>", html.lower())
-        self.assertEqual(files.read_seed(html)[0][0]["title"], TRICKY)
+        self.assertEqual(files.read_seed(html)[0][0]["title"], "Temu " + TRICKY)
         self.assertEqual(self.page.stat().st_mode & 0o777, 0o640)
         self.assertEqual(html, self.run_update(news, [row]))
         second = dict(row, cat="官方", url="https://example.org/2")
@@ -75,6 +75,22 @@ class WriteTests(unittest.TestCase):
         self.assertEqual(len(list(self.backups.glob("index-*.html"))), 2)
         self.assertEqual(json.loads(self.digest.read_text(encoding="utf-8"))["items"],
                          files.read_seed(html)[0])
+
+    def test_low_quality_news_is_rejected_before_write(self):
+        self.page.write_text(sample("SEED", []), encoding="utf-8")
+        bad = [
+            {"title": "版本 27.0.02 - 补丁说明文章", "topic": "ubisoft", "source": "Ubisoft"},
+            {"title": "Voya Investment 的 Reinhard：标普 500 指数 2027 年可能达到 8,000 点",
+             "topic": "temu", "source": "CNBC"},
+        ]
+        with self.assertRaises(SystemExit):
+            self.run_update(news, bad)
+        self.assertEqual(files.read_seed(self.page.read_text(encoding="utf-8"))[0], [])
+        good = {"title": "Temu 工具托盘测试", "topic": "temu", "source": "Bing News",
+                "summary": "John Malecki 开箱并对比了大品牌工具。", "url": "https://example.org/good"}
+        html = self.run_update(news, bad + [good])
+        rows = files.read_seed(html)[0]
+        self.assertEqual([r["title"] for r in rows], ["Temu 工具托盘测试"])
 
     def test_bad_news_does_not_trigger_cleanup(self):
         old = dict(title="历史新闻", topic="temu", id="1", date="2019-10-10")
