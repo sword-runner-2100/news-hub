@@ -34,9 +34,7 @@ class CaptionBudgetTests(unittest.TestCase):
             worker.assert_not_called()
             self.assertEqual("transcript", video["briefSource"])
             self.assertEqual("This is the first real caption with enough words for the summary.", video["intro"])
-            self.assertEqual("transcript", video["summary"]["basis"])
-            self.assertEqual("0:01", video["summary"]["timeline"][0]["t"])
-            self.assertTrue(video["summary"]["sections"])
+            self.assertIsNone(video["summary"])
 
     def test_expired_window_preserves_metadata_and_comments(self):
         with patch.object(yt.subprocess, "Popen") as worker, \

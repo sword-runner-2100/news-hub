@@ -121,8 +121,9 @@ def run_checks(files):
                                     "yt-topic", "yt-tendency", "yt-pager", "全部评论", "视频简介"))
             and "ytRating" not in html and "feedback?.take" not in html)
         chk("完整总结标注依据与覆盖且评论含倾向样本",
-            all(isinstance(v.get("summary"), dict) and v["summary"].get("basisText")
-                and v["summary"].get("coverage") and isinstance(v.get("tendency"), dict)
+            all((isinstance(v.get("summary"), dict) and v["summary"].get("basisText")
+                 and v["summary"].get("coverage") or v.get("briefSource") == "transcript" and v.get("summary") is None)
+                and isinstance(v.get("tendency"), dict)
                 and v["tendency"].get("label") in ("正向", "负向", "中性", "分歧", "证据不足")
                 and v["tendency"].get("scope") for v in vids))
         yt_vals = [row[k] for row, k in fields(vids)]
@@ -234,7 +235,6 @@ def run_checks(files):
     total_comments = sum(len(v.get("comments") or []) for v in vids)
     s_vid = byid.get("S_-TGoT9wVM") or {}
     s_tl = " ".join(p.get("s", "") for p in ((s_vid.get("summary") or {}).get("timeline") or []))
-    tz_tl = " ".join(p.get("s", "") for p in ((byid.get("TZv0yEbRUh8") or {}).get("summary") or {}).get("timeline") or [])
     yt_blob = json.dumps(vids, ensure_ascii=False)
     translated_blob = json.dumps([
         [v.get("intro", ""), v.get("title", ""),
@@ -245,27 +245,25 @@ def run_checks(files):
         for v in vids
     ], ensure_ascii=False)
     s_secs = " ".join(x.get("text", "") for x in ((s_vid.get("summary") or {}).get("sections") or []))
-    tz_vid = byid.get("TZv0yEbRUh8") or {}
-    tz_secs = " ".join(x.get("text", "") for x in ((tz_vid.get("summary") or {}).get("sections") or []))
     transcript_n = sum(1 for v in vids if (v.get("summary") or {}).get("basis") == "transcript")
-    chk("章节与措辞复核：Office 授权、未获取字幕与评论归因",
+    transcript_vids = [v for v in vids if v.get("briefSource") == "transcript"]
+    chk("章节与措辞复核：Office 授权、未获取字幕、字幕总结已移除",
         "Office 的真实身份（授权核验）" in s_tl and "办公室" not in s_tl
-        and "降幅达 60%" in tz_tl and "口径为消费/购买" in tz_tl and "150 万" in tz_tl
-        and "70 亿美元" in tz_secs and "100 件" in tz_secs and "40 件" in tz_secs
         and "无字幕" not in yt_blob and "未取得字幕" not in yt_blob and "全篇字幕" not in yt_blob
         and not re.search(r"\breaction\b", translated_blob, re.I) and "绝对影院" not in translated_blob
         and "据观众讨论" in ((byid.get("5IBHOJ1sP64") or {}).get("intro") or "")
-        and "完整总结" not in yt_blob
+        and "完整总结" not in yt_blob and "字幕总结" not in html and "字幕时间点" not in html
         and all(not (byid.get(vid) or {}).get("summary", {}).get("sections") for vid in ("ePNPhPNfXyQ", "DRJKaAK0IqI", "KXlqzUaET8w", "JoK-YVPUAG8"))
-        and all(x in html for x in ("展开简介", "查看讨论线索", "查看来源", "收起字幕总结"))
-        and transcript_n == 20 and (byid.get("xFA8fsQ8KUs") or {}).get("summary", {}).get("basis") == "transcript",
-        "字幕依据 20 条与主分支一致；TZ 统计口径按消费/购买")
-    chk("二组复核采纳：价格/温标/清单章节/仿版/来源矛盾",
+        and all(x in html for x in ("展开简介", "查看讨论线索", "查看来源"))
+        and transcript_n == 0
+        and all(not (v.get("summary") or {}).get("sections") and not (v.get("summary") or {}).get("timeline")
+                for v in transcript_vids)
+        and (byid.get("xFA8fsQ8KUs") or {}).get("summary") is None,
+        "20 条字幕来源卡片不再展示字幕总结，仅保留 3 条原简介作者章节")
+    chk("二组复核采纳：价格/来源矛盾/清单章节与纠错",
         "35 英镑" in ((byid.get("0SL1ARoWqrY") or {}).get("intro") or "")
         and "约 20 英镑" not in json.dumps(byid.get("0SL1ARoWqrY"), ensure_ascii=False)
-        and "15–45°F" in json.dumps(byid.get("utqtMMl_QL8"), ensure_ascii=False)
         and "零下" not in ((byid.get("utqtMMl_QL8") or {}).get("intro") or "")
-        and "仿版黏土人" in json.dumps(byid.get("zrPkQwnA0ng"), ensure_ascii=False)
         and "音乐游戏" in ((byid.get("caV_x6JxCsE") or {}).get("intro") or "")
         and "吉他英雄" not in ((byid.get("caV_x6JxCsE") or {}).get("intro") or "")
         and "希音" in ((byid.get("5pWzeM0IdMQ") or {}).get("intro") or "")
@@ -297,8 +295,10 @@ def run_checks(files):
         and "家族口述史与个人记忆" in json.dumps(byid.get("6aN7dHi5iyk"), ensure_ascii=False)
         and "皮夹克与饰品评价" in json.dumps(byid.get("0SL1ARoWqrY"), ensure_ascii=False))
     chk("视频全量覆盖：导语/来源说明/倾向与有效评论样本",
-        all(v.get("intro") and isinstance(v.get("summary"), dict)
-            and v["summary"].get("basisText") and v["summary"].get("coverage") and v.get("tendency") for v in vids)
+        all(v.get("intro") and v.get("tendency") and (
+                (isinstance(v.get("summary"), dict) and v["summary"].get("basisText") and v["summary"].get("coverage"))
+                or (v.get("briefSource") == "transcript" and v.get("summary") is None))
+            for v in vids)
         and total_comments >= 8000
         and sum(1 for v in vids if v.get("comments")) == 67,
         "%d 个视频，%d 条有效评论（含回复 %d 条）" % (

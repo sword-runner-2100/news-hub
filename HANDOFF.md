@@ -180,3 +180,9 @@ Python 测试用标准库。`--check-js` 需要 Node，静态校验不会执行�
 - **样本口径**：为全部评论补作者短哈希与创作者标记（官方 API 重抓；ePN 0 条、5IB 7 条、PgO 1 条、7ud 10 条、TZ 25 条等创作者评论被识别）；新增 commentStats 字段：平台显示评论总数、已采集展示数（顶层/回复）、创作者本人剔除、译文存疑剔除、纳入分析评论数与去重观众数、表情/无文本反应。ePN 展示 220 条、剔除 2 条译文存疑后纳入分析 218 条/209 位去重观众；全页平台总数 20749 条、展示 8944 条（回复 2066）、纳入分析 8537 条/7571 位去重观众（剔除创作者 405 条、译文存疑 2 条）。倾向样本范围与评论面板、面板总览统计同步；创作者与存疑评论从讨论/倾向规则中排除，并给创作者评论加“创作者”徽标。
 - **更新流程**：fetch_youtube 抓取作者哈希与创作者标记；youtube_brief 新增 comment_stats/scope_text/refresh_comment_stats 并排除 creator/uncertain；update_youtube/localize_cards 在翻译与合并后刷新统计，自动草稿视频的倾向随最终样本重算；新增视频同样区分平台/展示/分析样本。
 - **测试**：unittest 79 项、validate_page --check-js、check_baseline 62 项及自检、test_youtube_cards.cjs（桌面+移动，含创作者徽标、样本口径、0SL 去重、三路复核）、test_reader.cjs、test_browser_features.cjs 全部通过。预览位于 `/Users/darcy/work/news-hub-previews/v7/`。
+
+## 2026-12-31 第十一轮：移除视频字幕总结（DeepSeek）
+
+- **页面与数据**：删除 20 条字幕来源视频的 `summary.sections` / `summary.timeline`（字幕总结与时间点）；3 条带作者章节的视频（`OKCy9PfwLWk` 6 条、`TZv0yEbRUh8` 4 条、`-V05DGzhac4` 15 条）只保留原简介作者章节并把 `basis` 改为 `description`，其余 17 条移除 `summary`。卡片仍保留导语、评论讨论、总体倾向与评论。页面去掉“展开/收起字幕总结”入口与“字幕时间点”渲染，数据来源说明同步修改。
+- **生成流程**：`fetch_youtube.py` 抓到字幕时只用其整理导语，不再生成字幕总结/时间点；若原简介含作者章节则按 `description` 保留章节，否则 `summary` 为空。
+- **测试**：unittest 79 项、`validate_page.py --check-js`、`check_baseline.py` 62 项、`test_youtube_cards.cjs`（桌面+移动）、`test_reader.cjs`、`test_browser_features.cjs` 通过；`check_baseline.py --self-test` 在原始 main 副本上同样因既有的 `vids` 未定义崩溃（与本次改动无关）。
