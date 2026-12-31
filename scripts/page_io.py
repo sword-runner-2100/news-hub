@@ -105,7 +105,7 @@ def read_seed(html):
 def render_block(html, name, data, start, end, *, version=None):
     """复用 read_block 给出的边界，只替换对应数据块，不经正则替换字符串。"""
     head = "/* <<<%s_START>>> */" % name
-    body = inline_json(data, pretty=(name != "YOUTUBE_DATA"))
+    body = inline_json(data)
     rendered = "%s\nconst %s = %s;\n" % (head, name, body)
     if name == "SEED_DATA":
         if version is None:

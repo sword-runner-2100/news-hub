@@ -1,6 +1,6 @@
 # 每日新闻汇总台
 
-追踪育碧、拼多多 / Temu、Temu 相关视频和游戏的 Steam 在线人数。打开 `index.html` 即可阅读快照。页面脚本、样式和数据全部内联，原文、视频和远程封面需要联网。旧站点的升级步骤和回归测试见 [HANDOFF.md](HANDOFF.md)。
+追踪育碧、拼多多 / Temu、Temu 相关视频和游戏的 Steam 在线人数。打开 `index.html` 即可阅读快照。页面脚本、样式和数据全部内联；视频评论数据放在文件末尾的独立脚本中，下载期间新闻与 Steam 已可阅读，原文、视频和远程封面需要联网。旧站点的升级步骤和回归测试见 [HANDOFF.md](HANDOFF.md)。
 
 ## 阅读方式
 
@@ -364,6 +364,7 @@ python3 -m unittest discover -s scripts -p 'test_*.py'  # 离线翻译与刷新�
 python3 scripts/check_baseline.py --map         # 输出不含数据的逻辑骨架，给模型当固定上下文
 # 可选：浏览器离线交互回归（需安装 Playwright，拦截全部外网请求）
 node scripts/test_reader.cjs
+node scripts/test_progressive.cjs
 node scripts/test_browser_features.cjs
 node --test scripts/test_steam_panel.cjs
 node scripts/test_game_add.cjs

@@ -71,6 +71,22 @@ class ValidatePageTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     check_page(fixture(extra_games=[dict(extra, history=bad_hist)]))
 
+    def test_split_data_scripts(self):
+        html = fixture()
+        start = html.index("/* <<<YOUTUBE_DATA_START>>> */")
+        end = html.index("/* <<<YOUTUBE_DATA_END>>> */") + len("/* <<<YOUTUBE_DATA_END>>> */")
+        video = html[start:end]
+        rest = html[:start] + html[end:]
+        split = rest.replace("</script></html>", "</script><script>" + video + "</script></html>")
+        data, scripts = check_page(split)
+        self.assertEqual(data["YOUTUBE"]["videos"][0]["videoId"], "abcdefghijk")
+        self.assertEqual(len(scripts), 2)
+        cut = video.index("const YOUTUBE_DATA")
+        across = rest.replace("</script></html>",
+                              "</script><script>" + video[:cut] + "</script><script>" + video[cut:] + "</script></html>")
+        with self.assertRaises(ValueError):
+            check_page(across)
+
     def test_invalid_page(self):
         for old, new in [
             ("/* <<<SEED_DATA_END>>> */", ""),
