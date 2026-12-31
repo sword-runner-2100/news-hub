@@ -41,6 +41,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dedupe_lib import SimilarIndex   # noqa: E402
+from news_quality import quality_reason, describe_reason   # noqa: E402
 from page_io import atomic_write, backup_page, read_seed, render_block, save_page, valid_day
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -178,8 +179,20 @@ def main():
     cutoff = ((datetime.now(CST) - timedelta(days=args.keep_days)).date().isoformat()
               if args.keep_days else "")
     incoming = [x for x in (normalize(i, fetch_date) for i in raw) if x and x["date"] >= cutoff]
+    kept, rejected = [], {}
+    for it in incoming:
+        reason = quality_reason(it)
+        if reason:
+            rejected[reason] = rejected.get(reason, 0) + 1
+        else:
+            kept.append(it)
+    if rejected:
+        detail = "、".join("%s %d 条" % (describe_reason(k), v)
+                          for k, v in sorted(rejected.items(), key=lambda kv: -kv[1]))
+        print("     质量过滤：拦下 %d 条（%s）" % (sum(rejected.values()), detail))
+    incoming = kept
     if not incoming:
-        die("没有保留期内的合法新闻，请检查话题、日期、标题和链接")
+        die("没有保留期内的合法新闻，请检查话题、日期、标题、链接与内容质量")
 
     with open(HTML_PATH, "r", encoding="utf-8") as f:
         html = f.read()

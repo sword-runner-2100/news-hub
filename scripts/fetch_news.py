@@ -57,6 +57,8 @@ from email.utils import parsedate_to_datetime
 from queue import Empty, SimpleQueue
 from threading import Thread
 
+from news_quality import quality_reason, describe_reason
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 INBOX = os.path.join(ROOT, "inbox")
@@ -632,14 +634,20 @@ def main():
     # Bing 的新闻日期普遍偏旧，给它更宽的时间窗，换取带摘要的高质量条目
     bing_cutoff = now - timedelta(days=args.bing_days)
 
-    # Bing 优先（有摘要、可解析直链），Google 补充数量；全程过滤垃圾
+    # Bing 优先（有摘要、可解析直链），Google 补充数量；全程过滤垃圾与低价值条目
     merged, seen, junked = [], set(), 0
+    lowq, lowq_reasons = 0, {}
     for pool, lim in ((bing_all, bing_cutoff), (google_all, cutoff)):
         for x in pool:
             if x["pub"] and x["pub"] < lim:
                 continue
             if is_junk(x):
                 junked += 1
+                continue
+            reason = quality_reason(x)
+            if reason:
+                lowq += 1
+                lowq_reasons[reason] = lowq_reasons.get(reason, 0) + 1
                 continue
             k = norm(x["title"])
             if not k or k in seen:
@@ -657,8 +665,12 @@ def main():
     merged.sort(key=lambda x: (trust_score(x, prefer_cn), x["pub"] or now), reverse=True)
 
     n_bing = sum(1 for x in merged if "bing" in (x["source"] or "").lower())
-    log("\n  去重后 %d 条（Bing 系 %d / 其余 %d），过滤垃圾 %d 条" %
-        (len(merged), n_bing, len(merged) - n_bing, junked))
+    log("\n  去重后 %d 条（Bing 系 %d / 其余 %d），过滤垃圾 %d 条，过滤低价值 %d 条" %
+        (len(merged), n_bing, len(merged) - n_bing, junked, lowq))
+    if lowq:
+        detail = "、".join("%s %d" % (describe_reason(k), v)
+                          for k, v in sorted(lowq_reasons.items(), key=lambda kv: -kv[1]))
+        log("    低价值明细：%s" % detail)
 
     final = select_news(merged, args.max)
 
