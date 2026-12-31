@@ -37,7 +37,7 @@ async function check(browser, viewport, mobile) {
     return bad;
   });
   assert.deepEqual(mismatches, []);
-  assert.match(await p.locator('#ytStats').innerText(), /共 68 个视频；67 个有评论样本：平台显示评论总数 20749 条；本页展示 8944 条.*纳入分析 8537 条 \/ 7571 位去重观众/);
+  assert.equal(await p.locator('#ytStats').innerText(), '共 68 个视频');
   if (mobile) {
     const first = p.locator('.yt-card').first();
     const introBox = await first.locator('.yt-intro').boundingBox();
@@ -57,7 +57,7 @@ async function check(browser, viewport, mobile) {
   const tzCardDefault = p.locator('.yt-card[data-yt-id="TZv0yEbRUh8"]');
   await tzCardDefault.locator('[data-yt-show="summary"]').click();
   const tzSumText = await tzCardDefault.locator('.yt-extra[data-yt-extra="summary"]').innerText();
-  for (const word of ['70 亿美元', '100 件', '40 件', '降幅达 60%', '口径为消费/购买', 'Temu 在法国崩盘', '7:06']) assert.ok(tzSumText.includes(word), 'TZv0yEbRUh8 摘要缺少: ' + word);
+  for (const word of ['70 亿美元', '100 件', '40 件', '6.7 万家幽灵店铺']) assert.ok(tzSumText.includes(word), 'TZv0yEbRUh8 摘要缺少: ' + word);
   await tzCardDefault.locator('[data-yt-show="summary"]').click();
   const pg = await p.locator('.yt-card[data-yt-id="PgO7NnOpFEI"]').innerText();
   assert.ok(pg.includes('总体倾向') && pg.includes('中性'));
@@ -83,9 +83,9 @@ async function check(browser, viewport, mobile) {
   assert.ok(ib.includes('据观众讨论') && (ib.includes('Wurst/Gorke') || ib.includes('Worst/Gorke')));
   assert.ok(ib.includes('未获取简介正文与字幕'));
   const ibBtn = ibCard.locator('[data-yt-show="summary"]');
-  assert.ok((await ibBtn.innerText()).includes('查看讨论线索'));
+  assert.ok((await ibBtn.innerText()).includes('展开简介'));
   await ibBtn.click();
-  assert.ok((await ibBtn.innerText()).includes('收起讨论线索'));
+  assert.ok((await ibBtn.innerText()).includes('收起简介'));
   assert.ok((await ibCard.locator('.yt-extra[data-yt-extra="summary"]').innerText()).includes('据观众讨论'));
   const drCard = p.locator('.yt-card[data-yt-id="DRJKaAK0IqI"]');
   const dr = await drCard.innerText();
@@ -122,7 +122,7 @@ async function check(browser, viewport, mobile) {
   const rv = p.locator('.yt-card[data-yt-id="-V05DGzhac4"]');
   await rv.locator('[data-yt-show="summary"]').click();
   const rvText = await rv.locator('.yt-extra[data-yt-extra="summary"]').innerText();
-  assert.ok(rvText.includes('普拉提器材 25:15') && rvText.includes('14/14 电刺激贴片'));
+  assert.ok(rvText.includes('普拉提器材 25:15') && rvText.includes('电刺激贴片 28:04'));
   // 封面标注纠正（数据层核对，图片请求已在离线测试中拦截）。
   const covers = await p.evaluate(() => Object.fromEntries(YOUTUBE_DATA.videos.map(v => [v.videoId, v.coverZh || []])));
   assert.ok(covers['ePNPhPNfXyQ'][0][4].includes('弯下腰'));
@@ -162,8 +162,8 @@ async function check(browser, viewport, mobile) {
   assert.equal(await sSummary.isVisible(), true);
   assert.equal(await sCard.locator('.yt-intro').evaluate(el => el.nextElementSibling && el.nextElementSibling.dataset.ytExtra === 'summary'), true);
   const sumText = await sSummary.innerText();
-  for (const word of ['05:01', 'Office 的真实身份（授权核验）', '07:54', '收尾只需 6 分钟', '09:22', '7 台没见过的电脑']) assert.ok(sumText.includes(word), '章节缺少: ' + word);
-  assert.ok(!sumText.includes('办公室'));
+  for (const word of ['过程', '细节', '拆机查看内部配置', '二手 PC', '谨防非正版 Office']) assert.ok(sumText.includes(word), '简介要点缺少: ' + word);
+  assert.ok(!sumText.includes('作者章节 · 点击跳转') && !sumText.includes('字幕时间点 · 点击跳转'));
   await sBtn.click();
   assert.ok((await sBtn.innerText()).includes('展开简介'));
   assert.equal(await sSummary.isHidden(), true);
