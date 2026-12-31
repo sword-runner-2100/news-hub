@@ -159,3 +159,17 @@ Python 测试用标准库。`--check-js` 需要 Node，静态校验不会执行�
 - **归因与倾向**：`5IBHOJ1sP64` 导语/依据/要点改为“据观众讨论”；仅元数据/评论/沿用的卡片完整总结按钮改为“查看依据与范围”，不再称作完整总结。`S_-TGoT9wVM` 总体倾向由“分歧”改为“中性”（成本估算、重装建议与新手提醒不构成相反立场）；`JoK-YVPUAG8` 游戏内猜测改为中性；当前“分歧”仅 `TZv0yEbRUh8` 与 `dULgrFJQjYY`。清理非购物卡片中重复的商品/平台免责声明与统计栏重复提示。
 - **阅读与评论**：完整总结入口移到简介下方并就地展开；卡片顺序为视频内容（简介+完整总结）→ 评论讨论（含其余主题）→ 全部评论 → 总体倾向。全部评论按主楼分组、回复缩进归属；默认显示 20 个主楼，提供“加载更多 50 个主楼”和“显示全部”，不再 6 条一页翻 37 页；搜索命中深页评论时自动展开并加载到该主楼。
 - **测试**：unittest 76 项、validate_page --check-js、check_baseline 59 项与自检、test_youtube_cards.cjs（含 Office 章节、加载更多与深页搜索定位、移动首屏）、test_reader.cjs、test_browser_features.cjs 全部通过。预览位于 `/Users/darcy/work/news-hub-previews/v4/`。
+
+## 2026-12-31 第八轮：按钮按来源命名、原文对照与评论存疑标注（DeepSeek）
+
+- **来源按钮与无额外信息**：`ePNPhPNfXyQ`、`DRJKaAK0IqI`、`KXlqzUaET8w`、`JoK-YVPUAG8` 仅重复简介/元数据的信息已移除展开块且不再显示展开按钮；`ePNPhPNfXyQ` 导语改为“RICHLEV 观看 Zack Dih Films 广告视频后的反应（25:43）…”。按钮按来源命名并随状态切换：字幕要点→展开/收起字幕总结；简介→展开/收起简介；纯评论→查看/收起讨论线索；旧记录→查看/收起来源。页面不再出现“完整总结”。依据与覆盖合并为单行。
+- **ePN 玩梗原文**：为 ePN 全部 220 条评论对齐并保留英文原文，`Absolute cinema`→“简直是电影名场面”、`LEV HAS POSTED!` 保留人名 LEV；`speed died first on the 2011 Jupiter incident` 标注“原文梗，含义待核”，`Feels how it how feels it feels feelings feel` 标为“语义不明的英文玩梗（见原文）”；两条均标记 `uncertain`，不计入倾向分析，并展示原文。后续抓取评论保留 `orig`，翻译后数字不一致或未译出时自动标 `uncertain`，讨论/倾向生成跳过存疑评论。
+- **评论展示**：默认展示 30 个主楼，保留“加载更多 50 个主楼”和“显示全部”，回复缩进归属主楼；搜索深页评论自动加载到对应主楼；宽窄屏均无横向溢出。
+- **测试**：unittest 78 项、validate_page --check-js、check_baseline 59 项及自检、test_youtube_cards.cjs、test_reader.cjs、test_browser_features.cjs 全部通过。预览位于 `/Users/darcy/work/news-hub-previews/v5/`。
+
+## 2026-12-31 第九轮：二组复核并入与依据口径统一（DeepSeek）
+
+- **字幕依据口径**：主分支 20 个字幕标记与新版之差来自 `xFA8fsQ8KUs`（旧版有字幕摘要+5 个时间点，API 已 404）；现恢复其 transcript 依据并标“沿用旧记录，平台当前返回 404”，使字幕依据仍为 20 条。所有字幕依据改为“字幕片段与旧摘要（非逐字稿）”，不再出现“全篇字幕/完整总结”。
+- **二组复核采纳**：`ocuF3x8Y19U` 改为最便宜拖车式锯木机；`dULgrFJQjYY` 分开原简介与旧摘要的冲突案例；`PgO7NnOpFEI` 补充皮套、USB-C/3.5mm、500 合 1 掌机 3/10 等细节并清理时间线；`-rP1N95gqjg` 补 60 兹罗提与 HOLY 广告信息；`Hx6LzX9Xks0`/`okDGvFaHefQ` 标明“零元/全部免费”为博主口播口径、未核实规则；`utqtMMl_QL8` 采用原简介 15–45°F 睡袋并并列冲突说明，不改写为“零下 40 度”；`-MOeGZrcRy4`、`caV_x6JxCsE`（音乐游戏，不写死《吉他英雄》）、`OKCy9PfwLWk`（标题 10 件 vs 简介 11 项清单+6 章节）、`zrPkQwnA0ng`（仿版黏土人）、`xFA8fsQ8KUs`、`hb2TkN6m4wo`、`9g1bbLsGClw`、`TZv0yEbRUh8`（70 亿美元、6 月 100 件→9 月不足 40 件；字幕 150 万人/60% 注明为消费口径；2 亿罚单标低置信+4 作者章节）、`l4rXmbdWqc8`（150 PSI 充气泵与 18 项清单）、`5pWzeM0IdMQ`（标题/简介与字幕来源矛盾）、`-V05DGzhac4`（14 件清单+15 作者章节）、`0SL1ARoWqrY`（599→35 英镑 94% OFF，去掉旧摘要 20 英镑）、`K7CjZQyIBrk`（6 件商品与价格）均已并入；未采纳任何促销码/商务链接，仅保留必要的赞助披露。
+- **无额外信息不展开**：删除 30 张仅复述导语或元数据卡片的展开块，ePN/DRJ/KXl/JoK 等无额外信息卡片不再显示展开按钮；按钮按来源与开合状态显示“展开/收起简介、字幕总结、讨论线索、来源”。作者章节作为独立字段渲染并参与搜索。
+- **测试**：unittest 78 项、validate_page --check-js、check_baseline 60 项及自检、test_youtube_cards.cjs（含 TZ 口径、OKC 章节搜索、-V05 章节、复核样例、深页评论与手机首屏）、test_reader.cjs、test_browser_features.cjs 均通过。预览位于 `/Users/darcy/work/news-hub-previews/v6/`。

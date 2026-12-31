@@ -236,18 +236,50 @@ def run_checks(files):
     s_tl = " ".join(p.get("s", "") for p in ((s_vid.get("summary") or {}).get("timeline") or []))
     tz_tl = " ".join(p.get("s", "") for p in ((byid.get("TZv0yEbRUh8") or {}).get("summary") or {}).get("timeline") or [])
     yt_blob = json.dumps(vids, ensure_ascii=False)
+    translated_blob = json.dumps([
+        [v.get("intro", ""), v.get("title", ""),
+         [s.get("text", "") for s in (v.get("summary") or {}).get("sections", [])],
+         [p.get("s", "") for p in (v.get("summary") or {}).get("timeline", [])],
+         [p for d in (v.get("discussion") or []) for p in (d.get("points") or [])],
+         [c.get("text", "") for c in (v.get("comments") or [])]]
+        for v in vids
+    ], ensure_ascii=False)
+    s_secs = " ".join(x.get("text", "") for x in ((s_vid.get("summary") or {}).get("sections") or []))
+    tz_vid = byid.get("TZv0yEbRUh8") or {}
+    tz_secs = " ".join(x.get("text", "") for x in ((tz_vid.get("summary") or {}).get("sections") or []))
+    transcript_n = sum(1 for v in vids if (v.get("summary") or {}).get("basis") == "transcript")
     chk("章节与措辞复核：Office 授权、未获取字幕与评论归因",
         "Office 的真实身份（授权核验）" in s_tl and "办公室" not in s_tl
-        and "60%" not in tz_tl and "150 万" not in tz_tl
-        and "无字幕" not in yt_blob and "未取得字幕" not in yt_blob
-        and not re.search(r"\breaction\b", yt_blob, re.I) and "绝对影院" not in yt_blob
-        and "据观众讨论" in ((byid.get("5IBHOJ1sP64") or {}).get("intro") or ""))
+        and "降幅达 60%" in tz_tl and "口径为消费/购买" in tz_tl and "150 万" in tz_tl
+        and "70 亿美元" in tz_secs and "100 件" in tz_secs and "40 件" in tz_secs
+        and "无字幕" not in yt_blob and "未取得字幕" not in yt_blob and "全篇字幕" not in yt_blob
+        and not re.search(r"\breaction\b", translated_blob, re.I) and "绝对影院" not in translated_blob
+        and "据观众讨论" in ((byid.get("5IBHOJ1sP64") or {}).get("intro") or "")
+        and "完整总结" not in yt_blob
+        and all(not (byid.get(vid) or {}).get("summary", {}).get("sections") for vid in ("ePNPhPNfXyQ", "DRJKaAK0IqI", "KXlqzUaET8w", "JoK-YVPUAG8"))
+        and all(x in html for x in ("展开简介", "查看讨论线索", "查看来源", "收起字幕总结"))
+        and transcript_n == 20 and (byid.get("xFA8fsQ8KUs") or {}).get("summary", {}).get("basis") == "transcript",
+        "字幕依据 20 条与主分支一致；TZ 统计口径按消费/购买")
+    chk("二组复核采纳：价格/温标/清单章节/仿版/来源矛盾",
+        "35 英镑" in ((byid.get("0SL1ARoWqrY") or {}).get("intro") or "")
+        and "约 20 英镑" not in json.dumps(byid.get("0SL1ARoWqrY"), ensure_ascii=False)
+        and "15–45°F" in json.dumps(byid.get("utqtMMl_QL8"), ensure_ascii=False)
+        and "零下" not in ((byid.get("utqtMMl_QL8") or {}).get("intro") or "")
+        and "仿版黏土人" in json.dumps(byid.get("zrPkQwnA0ng"), ensure_ascii=False)
+        and "音乐游戏" in ((byid.get("caV_x6JxCsE") or {}).get("intro") or "")
+        and "吉他英雄" not in ((byid.get("caV_x6JxCsE") or {}).get("intro") or "")
+        and "希音" in ((byid.get("5pWzeM0IdMQ") or {}).get("intro") or "")
+        and "11 项" in ((byid.get("OKCy9PfwLWk") or {}).get("intro") or "")
+        and len(((byid.get("OKCy9PfwLWk") or {}).get("summary") or {}).get("chapters") or []) == 6
+        and len(((byid.get("-V05DGzhac4") or {}).get("summary") or {}).get("chapters") or []) == 15
+        and "拖车式锯木机" in ((byid.get("ocuF3x8Y19U") or {}).get("intro") or "")
+        and not re.search(r"kgc8622|kjd8722|khk5976|kgq9735|dzh5763|kgs2697|KET 六三九四", yt_blob, re.I))
     chk("分歧标签需有相反观点（笔记本不标分歧）",
         ((s_vid.get("tendency") or {}).get("label") == "中性")
         and ((byid.get("TZv0yEbRUh8") or {}).get("tendency") or {}).get("label") == "分歧"
         and ((byid.get("JoK-YVPUAG8") or {}).get("tendency") or {}).get("label") == "中性")
-    chk("视频全量覆盖：导语/总结/倾向与有效评论样本",
-        all(v.get("intro") and isinstance(v.get("summary"), dict) and v["summary"].get("sections")
+    chk("视频全量覆盖：导语/来源说明/倾向与有效评论样本",
+        all(v.get("intro") and isinstance(v.get("summary"), dict)
             and v["summary"].get("basisText") and v["summary"].get("coverage") and v.get("tendency") for v in vids)
         and total_comments >= 8000
         and sum(1 for v in vids if v.get("comments")) == 67,

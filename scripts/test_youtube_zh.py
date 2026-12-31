@@ -85,6 +85,14 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(video["intro"], "一个木盒")
         self.assertEqual(self.request.call_count, 3)
 
+    def test_comment_translation_marks_uncertain_when_numbers_differ(self):
+        video = {"comments": [{"text": "I paid 20 dollars", "orig": "I paid 20 dollars", "likes": 3}]}
+        self.request.side_effect = ["我付了 30 美元"]
+        self.assertEqual(self.translate([video]), 1)
+        self.assertEqual(video["comments"][0]["text"], "我付了 30 美元")
+        self.assertEqual(video["comments"][0]["orig"], "I paid 20 dollars")
+        self.assertTrue(video["comments"][0]["uncertain"])
+
     def test_brand_placeholder_fallback(self):
         self.request.side_effect = ["丢失了品牌名", "我的 Temu 包裹"]
         video = {"title": "My Temu parcel"}

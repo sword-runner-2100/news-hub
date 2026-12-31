@@ -119,6 +119,9 @@ def check_page(html):
             require(isinstance(summary.get("timeline", []), list)
                     and all(isinstance(x, dict) and isinstance(x.get("t"), str) and isinstance(x.get("s"), str)
                             for x in summary.get("timeline", [])), "视频 summary.timeline 格式错误")
+            require(isinstance(summary.get("chapters", []), list)
+                    and all(isinstance(x, dict) and isinstance(x.get("t"), str) and isinstance(x.get("s"), str)
+                            for x in summary.get("chapters", [])), "视频 summary.chapters 格式错误")
         for key in ("briefPoints", "discussion"):
             rows = video.get(key, [])
             require(isinstance(rows, list) and all(isinstance(r, dict) for r in rows),

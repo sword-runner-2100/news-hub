@@ -85,6 +85,21 @@ class BriefTests(unittest.TestCase):
         self.assertEqual(brief.build_tendency(mixed)["label"], "分歧")
         self.assertEqual(brief.build_tendency([{"text": "谢谢", "likes": 1}])["label"], "证据不足")
 
+    def test_uncertain_comments_are_not_used_in_analysis(self):
+        rows = [
+            {"text": "这个工具很好用，质量扎实，推荐购买。", "likes": 9},
+            {"text": "10:57 Speed 最先阵亡（原文梗，含义待核）", "likes": 8, "uncertain": True, "orig": "Speed died first"},
+            {"text": "语义不明的英文玩梗（见原文）", "likes": 7, "uncertain": True, "orig": "Feels how it how feels it"},
+        ]
+        d = brief.build_discussion(rows)
+        flat = " ".join(x["s"] for t in d for x in t["points"])
+        self.assertNotIn("Speed", flat)
+        self.assertNotIn("语义不明", flat)
+        scope = brief.build_tendency(rows)["scope"]
+        self.assertIn("有效评论 1 条（含回复 0 条）", scope)
+        self.assertIn("2 条译文存疑未纳入分析", scope)
+        self.assertEqual(brief.rank_comments(rows)[1].get("orig"), "Speed died first")
+
 
 if __name__ == "__main__":
     unittest.main()

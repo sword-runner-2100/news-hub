@@ -155,6 +155,10 @@ def rank_comments(comments, *, limit=5):
         row = {"text": text, "likes": int(likes) if isinstance(likes, (int, float)) else 0}
         if c.get("isReply"):
             row["isReply"] = True
+        if isinstance(c.get("orig"), str) and c["orig"].strip():
+            row["orig"] = c["orig"].strip()
+        if c.get("uncertain"):
+            row["uncertain"] = True
         rows.append(row)
     rows.sort(key=lambda r: -r["likes"])
     return rows[:limit]
@@ -260,6 +264,8 @@ def build_discussion(comments, *, limit=3):
     groups = {}
     picked_all = []
     for row in rows:
+        if row.get("uncertain"):
+            continue
         short = condense_comment(row.get("text"))
         if len(short) < 8 or not _has_content(short):
             continue
@@ -279,6 +285,8 @@ def build_discussion(comments, *, limit=3):
 def build_tendency(comments, *, total_comments=None, fetched=None, reactions=0):
     """按可追溯评论给出总体倾向草稿。提问、比价、玩梗不当作肯定/否定。"""
     rows = rank_comments(comments, limit=400)
+    uncertain = sum(1 for r in rows if r.get("uncertain"))
+    rows = [r for r in rows if not r.get("uncertain")]
     pos = neg = neutral = 0
     for r in rows:
         text = r["text"]
@@ -319,5 +327,7 @@ def build_tendency(comments, *, total_comments=None, fetched=None, reactions=0):
         scope += f"；该视频显示评论总数 {total_comments} 条"
     if reactions:
         scope += f"，另有 {reactions} 条仅表情/无可译文本未计入"
+    if uncertain:
+        scope += f"，另有 {uncertain} 条译文存疑未纳入分析"
     scope += "。"
     return {"label": label, "reason": reason, "scope": scope}

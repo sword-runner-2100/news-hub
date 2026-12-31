@@ -408,12 +408,12 @@ def fetch_comments(video_id, key, max_n=200):
             sn = (((it.get("snippet") or {}).get("topLevelComment") or {}).get("snippet") or {})
             text = re.sub(r"https?://\S+", "", (sn.get("textDisplay") or "")).strip()
             if text:
-                comments.append({"text": text, "likes": int(sn.get("likeCount") or 0)})
+                comments.append({"text": text, "orig": text, "likes": int(sn.get("likeCount") or 0)})
             for r in ((it.get("replies") or {}).get("comments") or []):
                 rsn = (r.get("snippet") or {})
                 rt = re.sub(r"https?://\S+", "", (rsn.get("textDisplay") or "")).strip()
                 if rt:
-                    comments.append({"text": rt, "likes": int(rsn.get("likeCount") or 0), "isReply": True})
+                    comments.append({"text": rt, "orig": rt, "likes": int(rsn.get("likeCount") or 0), "isReply": True})
             if len(comments) >= max_n:
                 break
         token = data.get("nextPageToken")
@@ -455,8 +455,8 @@ def summarize_video(v, key, *, caption_deadline=None):
         intro, _ = brief_from_transcript(summary_points)
         sections = [{"label": "过程与细节", "text": " ".join(p["s"] for p in summary_points)}]
         timeline = [{"t": p["t"], "s": p["s"]} for p in summary_points]
-        basis, basis_text = "transcript", "依据：全篇字幕分段要点（非逐字稿）"
-        coverage = "全篇字幕按时间窗摘录的要点与时间点；未获取逐字稿与画面复核"
+        basis, basis_text = "transcript", "依据：字幕片段与摘要（非逐字稿）"
+        coverage = "未核实全片画面与音频"
         brief_source = "transcript"
         transcript_text = " ".join(tx for _, tx in transcript_segs)[:8000]
     else:
@@ -491,7 +491,8 @@ def summarize_video(v, key, *, caption_deadline=None):
         "intro": intro,
         "briefSource": brief_source,
         "summary": {"basis": basis, "basisText": basis_text, "coverage": coverage,
-                     "sections": sections, "timeline": timeline},
+                     "sections": sections, "timeline": timeline,
+                     "chapters": extract_chapters(desc) if basis == "transcript" else []},
         "discussion": discussion,
         "tendency": tendency,
         "comments": ranked,

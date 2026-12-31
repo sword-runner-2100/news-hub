@@ -138,6 +138,10 @@ def valid_videos(rows, *, history=False):
             if not all(isinstance(x, dict) and isinstance(x.get("t"), str) and isinstance(x.get("s"), str)
                        for x in summary.get("timeline", [])):
                 return False
+            if not isinstance(summary.get("chapters", []), list) or not all(
+                    isinstance(x, dict) and isinstance(x.get("t"), str) and isinstance(x.get("s"), str)
+                    for x in summary.get("chapters", [])):
+                return False
         for key in ("comments", "topComments"):
             value = row.get(key, [])
             if not isinstance(value, list) or not all(isinstance(r, dict) for r in value):

@@ -200,6 +200,18 @@ def translate_videos(videos, *, workers=4, limit=0, budget=70, cache_path=CACHE_
         if needs_translation(src) and chinese(cache.get(src)):
             obj[key] = cache[src]
             changed += 1
+    # 评论保留原文并标注数字不一致或未译出的情况，避免把失真译文当作确定分析。
+    for video in videos:
+        if not isinstance(video, dict):
+            continue
+        for c in video.get("comments") or ():
+            if not isinstance(c, dict) or not c.get("orig") or not c.get("text"):
+                continue
+            src, dst = str(c["orig"]), str(c["text"])
+            if dst == src or not chinese(dst):
+                c["uncertain"] = True
+            elif sorted(re.findall(r"\d+", src)) != sorted(re.findall(r"\d+", dst)):
+                c["uncertain"] = True
     left = pending(videos)
     print("[翻译] 写入 %d 处中文，剩余 %d 个片段下次重试" % (changed, len(left)), flush=True)
     if left and os.environ.get("GITHUB_ACTIONS"):

@@ -53,7 +53,12 @@ async function check(browser, viewport, mobile) {
   assert.ok(!s.includes('分歧'));
   const tz = await p.locator('.yt-card[data-yt-id="TZv0yEbRUh8"]').innerText();
   for (const word of ['低价补贴', '法国', '税费', '15 厘米', '分歧', '有效评论 130 条']) assert.ok(tz.includes(word), 'TZv0yEbRUh8 缺少: ' + word);
-  for (const bad of ['六成', '60%', '150 万']) assert.ok(!tz.includes(bad), 'TZv0yEbRUh8 仍有争议数字: ' + bad);
+  assert.ok(!tz.includes('六成'));
+  const tzCardDefault = p.locator('.yt-card[data-yt-id="TZv0yEbRUh8"]');
+  await tzCardDefault.locator('[data-yt-show="summary"]').click();
+  const tzSumText = await tzCardDefault.locator('.yt-extra[data-yt-extra="summary"]').innerText();
+  for (const word of ['70 亿美元', '100 件', '40 件', '降幅达 60%', '口径为消费/购买', 'Temu 在法国崩盘', '7:06']) assert.ok(tzSumText.includes(word), 'TZv0yEbRUh8 摘要缺少: ' + word);
+  await tzCardDefault.locator('[data-yt-show="summary"]').click();
   const pg = await p.locator('.yt-card[data-yt-id="PgO7NnOpFEI"]').innerText();
   assert.ok(pg.includes('总体倾向') && pg.includes('中性'));
   assert.ok(!pg.includes('2/10') && !pg.includes('7 分'));
@@ -62,16 +67,50 @@ async function check(browser, viewport, mobile) {
   assert.ok(/总体倾向\s*中性/.test(pr));
   const ep = await p.locator('.yt-card[data-yt-id="ePNPhPNfXyQ"]').innerText();
   assert.ok(ep.includes('Zack Dih') && ep.includes('玩梗') && ep.includes('证据不足'));
-  assert.ok(ep.includes('看后反应') && ep.includes('电影名场面'));
-  assert.ok(!ep.includes('reaction') && !ep.includes('绝对影院'));
-  const ib = await p.locator('.yt-card[data-yt-id="5IBHOJ1sP64"]').innerText();
+  assert.ok(ep.includes('观看 Zack Dih Films 广告视频后的反应') && ep.includes('电影名场面'));
+  assert.ok(!ep.includes('reaction') && !ep.includes('绝对影院') && !ep.includes('看后反应'));
+  const epTop = p.locator('.yt-card[data-yt-id="ePNPhPNfXyQ"]');
+  assert.equal(await epTop.locator('[data-yt-show="summary"]').count(), 0);
+  assert.ok(!ep.includes('完整总结'));
+  const ibCard = p.locator('.yt-card[data-yt-id="5IBHOJ1sP64"]');
+  const ib = await ibCard.innerText();
   assert.ok(ib.includes('据观众讨论') && (ib.includes('Wurst/Gorke') || ib.includes('Worst/Gorke')));
   assert.ok(ib.includes('未获取简介正文与字幕'));
+  const ibBtn = ibCard.locator('[data-yt-show="summary"]');
+  assert.ok((await ibBtn.innerText()).includes('查看讨论线索'));
+  await ibBtn.click();
+  assert.ok((await ibBtn.innerText()).includes('收起讨论线索'));
+  assert.ok((await ibCard.locator('.yt-extra[data-yt-extra="summary"]').innerText()).includes('据观众讨论'));
   const drCard = p.locator('.yt-card[data-yt-id="DRJKaAK0IqI"]');
   const dr = await drCard.innerText();
   assert.ok(dr.includes('证据不足') && dr.includes('表情') && !dr.includes('查看全部评论'));
-  assert.ok((await drCard.locator('[data-yt-show="summary"]').innerText()).includes('查看依据与范围'));
-  assert.ok(!dr.includes('展开完整总结'));
+  assert.equal(await drCard.locator('[data-yt-show="summary"]').count(), 0);
+  assert.ok(!dr.includes('完整总结'));
+  // 二组复核采纳：价格、温标、清单章节、仿版、来源矛盾。
+  const r0 = p.locator('.yt-card[data-yt-id="0SL1ARoWqrY"]');
+  const r0Text = await r0.innerText();
+  assert.ok(r0Text.includes('35 英镑') && r0Text.includes('94% OFF') && !r0Text.includes('20 英镑'));
+  const ru = p.locator('.yt-card[data-yt-id="utqtMMl_QL8"]');
+  await ru.locator('[data-yt-show="summary"]').click();
+  const ruText = await ru.locator('.yt-extra[data-yt-extra="summary"]').innerText();
+  assert.ok(ruText.includes('15–45°F') && ruText.includes('温标不一致'));
+  const rz = p.locator('.yt-card[data-yt-id="zrPkQwnA0ng"]');
+  await rz.locator('[data-yt-show="summary"]').click();
+  const rzText = await rz.locator('.yt-extra[data-yt-extra="summary"]').innerText();
+  assert.ok(rzText.includes('仿版黏土人'));
+  const rc = p.locator('.yt-card[data-yt-id="caV_x6JxCsE"]');
+  assert.ok((await rc.innerText()).includes('音乐游戏') && !(await rc.innerText()).includes('吉他英雄'));
+  const rp = p.locator('.yt-card[data-yt-id="5pWzeM0IdMQ"]');
+  assert.ok((await rp.innerText()).includes('互相矛盾'));
+  const ro = p.locator('.yt-card[data-yt-id="OKCy9PfwLWk"]');
+  assert.ok((await ro.innerText()).includes('11 项'));
+  await ro.locator('[data-yt-show="summary"]').click();
+  const roText = await ro.locator('.yt-extra[data-yt-extra="summary"]').innerText();
+  assert.ok(roText.includes('自动滑动鸡蛋盒') && roText.includes('26:26 充气沙发还是踩雷？'));
+  const rv = p.locator('.yt-card[data-yt-id="-V05DGzhac4"]');
+  await rv.locator('[data-yt-show="summary"]').click();
+  const rvText = await rv.locator('.yt-extra[data-yt-extra="summary"]').innerText();
+  assert.ok(rvText.includes('普拉提器材 25:15') && rvText.includes('14/14 电刺激贴片'));
   // 封面标注纠正（数据层核对，图片请求已在离线测试中拦截）。
   const covers = await p.evaluate(() => Object.fromEntries(YOUTUBE_DATA.videos.map(v => [v.videoId, v.coverZh || []])));
   assert.ok(covers['ePNPhPNfXyQ'][0][4].includes('弯下腰'));
@@ -84,30 +123,42 @@ async function check(browser, viewport, mobile) {
   // 原始评论默认收起，按主楼分组、保留回复归属并支持批量加载。
   const epCard = p.locator('.yt-card[data-yt-id="ePNPhPNfXyQ"]');
   assert.equal(await epCard.locator('.yt-extra[data-yt-extra="comments"]').isHidden(), true);
-  await epCard.locator('[data-yt-show="comments"]').click();
+  const epBtn = epCard.locator('[data-yt-show="comments"]');
+  assert.ok((await epBtn.innerText()).includes('查看全部评论（220 条）'));
+  await epBtn.click();
+  assert.ok((await epBtn.innerText()).includes('收起全部评论（220 条）'));
   const epExtra = epCard.locator('.yt-extra[data-yt-extra="comments"]');
   assert.equal(await epExtra.isVisible(), true);
-  assert.equal(await epExtra.locator('.yt-cgroup').count(), 20);
+  assert.equal(await epExtra.locator('.yt-cgroup').count(), 30);
   assert.match(await epExtra.locator('.yt-cmeta').innerText(), /共 220 条有效评论：193 个主楼、27 条回复/);
   assert.ok(await epExtra.locator('.yt-replies .yt-hc.is-reply').count() > 0);
+  assert.ok((await epExtra.innerText()).includes('译文存疑'));
+  assert.ok((await epExtra.innerText()).includes('Feels how it how feels it feels feelings feel'));
   await epExtra.locator('[data-yt-cmore="50"]').click();
-  assert.equal(await epExtra.locator('.yt-cgroup').count(), 70);
-  assert.match(await epExtra.locator('.yt-more').innerText(), /已显示 70 \/ 193/);
+  assert.equal(await epExtra.locator('.yt-cgroup').count(), 80);
+  assert.match(await epExtra.locator('.yt-more').innerText(), /已显示 80 \/ 193/);
   // 完整总结入口在简介内、就地展开；章节译文已按原文校正。
   const sCard = p.locator('.yt-card[data-yt-id="S_-TGoT9wVM"]');
   assert.equal(await sCard.locator('.yt-extra[data-yt-extra="summary"]').isHidden(), true);
-  assert.equal(await sCard.locator('.yt-intro [data-yt-show="summary"]').count(), 1);
-  await sCard.locator('.yt-intro [data-yt-show="summary"]').click();
+  const sBtn = sCard.locator('.yt-intro [data-yt-show="summary"]');
+  assert.equal(await sBtn.count(), 1);
+  assert.ok((await sBtn.innerText()).includes('展开简介'));
+  assert.ok(!(await sCard.innerText()).includes('完整总结'));
+  await sBtn.click();
+  assert.ok((await sBtn.innerText()).includes('收起简介'));
   const sSummary = sCard.locator('.yt-extra[data-yt-extra="summary"]');
   assert.equal(await sSummary.isVisible(), true);
   assert.equal(await sCard.locator('.yt-intro').evaluate(el => el.nextElementSibling && el.nextElementSibling.dataset.ytExtra === 'summary'), true);
   const sumText = await sSummary.innerText();
   for (const word of ['05:01', 'Office 的真实身份（授权核验）', '07:54', '收尾只需 6 分钟', '09:22', '7 台没见过的电脑']) assert.ok(sumText.includes(word), '章节缺少: ' + word);
   assert.ok(!sumText.includes('办公室'));
+  await sBtn.click();
+  assert.ok((await sBtn.innerText()).includes('展开简介'));
+  assert.equal(await sSummary.isHidden(), true);
   // 深页评论也能通过搜索自动定位并保留其主楼归属。
   const deep = await p.evaluate(() => {
     const v = YOUTUBE_DATA.videos.find(x => x.videoId === 'ePNPhPNfXyQ');
-    const g = ytCommentGroups(v)[30];
+    const g = ytCommentGroups(v)[40];
     return g.top.text.replace(/[“”"]/g, '').slice(0, 8);
   });
   await p.fill('#ytSearch', deep);
@@ -118,7 +169,16 @@ async function check(browser, viewport, mobile) {
   assert.ok((await epDeep.locator('.yt-extra[data-yt-extra="comments"]').innerText()).includes(deep));
   await p.fill('#ytSearch', '');
   await p.waitForTimeout(250);
-  // 搜索：命中完整总结或隐藏评论时自动展开到对应位置。
+  // 搜索：命中作者章节时自动展开完整总结对应位置。
+  await p.fill('#ytSearch', '充气沙发还是踩雷');
+  await p.waitForTimeout(300);
+  const okSearch = p.locator('.yt-card[data-yt-id="OKCy9PfwLWk"]');
+  assert.equal(await okSearch.count(), 1);
+  assert.equal(await okSearch.locator('.yt-extra[data-yt-extra="summary"]').isVisible(), true);
+  assert.ok((await okSearch.locator('.yt-extra[data-yt-extra="summary"]').innerText()).includes('充气沙发还是踩雷'));
+  await p.fill('#ytSearch', '');
+  await p.waitForTimeout(250);
+  // 搜索：命中字幕摘要或隐藏评论时自动展开到对应位置。
   await p.fill('#ytSearch', '6.7 万');
   await p.waitForTimeout(250);
   const tzCard = p.locator('.yt-card[data-yt-id="TZv0yEbRUh8"]');
