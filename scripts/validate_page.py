@@ -160,8 +160,10 @@ def check_page(html):
     require(len(ids) == len(videos), "视频 ID 重复")
 
     scripts = re.findall(r"<script\b[^>]*>(.*?)</script\s*>", html, re.S | re.I)
-    require(any(all(f"/* <<<{s}_DATA_{edge}>>> */" in script for s in SECTIONS
-                    for edge in ("START", "END")) for script in scripts), "数据未放在完整脚本中")
+    for section in SECTIONS:
+        require(any(f"/* <<<{section}_DATA_START>>> */" in script
+                    and f"/* <<<{section}_DATA_END>>> */" in script
+                    for script in scripts), f"{section} 数据未放在完整脚本中")
     require(html.rstrip().lower().endswith("</html>"), "页面末尾不完整")
     check_catalog(html)
     return data, scripts
