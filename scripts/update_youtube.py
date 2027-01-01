@@ -31,7 +31,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 from youtube_brief import build_tendency, refresh_comment_stats
-from youtube_relevance import describe_reason, reject_reason
+from youtube_relevance import describe_reason, is_temu_query, reject_reason
 from youtube_zh import chinese, description_key, translate_videos
 
 from page_io import (backup_page, balanced_object, eval_js_object, inline_json, read_block,
@@ -54,6 +54,64 @@ BRIEF_FIELDS = ("intro", "summary", "briefSource", "discussion", "tendency",
 RETIRED_FIELDS = ("feedback", "sampled", "sentiment", "themes", "commentSummary",
                   "summarySource", "summaryPoints", "aiSummary", "introSource",
                   "chapters", "briefPoints")
+
+
+def compute_stats(videos):
+    """按当前视频列表重算 YOUTUBE_DATA.stats，保证 stats.videos 与数组长度一致。"""
+    with_comments = 0
+    platform_total = 0
+    displayed = 0
+    analyzed = 0
+    viewers = 0
+    replies = 0
+    creator_ex = 0
+    uncertain_ex = 0
+    for v in videos:
+        cs = v.get("commentStats") or {}
+        comments = v.get("comments") or []
+        if comments or cs.get("displayed"):
+            with_comments += 1
+        platform_total += int(cs.get("total", v.get("commentCount", 0)) or 0)
+        displayed += int(cs.get("displayed", len(comments)) or 0)
+        analyzed += int(cs.get("analyzedComments", 0) or 0)
+        viewers += int(cs.get("analyzedViewers", 0) or 0)
+        replies += int(cs.get("replies", 0) or 0)
+        creator_ex += int(cs.get("creatorExcluded", 0) or 0)
+        uncertain_ex += int(cs.get("uncertainExcluded", 0) or 0)
+    return {
+        "videos": len(videos),
+        "videosWithComments": with_comments,
+        "videosWithoutComments": len(videos) - with_comments,
+        "platformTotal": platform_total,
+        "displayedComments": displayed,
+        "analyzedComments": analyzed,
+        "analyzedViewers": viewers,
+        "replies": replies,
+        "creatorExcluded": creator_ex,
+        "uncertainExcluded": uncertain_ex,
+    }
+
+
+def _dedupe_title_key(v):
+    ch = re.sub(r"\s+", " ", str(v.get("channel") or "").strip().lower())
+    title = re.sub(r"\s+", " ", str(v.get("titleOriginal") or v.get("title") or "").strip().lower())
+    return (ch, title) if ch and title else None
+
+
+def _needs_relevance_check(nv, payload_has_query, query):
+    """判断该条入库视频是否需要执行主题相关性校验。
+
+    - 显式标注 relevanceReviewed=True 的人工复核豁免条目直接放行；
+    - 否则只要 payload 指定了主题、或条目属于自动抓取、或条目文本涉及 Temu，均须校验。
+    """
+    if nv.get("relevanceReviewed") is True:
+        return False
+    if not is_temu_query(query):
+        return False
+    if payload_has_query or nv.get("briefAuto"):
+        return True
+    probe = " ".join(str(nv.get(k) or "") for k in ("title", "titleOriginal", "intro", "channel"))
+    return is_temu_query(probe)
 
 
 def carry_summary(ov, nv):
@@ -216,6 +274,7 @@ def main():
     changed = []
     auto_tendency = set()
     filtered_out = {}
+    payload_has_query = "query" in payload
     query = str(payload.get("query") or "Temu").strip() or "Temu"
     for nv in incoming:
         vid = nv.get("videoId")
@@ -226,11 +285,17 @@ def main():
                 changed.append(vid)
             continue
         ov = old.get(vid)
-        if ov is None and was_auto:
-            reason = reject_reason(nv, query=query)
-            if reason:
-                filtered_out[reason] = filtered_out.get(reason, 0) + 1
-                continue
+        if _needs_relevance_check(nv, payload_has_query, query):
+            probe = dict(ov or {}, **nv)
+            # 若已有非自动整理条目且本身不含 Temu（如离线测试占位数据），仅对含 Temu 或显式 query 校验
+            probe_text = " ".join(str(probe.get(k) or "") for k in ("title", "titleOriginal", "intro", "channel"))
+            if payload_has_query or is_temu_query(probe_text):
+                reason = reject_reason(probe, query=query)
+                if reason:
+                    filtered_out[reason] = filtered_out.get(reason, 0) + 1
+                    if old.pop(vid, None) is not None:
+                        changed.append(vid)
+                    continue
         nv.pop("transcriptText", None)
         if ov is None:
             # 新上榜视频：以今天作为它的分组日（页面上出现在今天的块里）
@@ -262,7 +327,17 @@ def main():
     refresh = any(not v.get("exclude") for v in incoming) and (bool(changed) or not filtered_out)
     merged = [strip_retired(v) for v in old.values() if not refresh or v["fetchedAt"] >= cutoff]
     merged.sort(key=lambda v: (v.get("fetchedAt") or "", v.get("views") or 0), reverse=True)
-    merged = merged[:MAX_VIDEOS]
+    # 同频道同原标题去重：保留更高播放量/更新的条目，防止重发重复卡片
+    deduped = []
+    seen_title_keys = set()
+    for v in merged:
+        tk = _dedupe_title_key(v)
+        if tk and tk in seen_title_keys:
+            continue
+        if tk:
+            seen_title_keys.add(tk)
+        deduped.append(v)
+    merged = deduped[:MAX_VIDEOS]
 
     if not args.no_translate:
         # 也处理没有再次进入搜索结果的历史视频。新条目已在上面重试过。
@@ -280,6 +355,8 @@ def main():
         return
 
     data["videos"] = merged
+    if "stats" in data:
+        data["stats"] = compute_stats(merged)
     data["updatedAt"] = str(payload.get("updatedAt") or
                             datetime.now(CST).strftime("%Y-%m-%dT%H:%M"))
 
