@@ -736,11 +736,16 @@ html.is-mobile .steam-range button{padding:7px 0;font-size:14px}
 .tk-chart-wrap .tk-svg-mob{display:none}
 .tk-grid{stroke:var(--border);stroke-width:1;stroke-dasharray:2 4}
 .tk-axis{fill:var(--t3);font-size:12px;font-variant-numeric:tabular-nums}
-.tk-bar1{fill:var(--acc1)}
-.tk-bar2{fill:var(--emerald)}
-.tk-bar3{fill:var(--temu)}
+.tk-series{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.tk-s1{stroke:var(--acc1)}
+.tk-s2{stroke:var(--emerald)}
+.tk-s3{stroke:var(--temu)}
+.tk-dot{pointer-events:none;stroke:var(--panel);stroke-width:1.4}
+.tk-dot1{fill:var(--acc1)}
+.tk-dot2{fill:var(--emerald)}
+.tk-dot3{fill:var(--temu)}
 .tk-trend{fill:none;stroke:var(--amber);stroke-width:2.4;stroke-dasharray:7 6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.tk-trend-dot{fill:var(--amber);pointer-events:none}
+.tk-trend-dot{fill:var(--amber);stroke:var(--panel);stroke-width:1.4;pointer-events:none}
 .tk-hit{fill:transparent;cursor:crosshair}
 .tk-hit:hover,.tk-hit:active{fill:var(--t1);fill-opacity:.06}
 .tk-legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--t2);font-size:12.5px;padding-top:2px}
