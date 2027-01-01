@@ -703,7 +703,30 @@ html.is-mobile .steam-range button{padding:7px 0;font-size:14px}
 .usage-io{border-top:1px solid var(--border);padding-top:12px;display:grid;gap:8px;font-size:13.5px}
 .usage-io-row{display:flex;align-items:center;justify-content:space-between;color:var(--t2)}
 .usage-io-row b{color:var(--t1);font-weight:600}
+.wb-usage{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;margin:0 0 24px}
+.wb-usage-card{padding:24px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r);min-width:0}
+.wb-usage-card h2{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 12px;font-size:15px;font-weight:650}
+.wb-usage-card h2 small{color:var(--t2);font-size:12.5px;font-weight:400}
+.wb-model{padding:11px 0}
+.wb-model+.wb-model{border-top:1px solid var(--border)}
+.wb-model-head{display:grid;grid-template-columns:minmax(0,1fr) auto 52px;align-items:baseline;gap:10px;font-size:14px}
+.wb-model-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.wb-model-head b{font-weight:650;font-variant-numeric:tabular-nums}
+.wb-model-head small{color:var(--t2);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.wb-model-bar{height:5px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-top:7px}
+.wb-model-bar span{display:block;height:100%;border-radius:99px;background:var(--temu)}
+.wb-tasks{list-style:none;margin:0;padding:0;max-height:430px;overflow:auto;scrollbar-width:thin}
+.wb-task{padding:12px 0}
+.wb-task+.wb-task{border-top:1px solid var(--border)}
+.wb-task-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:14px}
+.wb-task-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.wb-task-head b{white-space:nowrap;font-weight:650;font-variant-numeric:tabular-nums}
+.wb-task-models{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.wb-chip{display:inline-flex;align-items:center;padding:2px 9px;border:1px solid var(--border);border-radius:99px;background:var(--panel2);color:var(--t2);font-size:12px;line-height:1.6;font-variant-numeric:tabular-nums}
+.wb-empty{color:var(--t2);font-size:14px;padding:10px 0}
 html.is-mobile .usage-head{gap:10px}
+@media(max-width:1180px){.wb-usage-card{padding:18px}}
+@media(max-width:990px){.wb-usage{grid-template-columns:1fr}}
 html.is-mobile .usage-range{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;padding:3px}
 html.is-mobile .usage-range button{padding:7px 0;font-size:13px}
 @media(max-width:1180px){.usage-tools article{padding:18px}#sections a .ico{display:none}#sections{margin-left:10px;gap:16px}}
@@ -2564,6 +2587,24 @@ const TOKEN_USAGE={
 /* usage-data-end */
 let tokenRange="24h";
 const fmtM=n=>(n/1e6).toFixed(1)+"M";
+const escUsage=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function renderWbUsage(){
+  const box=$("usageWb");
+  if(!box) return;
+  const wb=(TOKEN_USAGE.wb||{})[tokenRange]||{models:[],tasks:[]};
+  const models=wb.models||[], tasks=wb.tasks||[];
+  const modelTotal=models.reduce((a,m)=>a+m.total,0);
+  const modelsHtml=models.length?models.map(m=>{
+    const pct=modelTotal?((m.total/modelTotal)*100).toFixed(1):"0.0";
+    const ex=m.total.toLocaleString("en-US");
+    return `<div class="wb-model"><div class="wb-model-head"><span class="wb-model-name" title="${ex} tokens · 输入 ${m.input.toLocaleString("en-US")} · 输出 ${m.output.toLocaleString("en-US")}">${escUsage(m.model)}</span><b title="${ex} tokens">${fmtM(m.total)}</b><small>${pct}%</small></div><div class="wb-model-bar" aria-hidden="true"><span style="width:${pct}%"></span></div></div>`;
+  }).join(""):'<div class="wb-empty">该时段暂无 WorkBuddy 记录</div>';
+  const tasksHtml=tasks.length?tasks.map(t=>{
+    const chips=(t.models||[]).map(m=>`<span class="wb-chip" title="${m.total.toLocaleString("en-US")} tokens">${escUsage(m.model)} · ${fmtM(m.total)}</span>`).join("");
+    return `<li class="wb-task"><div class="wb-task-head"><span class="wb-task-name" title="${escUsage(t.title)}">${escUsage(t.title)}</span><b title="${t.total.toLocaleString("en-US")} tokens">${fmtM(t.total)}</b></div><div class="wb-task-models">${chips}</div></li>`;
+  }).join(""):'<li class="wb-empty">该时段暂无 WorkBuddy 记录</li>';
+  box.innerHTML=`<section class="wb-usage-card"><h2>WorkBuddy 各模型用量<small>按消耗总量降序</small></h2><div class="wb-models">${modelsHtml}</div></section><section class="wb-usage-card"><h2>WorkBuddy 各任务用量<small>${tasks.length} 个任务 · 标签为各模型用量</small></h2><ol class="wb-tasks">${tasksHtml}</ol></section>`;
+}
 function renderTokenUsage(){
   const win=TOKEN_USAGE.windows[tokenRange]||TOKEN_USAGE.windows["24h"];
   document.querySelectorAll("#usageRange button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.urange===tokenRange)));
@@ -2576,6 +2617,7 @@ function renderTokenUsage(){
     const pct=win.total?((d.total/win.total)*100).toFixed(1):"0.0";
     return `<article><div class="usage-tool-head"><span><i style="background:${t.color}"></i>${t.name}</span><small>${pct}%</small></div><strong class="usage-total" title="${d.total.toLocaleString("en-US")} tokens">${fmtM(d.total)}</strong><div class="usage-meter" aria-hidden="true"><span style="background:${t.color};width:${pct}%"></span></div><div class="usage-io"><div class="usage-io-row"><span>输入</span><b title="${d.input.toLocaleString("en-US")} tokens">${fmtM(d.input)}</b></div><div class="usage-io-row"><span>输出</span><b title="${d.output.toLocaleString("en-US")} tokens">${fmtM(d.output)}</b></div></div></article>`;
   }).join("");
+  renderWbUsage();
 }
 $("usageRange")?.addEventListener("click",e=>{
   const btn=e.target.closest("button[data-urange]");
