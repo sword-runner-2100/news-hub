@@ -726,8 +726,10 @@ html.is-mobile .steam-range button{padding:7px 0;font-size:14px}
 .wb-empty{color:var(--t2);font-size:13.5px;padding:8px 0}
 .tk-card{padding:24px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r);margin:0 0 24px}
 .tk-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;margin-bottom:6px}
+.tk-title-row{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
 .tk-head h2{margin:0;font-size:15px;font-weight:650}
-.tk-sub{margin:4px 0 0;color:var(--t2);font-size:12.5px;line-height:1.6}
+.tk-range button{padding:3px 10px;font-size:12px}
+.tk-sub{margin:6px 0 0;color:var(--t2);font-size:12.5px;line-height:1.6}
 .tk-stats{display:flex;flex-wrap:wrap;gap:6px}
 .tk-stats span{display:inline-flex;align-items:baseline;gap:4px;padding:4px 10px;border:1px solid var(--border);border-radius:99px;background:var(--panel2);color:var(--t2);font-size:12px;line-height:1.6;white-space:nowrap}
 .tk-stats b{color:var(--t1);font-weight:650;font-variant-numeric:tabular-nums}
@@ -2664,6 +2666,97 @@ $("usageRange")?.addEventListener("click",e=>{
   if(!btn || btn.dataset.urange===tokenRange) return;
   tokenRange=btn.dataset.urange;
   renderTokenUsage();
+});
+let chartDays=7;
+const chartRangeLabels={7:"过去 7 天",30:"过去 30 天",180:"过去半年"};
+function chartAxisLabel(v,step){
+  if(v<=0) return "0";
+  if(step>=1e6) return (v/1e6).toFixed(0)+"M";
+  if(step>=1e5) return (v/1e6).toFixed(1)+"M";
+  if(step>=1e4) return (v/1e3).toFixed(0)+"K";
+  if(step>=1e3) return (v/1e3).toFixed(1)+"K";
+  return v.toFixed(0);
+}
+function fmtMd(ms){
+  const d=new Date(ms+8*3600000);
+  return String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0");
+}
+function fmtMdHm(ms){
+  const d=new Date(ms+8*3600000);
+  return fmtMd(ms)+" "+String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");
+}
+function fmtHm(ms){
+  const d=new Date(ms+8*3600000);
+  return String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");
+}
+function renderUsageChart(){
+  const d180=TOKEN_USAGE.daily180;
+  const svgBox=$("usageChartSvg"), statsEl=$("usageChartStats"), titleEl=$("usageChartTitle");
+  if(!d180||!svgBox) return;
+  const days=chartDays;
+  document.querySelectorAll("#chartRange button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.crange===days)));
+  const rLabel=chartRangeLabels[days]||`过去 ${days} 天`;
+  if(titleEl) titleEl.textContent=rLabel+"用量";
+  const series={};
+  TOKEN_USAGE.tools.forEach(t=>{ series[t.id]=(d180[t.id]||[]).slice(-days); });
+  const totals=Array.from({length:days},(_,i)=>TOKEN_USAGE.tools.reduce((a,t)=>a+(series[t.id][i]||0),0));
+  const totalAll=totals.reduce((a,v)=>a+v,0);
+  const avg=totalAll/days;
+  let peak=0, peakI=0;
+  totals.forEach((v,i)=>{ if(v>peak){peak=v;peakI=i;} });
+  const dayMs=86400000, startMs=d180.endMs-days*dayMs;
+  const dayEnds=Array.from({length:days},(_,i)=>startMs+(i+1)*dayMs);
+  const dayStarts=Array.from({length:days},(_,i)=>startMs+i*dayMs);
+  const peakLabel=fmtMd(dayEnds[peakI]);
+  if(statsEl){
+    statsEl.innerHTML=`<span>日均 <b>${fmtM(avg)}</b>/天</span><span>峰值 <b>${fmtM(peak)}</b>（${peakLabel}）</span><span>${rLabel}合计 <b>${fmtM(totalAll)}</b></span>`;
+  }
+  const rawMax=Math.max(peak,1), rawStep=rawMax/4, mag=Math.pow(10,Math.floor(Math.log10(rawStep)));
+  const step=Math.max([1,2,5,10].find(m=>rawStep<=m*mag)*mag,1), yMax=step*4;
+  const tickIdxs=days===7?[0,1,2,3,4,5,6]:days===30?[0,6,12,18,24,29]:[0,36,72,108,144,179];
+  const showDots=days<=30;
+  const buildSvg=(cls,W,H,L,R,T,B,rDot)=>{
+    const plotW=W-L-R, plotH=H-T-B, base=H-B;
+    const xs=Array.from({length:days},(_,i)=>L+plotW*i/(days-1));
+    const yOf=v=>base-Math.max(0,Math.min(v,yMax))/yMax*plotH;
+    let grid="", gridLabels="";
+    for(let k=0;k<5;k++){
+      const val=step*k, y=yOf(val);
+      grid+=`<line class="tk-grid" x1="${L}" y1="${y.toFixed(1)}" x2="${W-R}" y2="${y.toFixed(1)}"/>`;
+      gridLabels+=`<text class="tk-axis" x="${L-7}" y="${(y+4).toFixed(1)}" text-anchor="end">${chartAxisLabel(val,step)}</text>`;
+    }
+    let lines="", dots="";
+    TOKEN_USAGE.tools.forEach((t,j)=>{
+      const vals=series[t.id];
+      const pts=vals.map((v,i)=>`${xs[i].toFixed(1)},${yOf(v).toFixed(2)}`).join(" ");
+      lines+=`<polyline class="tk-series tk-s${j+1}" points="${pts}"/>`;
+      if(showDots) vals.forEach((v,i)=>{ dots+=`<circle class="tk-dot tk-dot${j+1}" cx="${xs[i].toFixed(1)}" cy="${yOf(v).toFixed(2)}" r="${rDot}"/>`; });
+    });
+    const totPts=totals.map((v,i)=>`${xs[i].toFixed(1)},${yOf(v).toFixed(2)}`).join(" ");
+    const totLine=`<polyline class="tk-trend" points="${totPts}"/>`;
+    const totDots=showDots?totals.map((v,i)=>`<circle class="tk-trend-dot" cx="${xs[i].toFixed(1)}" cy="${yOf(v).toFixed(2)}" r="${rDot}"/>`).join(""):"";
+    let hits="";
+    for(let i=0;i<days;i++){
+      const xL=i===0?L:(xs[i-1]+xs[i])/2, xR=i===days-1?W-R:(xs[i]+xs[i+1])/2;
+      const label=`${fmtMd(dayEnds[i])}（${fmtMdHm(dayStarts[i])}–${fmtHm(dayEnds[i])}）`;
+      const attrs=TOKEN_USAGE.tools.map(t=>` data-${t.id}="${series[t.id][i]||0}"`).join("");
+      hits+=`<rect class="tk-hit" x="${xL.toFixed(2)}" y="${T}" width="${(xR-xL).toFixed(2)}" height="${plotH}" data-label="${escUsage(label)}"${attrs} data-total="${totals[i]}"><title>${escUsage(label)} · 合计 ${totals[i].toLocaleString("en-US")} tokens</title></rect>`;
+    }
+    const xLabels=tickIdxs.map(i=>{
+      const anchor=i===0?"start":i===days-1?"end":"middle";
+      return `<text class="tk-axis" x="${xs[i].toFixed(1)}" y="${H-11}" text-anchor="${anchor}">${fmtMd(dayEnds[i])}</text>`;
+    }).join("");
+    return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${rLabel}每日 Token 用量折线图" preserveAspectRatio="xMidYMid meet">${grid}${gridLabels}${lines}${totLine}${dots}${totDots}${hits}${xLabels}</svg>`;
+  };
+  const rDesk=days===7?3.6:2.4, rMob=days===7?3.2:2.0;
+  svgBox.innerHTML=buildSvg("tk-svg-desk",760,280,62,18,16,40,rDesk)+buildSvg("tk-svg-mob",380,250,44,14,12,34,rMob);
+  if($("usageTip")) $("usageTip").hidden=true;
+}
+$("chartRange")?.addEventListener("click",e=>{
+  const btn=e.target.closest("button[data-crange]");
+  if(!btn || +btn.dataset.crange===chartDays) return;
+  chartDays=+btn.dataset.crange;
+  renderUsageChart();
 });
 const usageChartEl=$("usageChart"), usageTipEl=$("usageTip");
 if(usageChartEl && usageTipEl){
