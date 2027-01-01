@@ -774,6 +774,193 @@ html.is-mobile .usage-range button{padding:7px 0;font-size:13px}
 @media(max-width:990px){.usage-tools{grid-template-columns:1fr}#sections a span{display:none}}
 @media(max-width:850px){#sections{gap:9px;margin-left:4px}#newsSearch{width:130px}}
 @media(max-width:410px){html.is-mobile #sections{gap:4px}html.is-mobile #sections a{font-size:13px}}
+/* Token 用量三栏对齐 */
+
+.usage-tool-head {
+  min-height: 24px;
+}
+
+.usage-tool-head small {
+  white-space: nowrap;
+}
+
+.usage-total {
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.usage-io {
+  align-content: start;
+}
+
+.usage-io-row b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tool-sub {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tool-sub h3 {
+  flex: 0 0 auto;
+  line-height: 1.4;
+  min-height: 20px;
+  margin: 0 0 10px;
+}
+
+.wb-models,
+.wb-tasks {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-gutter: stable;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 2px 12px;
+  background: var(--panel);
+}
+
+.wb-models {
+  max-height: 227px;
+}
+
+.wb-tasks {
+  max-height: 341px;
+}
+
+.wb-models::-webkit-scrollbar,
+.wb-tasks::-webkit-scrollbar {
+  width: 5px;
+}
+
+.wb-models::-webkit-scrollbar-thumb,
+.wb-tasks::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 99px;
+}
+
+.wb-models::-webkit-scrollbar-track,
+.wb-tasks::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.wb-model,
+.wb-task {
+  flex: 0 0 auto;
+  padding: 10px 0;
+}
+
+.wb-model-head {
+  grid-template-columns: minmax(0, 1fr) minmax(56px, auto) 46px;
+  gap: 8px;
+  line-height: 1.35;
+}
+
+.wb-model-head b {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.wb-model-head small {
+  white-space: nowrap;
+}
+
+.wb-model-bar {
+  margin-top: 7px;
+}
+
+.wb-model-sub {
+  margin-top: 5px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb-task-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  line-height: 1.35;
+}
+
+.wb-task-head b {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.wb-task-models {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.wb-chip {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.wb-empty {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  padding: 16px 8px;
+  text-align: center;
+  color: var(--t3);
+  font-size: 13px;
+}
+
+@media (min-width: 991px) {
+  .usage-tools {
+    align-items: stretch;
+    column-gap: 16px;
+    row-gap: 0;
+  }
+
+  .usage-tools article {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 6;
+    row-gap: 0;
+    align-content: stretch;
+  }
+
+  .tool-sub h3 {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 990px) {
+  .wb-models {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .wb-empty {
+    min-height: 56px;
+  }
+}
+@media (min-width:991px) {
+  .wb-task-models {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .wb-chip {flex:none}
+}
+
 </style>
 </head>
 <body>
