@@ -98,6 +98,10 @@ def check_page(html):
 
     videos = youtube.get("videos")
     require(isinstance(videos, list) and videos, "视频列表为空或格式错误")
+    stats = youtube.get("stats")
+    if isinstance(stats, dict) and "videos" in stats:
+        require(stats["videos"] == len(videos),
+                f"视频统计数 stats.videos ({stats['videos']}) 与实际视频数 ({len(videos)}) 不一致")
     ids = set()
     for video in videos:
         require(isinstance(video, dict) and isinstance(video.get("title"), str)

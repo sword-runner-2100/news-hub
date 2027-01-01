@@ -46,6 +46,7 @@ from datetime import datetime, timedelta, timezone
 
 from youtube_brief import (author_key, brief_from_description, brief_from_transcript, build_discussion,
                            build_tendency, clean_description, comment_stats, rank_comments, valid_comment)
+from youtube_relevance import build_search_queries, describe_reason, is_temu_query, reject_reason
 from youtube_zh import description_key, translate_videos
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -345,14 +346,14 @@ def api_get(path, params, key, timeout=25):
         return json.loads(resp.read().decode("utf-8"))
 
 
-def search_video_ids(key, hours, per_search=50):
-    """两路搜索（不限定语言/地区，全球 Temu 内容）：viewCount（热门优先）+ date（保最新）。"""
+def search_video_ids(key, hours, per_search=50, query="Temu"):
+    """按主题构造多路检索（Temu 走购物+电商精准词并排除恶搞词；其他主题保持原词两路搜索）。"""
     after = (datetime.now(timezone.utc) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
     ids = []
-    for order in ("viewCount", "date"):
+    for q, order in build_search_queries(query):
         try:
             data = api_get("search", {
-                "part": "snippet", "q": "Temu", "type": "video",
+                "part": "snippet", "q": q, "type": "video",
                 "order": order, "publishedAfter": after,
                 "maxResults": per_search,
             }, key)
@@ -364,6 +365,33 @@ def search_video_ids(key, hours, per_search=50):
             log("[SKIP] 搜索失败（order=%s）：%s" % (order, ex))
         time.sleep(0.4)
     return ids
+
+
+def filter_candidates(details, *, min_duration=60, query="Temu"):
+    """按时长与主题相关性/反恶搞规则筛选候选视频，返回 (保留列表, 拒收原因计数)。"""
+    cands = []
+    dropped = {}
+    temu_mode = is_temu_query(query)
+    q_lower = str(query or "").strip().lower()
+    for vid, d in details.items():
+        dur = parse_duration((d.get("contentDetails") or {}).get("duration"))
+        if dur < min_duration:
+            dropped["short-duration"] = dropped.get("short-duration", 0) + 1
+            continue
+        if temu_mode:
+            reason = reject_reason(d, query=query)
+            if reason:
+                dropped[reason] = dropped.get(reason, 0) + 1
+                continue
+        else:
+            sn = d.get("snippet") or {}
+            title = sn.get("title") or ""
+            descr = sn.get("description") or ""
+            if q_lower and q_lower not in (title + " " + descr).lower():
+                dropped["off-topic"] = dropped.get("off-topic", 0) + 1
+                continue
+        cands.append(dict(d, videoId=vid, _dur=dur))
+    return cands, dropped
 
 
 def fetch_video_details(ids, key):
@@ -532,6 +560,7 @@ def load_api_key():
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--query", default="Temu", help="搜索关键词（默认 Temu）")
     ap.add_argument("--hours", type=int, default=48, help="搜索时间窗（小时）")
     ap.add_argument("--max", type=int, default=8, help="最多保留多少个视频")
     ap.add_argument("--min-duration", type=int, default=60, help="过滤短于 N 秒的视频")
@@ -555,8 +584,8 @@ def main():
         return
 
     now = datetime.now(CST)
-    log("    [1/5] 搜索过去 %d 小时的 Temu 视频…" % args.hours)
-    ids = search_video_ids(key, args.hours)
+    log("    [1/5] 搜索过去 %d 小时的 %s 视频…" % (args.hours, args.query))
+    ids = search_video_ids(key, args.hours, query=args.query)
     if not ids:
         log("[FAIL] YouTube 搜索没有返回任何结果（API 配额或网络问题？）")
         sys.exit(1)
@@ -564,20 +593,17 @@ def main():
 
     log("    [2/5] 拉取视频详情…")
     details = fetch_video_details(ids, key)
-    cands = []
-    for vid, d in details.items():
-        dur = parse_duration(d["contentDetails"].get("duration"))
-        title = (d["snippet"].get("title") or "")
-        descr = (d["snippet"].get("description") or "")
-        if dur < args.min_duration:
-            continue
-        if "temu" not in (title + " " + descr).lower():
-            continue
-        cands.append(dict(d, videoId=vid, _dur=dur))
+    cands, dropped = filter_candidates(details, min_duration=args.min_duration, query=args.query)
+    if dropped:
+        summary = "、".join(
+            "%s %d" % (describe_reason(k) if k != "short-duration" else "时长过短", v)
+            for k, v in sorted(dropped.items(), key=lambda kv: -kv[1])
+        )
+        log("        过滤掉 %d 个无关/恶搞或过短候选（%s）" % (sum(dropped.values()), summary))
     cands.sort(key=lambda v: -int(v["statistics"].get("viewCount") or 0))
     cands = cands[:args.max]
     if not cands:
-        log("[FAIL] 时间窗内没有符合条件的 Temu 视频，页面保持原样")
+        log("[FAIL] 时间窗内没有符合条件的 %s 视频，页面保持原样" % args.query)
         sys.exit(1)
     log("        选取 %d 个（按播放量）" % len(cands))
 
@@ -600,7 +626,7 @@ def main():
     else:
         log("    [4/5] 已按 --no-translate 跳过本次抓取翻译")
 
-    out = {"updatedAt": now.strftime("%Y-%m-%dT%H:%M"), "videos": videos}
+    out = {"updatedAt": now.strftime("%Y-%m-%dT%H:%M"), "query": args.query, "videos": videos}
     os.makedirs(INBOX, exist_ok=True)
     path = os.path.join(INBOX, "youtube-%s.json" % now.strftime("%Y-%m-%d"))
     with open(path, "w", encoding="utf-8") as f:
