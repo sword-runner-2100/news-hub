@@ -31,6 +31,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 from youtube_brief import build_tendency, refresh_comment_stats
+from youtube_relevance import describe_reason, reject_reason
 from youtube_zh import chinese, description_key, translate_videos
 
 from page_io import (backup_page, balanced_object, eval_js_object, inline_json, read_block,
@@ -214,6 +215,8 @@ def main():
 
     changed = []
     auto_tendency = set()
+    filtered_out = {}
+    query = str(payload.get("query") or "Temu").strip() or "Temu"
     for nv in incoming:
         vid = nv.get("videoId")
         was_auto = bool(nv.get("briefAuto"))
@@ -222,8 +225,13 @@ def main():
             if old.pop(vid, None) is not None:
                 changed.append(vid)
             continue
-        nv.pop("transcriptText", None)
         ov = old.get(vid)
+        if ov is None and was_auto:
+            reason = reject_reason(nv, query=query)
+            if reason:
+                filtered_out[reason] = filtered_out.get(reason, 0) + 1
+                continue
+        nv.pop("transcriptText", None)
         if ov is None:
             # 新上榜视频：以今天作为它的分组日（页面上出现在今天的块里）
             nv["fetchedAt"] = today
@@ -246,8 +254,12 @@ def main():
                 changed.append(vid)
         old[vid] = strip_retired(nv)
 
+    if filtered_out:
+        detail = "、".join("%s %d" % (describe_reason(k), v) for k, v in sorted(filtered_out.items(), key=lambda kv: -kv[1]))
+        print("[FILTER] 已拦截 %d 条无关/恶搞新增视频（%s）" % (sum(filtered_out.values()), detail))
+
     # 纯排除清单不代表成功刷新，不清理其他历史视频。
-    refresh = any(not v.get("exclude") for v in incoming)
+    refresh = any(not v.get("exclude") for v in incoming) and (bool(changed) or not filtered_out)
     merged = [strip_retired(v) for v in old.values() if not refresh or v["fetchedAt"] >= cutoff]
     merged.sort(key=lambda v: (v.get("fetchedAt") or "", v.get("views") or 0), reverse=True)
     merged = merged[:MAX_VIDEOS]
