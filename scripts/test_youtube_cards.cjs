@@ -136,7 +136,10 @@ async function check(browser, viewport, mobile) {
   assert.ok((await readBasis(tzCard0)).includes('纳入分析的观众样本 105 条评论、69 位去重观众'));
   assert.equal(await tzCard0.locator('[data-yt-show="summary"]').count(), 0);
   const tzSumText = await tzCard0.locator('.yt-summary').innerText();
-  for (const word of ['70 亿美元', '100 件', '40 件', '6.7 万家幽灵店铺']) assert.ok(tzSumText.includes(word), 'TZv0yEbRUh8 摘要缺少: ' + word);
+  for (const word of ['70 亿美元', '100 件', '40 件']) assert.ok(tzSumText.includes(word), 'TZv0yEbRUh8 摘要缺少: ' + word);
+  // 精简后默认最多 2 条要点，第三条细节（6.7 万家幽灵店铺）只在搜索命中时展示。
+  assert.ok(!tzSumText.includes('6.7 万家幽灵店铺'));
+  assert.ok(await tzCard0.locator('.yt-summary li').count() <= 2);
   const pgCard = p.locator('.yt-card[data-yt-id="PgO7NnOpFEI"]');
   const pg = await pgCard.innerText();
   const pgTen = await pgCard.locator('.yt-tendency').innerText();
@@ -185,28 +188,30 @@ async function check(browser, viewport, mobile) {
   assert.equal((zText.match(/衣帽间/g) || []).length, 1);
   assert.ok((zText.match(/优惠码/g) || []).length <= 2);
   // 二组复核采纳：价格、温标、清单章节、仿版、来源矛盾。
+  // 简介精简后这些细节不一定默认可见，改为核对数据层原文（仍可被搜索命中并展开）。
+  const rawSections = id => p.evaluate(id => ((YOUTUBE_DATA.videos.find(x => x.videoId === id).summary || {}).sections || []).map(x => x.text).join('\n'), id);
   const r0 = p.locator('.yt-card[data-yt-id="0SL1ARoWqrY"]');
   const r0Text = await r0.innerText();
   assert.ok(r0Text.includes('35 英镑') && r0Text.includes('94% OFF') && !r0Text.includes('20 英镑'));
   const ru = p.locator('.yt-card[data-yt-id="utqtMMl_QL8"]');
-  const ruText = await ru.locator('.yt-summary').innerText();
+  const ruText = await rawSections('utqtMMl_QL8');
   assert.ok(ruText.includes('15–45°F') && ruText.includes('温标不一致'));
   const rz = p.locator('.yt-card[data-yt-id="zrPkQwnA0ng"]');
-  const rzText = await rz.locator('.yt-summary').innerText();
+  const rzText = await rawSections('zrPkQwnA0ng');
   assert.ok(rzText.includes('仿版黏土人'));
   const rc = p.locator('.yt-card[data-yt-id="caV_x6JxCsE"]');
   const rcLead = await rc.locator('.yt-lead').innerText();
   assert.ok(rcLead.includes('音乐游戏') && !rcLead.includes('吉他英雄'));
-  const rcText = await rc.innerText();
+  const rcText = (await rc.innerText()) + '\n' + (await rawSections('caV_x6JxCsE'));
   assert.ok(rcText.includes('舞台巡游') && rcText.includes('不一致'));
   const rp = p.locator('.yt-card[data-yt-id="5pWzeM0IdMQ"]');
   assert.ok((await rp.innerText()).includes('互相矛盾'));
   const ro = p.locator('.yt-card[data-yt-id="OKCy9PfwLWk"]');
   assert.ok((await ro.innerText()).includes('11 项'));
-  const roText = await ro.locator('.yt-summary').innerText();
+  const roText = await rawSections('OKCy9PfwLWk');
   assert.ok(roText.includes('自动滑动鸡蛋盒') && roText.includes('26:26 充气沙发还是踩雷？'));
   const rv = p.locator('.yt-card[data-yt-id="-V05DGzhac4"]');
-  const rvText = await rv.locator('.yt-summary').innerText();
+  const rvText = await rawSections('-V05DGzhac4');
   assert.ok(rvText.includes('普拉提器材 25:15') && rvText.includes('电刺激贴片 28:04'));
   // 封面标注纠正（数据层核对，图片请求已在离线测试中拦截）。
   const covers = await p.evaluate(() => Object.fromEntries(YOUTUBE_DATA.videos.map(v => [v.videoId, v.coverZh || []])));
@@ -248,7 +253,10 @@ async function check(browser, viewport, mobile) {
   const sSummary = sCard.locator('.yt-intro .yt-summary');
   assert.equal(await sSummary.isVisible(), true);
   const sumText = await sSummary.innerText();
-  for (const word of ['过程', '细节', '拆机查看内部配置', '二手 PC', '谨防非正版 Office']) assert.ok(sumText.includes(word), '简介要点缺少: ' + word);
+  for (const word of ['拆机查看内部配置', '二手 PC', '谨防非正版 Office']) assert.ok(sumText.includes(word), '简介要点缺少: ' + word);
+  // 「过程 / 细节」等空标签不再显示，要点以无标签列表呈现。
+  assert.ok(!sumText.includes('过程') && !sumText.includes('细节'));
+  assert.equal(await sCard.locator('.yt-summary h5').count(), 0);
   assert.ok(!sumText.includes('作者章节 · 点击跳转') && !sumText.includes('字幕时间点 · 点击跳转'));
   const sStats = await sCard.locator('.yt-stat').count();
   assert.equal(sStats, 0);

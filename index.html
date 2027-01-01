@@ -267,9 +267,10 @@ html.is-mobile .yt-side{display:contents}
 .yt-tendency .yt-section-title::before{background:var(--amber)}
 .yt-lead{margin:0;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--t1)}
 .yt-lead.yt-muted,.yt-disc-empty{margin:0;font-size:12.5px;font-weight:450;line-height:1.55;color:var(--t3)}
-.yt-summary{display:grid;gap:5px;margin-top:6px}
-.yt-sum-item h5{margin:0 0 1px;font-size:11.5px;font-weight:650;letter-spacing:.02em;color:var(--t3)}
-.yt-sum-item p{margin:0;font-size:12.5px;line-height:1.55;color:var(--t2)}
+.yt-summary{display:grid;gap:2px;margin:5px 0 0;padding-left:16px}
+.yt-summary li{padding-left:1px;font-size:12.5px;line-height:1.55;color:var(--t2)}
+.yt-summary li::marker{color:var(--acc1)}
+.yt-summary li b{font-weight:650;color:var(--t1)}
 .yt-topic{margin-top:6px}
 .yt-topic:first-of-type{margin-top:0}
 .yt-topic h5{margin:0 0 2px;font-size:12px;font-weight:650;color:var(--t1)}
@@ -1426,7 +1427,7 @@ function ytMatches(){
     const src=ytSourceText(v,intro.hasReliable);
     return matchesTerms(
       [v.title,v.titleOriginal,v.channel,v.channelZh,v.aiSummary,intro.lead,src,
-       ...intro.sections.map(x=>x.text),
+       ...(v.summary&&typeof v.summary==="object"&&Array.isArray(v.summary.sections)?v.summary.sections.map(x=>x&&x.text):[]),
        ...(v.summary&&typeof v.summary==="object"?[...(v.summary.timeline||[]).map(x=>x.s),...(v.summary.chapters||[]).map(x=>x.s)]:[]),
        ...(v.briefPoints||[]).map(ytText),
        ...(v.discussion||[]).flatMap(d=>d&&d.topic?[d.topic,...(d.points||[]).map(ytText)]:[ytText(d)]),
@@ -1546,22 +1547,70 @@ const ytSameAsTitle = (text, title) => {
   if(!b) return false;
   return a===b || (a.length<=b.length+4 && b.includes(a)) || (b.length>=6 && a.length<=b.length+4 && a.includes(b));
 };
+// 简介只留一句导语 + 至多 2 条不重复要点：去掉「过程/细节/结论」这类空标签，
+// 剔除与导语或前文大量重复的分句，以及只描述链接、章节、赞助、会员的元信息。
+const YT_POINT_GENERIC_LABEL_RE = /^(?:过程|细节|结论|要点|补充|概要|摘要)(?:[与和、](?:过程|细节|结论|原简介清单))*$|^(?:字幕摘录与章节|原简介与字幕摘录|旧字幕摘要补充(?:的案例)?)$/;
+const YT_POINT_META_RE = /(?:链接|时间章节|列出每段|章节时间|频道会员|会员信息|优惠码|折扣码|联系方式|社交账号|赞助)/;
+// 来源说明（旧摘要、置信度、未核实等）属于「依据」，不放进简介正文。
+const YT_POINT_PROVENANCE_RE = /(?:旧(?:字幕)?摘要|置信度|未见摘录|未核实|未列出|无法确认|分开保留)/;
+const YT_POINT_CLAUSES = 2, YT_POINT_CHARS = 110;
+function ytClip(s, max){
+  if(s.length<=max) return s;
+  const cut=s.slice(0,max);
+  const at=Math.max(cut.lastIndexOf("，"),cut.lastIndexOf("、"),cut.lastIndexOf(","));
+  return (at>=max*0.6?cut.slice(0,at):cut).replace(/[，、,：:\s]+$/,"")+"…";
+}
+const YT_POINT_MAX = 2;
+function ytBigrams(s){
+  const k=ytNormKey(s), out=new Set();
+  for(let i=0;i<k.length-1;i++) out.add(k.slice(i,i+2));
+  return out;
+}
+function ytMostlySeen(text, seenGrams){
+  const g=ytBigrams(text);
+  if(g.size<4) return true;
+  let hit=0;
+  for(const x of g) if(seenGrams.has(x)) hit++;
+  return hit/g.size>=0.5;
+}
 function ytIntroModel(v, rawTitle){
   const summary=(v.summary&&typeof v.summary==="object")?v.summary:null;
   const rawLead=String(v.intro||"").replace(/\s+/g," ").trim();
-  const lead=(rawLead&&isZh(rawLead)&&!YT_INTRO_NOISE_RE.test(rawLead)&&!ytSameAsTitle(rawLead,rawTitle))?rawLead:"";
-  const leadKey=ytNormKey(lead);
-  const seen=new Set(leadKey?[leadKey]:[]);
-  const sections=[];
+  let lead=(rawLead&&isZh(rawLead)&&!YT_INTRO_NOISE_RE.test(rawLead)&&!ytSameAsTitle(rawLead,rawTitle))?rawLead:"";
+  const seenGrams=new Set([...ytBigrams(rawTitle),...ytBigrams(lead)]);
+  const points=[], hidden=[];
   for(const x of (summary&&Array.isArray(summary.sections)?summary.sections:[])){
     const text=String(x&&x.text||"").replace(/\s+/g," ").trim();
     if(!text||!isZh(text)||YT_INTRO_NOISE_RE.test(text)||ytSameAsTitle(text,rawTitle)) continue;
-    const key=ytNormKey(text);
-    if(!key||seen.has(key)||(leadKey&&key.length>=8&&leadKey.includes(key))) continue;
-    seen.add(key);
-    sections.push({label:String(x.label||"").trim(),text});
+    const kept=[];
+    let more=false;
+    for(const clause of text.split(/[；;]\s*|(?<=[。！？])\s*/)){
+      const c=clause.trim().replace(/^(?:原简介|简介)(?:写明|称)[：:，,]?\s*/,"").replace(/[。]$/,"");
+      if(!c||!isZh(c)||YT_INTRO_NOISE_RE.test(c)||YT_POINT_PROVENANCE_RE.test(c)) continue;
+      if(YT_POINT_META_RE.test(c)&&ytBigrams(c).size<40) continue;
+      if(ytMostlySeen(c,seenGrams)) continue;
+      if(kept.length>=YT_POINT_CLAUSES){ more=true; break; }
+      kept.push(c);
+      for(const g of ytBigrams(c)) seenGrams.add(g);
+    }
+    const rawLabel=String(x&&x.label||"").trim();
+    // 「原简介清单：值得买」只留「值得买」；纯来源类标签（原简介…、旧…、字幕…）不显示。
+    const label0=rawLabel.replace(/^原简介清单[：:]\s*/,"").replace(/[：:]\s*$/,"");
+    const label=label0&&!YT_POINT_GENERIC_LABEL_RE.test(label0)&&!/^(?:原简介|旧|字幕)/.test(label0)?label0:"";
+    // full 保留原文：搜索命中被精简掉的内容时，卡片改为展示该条原文。
+    if(!kept.length){ hidden.push({label,text:"",full:text}); continue; }
+    let body=ytClip(kept.join("；"),YT_POINT_CHARS);
+    if(more&&!body.endsWith("…")) body+="…";
+    if(!/[。！？!?…」”)）]$/.test(body)) body+="。";
+    points.push({label,text:body,full:text});
   }
-  return {lead,sections,hasReliable:!!(lead||sections.length)};
+  if(!lead&&points.length){
+    const first=points.shift();
+    lead=(first.label?first.label+"："+first.text:first.text);
+  }
+  const sections=points.slice(0,YT_POINT_MAX);
+  const extra=[...points.slice(YT_POINT_MAX),...hidden];
+  return {lead,sections,extra,hasReliable:!!(lead||sections.length)};
 }
 function ytSourceText(v, hasReliableIntro){
   const sum=(v.summary&&typeof v.summary==="object")?v.summary:null;
@@ -1641,12 +1690,16 @@ function ytCardHTML(v, rank){
     '<span>'+ICON_EYE+fmtWan(v.views)+' 播放</span></div></div>';
   const open='<article class="yt-card'+(read?' read':'')+'" data-yt-id="'+id+'">';
   const intro=ytIntroModel(v,rawTitle);
-  const summaryHTML=intro.sections.map(x=>'<div class="yt-sum-item">'+(x.label?'<h5>'+esc(x.label)+'</h5>':'')+'<p>'+hl(x.text,terms)+'</p></div>').join('');
+  const shownPoints=terms.length
+    ?[...intro.sections.map(x=>(!matchesTerms([x.text],terms)&&matchesTerms([x.full],terms))?{...x,text:x.full}:x),
+      ...intro.extra.filter(x=>matchesTerms([x.full],terms)).map(x=>({...x,text:x.full}))]
+    :intro.sections;
+  const summaryHTML=shownPoints.map(x=>'<li>'+(x.label?'<b>'+esc(x.label)+'：</b>':'')+hl(x.text,terms)+'</li>').join('');
   const aboutHTML='<section class="yt-section yt-intro" data-yt-section="intro">'+
     '<h4 class="yt-section-title">视频简介</h4>'+
     (intro.hasReliable
       ?((intro.lead?'<p class="yt-lead">'+hl(intro.lead,terms)+'</p>':'')+
-        (summaryHTML?'<div class="yt-summary" data-yt-extra="summary">'+summaryHTML+'</div>':''))
+        (summaryHTML?'<ul class="yt-summary" data-yt-extra="summary">'+summaryHTML+'</ul>':''))
       :'<p class="yt-lead yt-muted">暂无可靠简介</p>')+
     '</section>';
   const groups=ytCommentGroups(v);
