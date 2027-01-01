@@ -921,22 +921,19 @@ html.is-mobile .usage-range button{padding:7px 0;font-size:13px}
 
   <!-- usage-start -->
 <section id="tokenPanel" hidden aria-label="Token 用量">
-<div class="usage-head">
-  <h1>Token 用量</h1>
-  <div class="usage-range" id="usageRange" role="group" aria-label="统计时间范围">
-    <button type="button" data-urange="1h" aria-pressed="false">过去 1 小时</button>
-    <button type="button" data-urange="24h" aria-pressed="true">过去 24 小时</button>
-    <button type="button" data-urange="7d" aria-pressed="false">过去 7 天</button>
-  </div>
-</div>
-<div class="usage-meta" id="usageMeta">过去 24 小时 · 本机三款工具合计 <b title="76,743,292 tokens">76.7M</b> · 截至北京时间 2027-01-01 13:11:35</div>
-<div class="usage-bar" id="usageBar" aria-hidden="true"><span style="background:var(--acc1);flex:58083573"></span><span style="background:var(--emerald);flex:13162653"></span><span style="background:var(--temu);flex:5497066"></span></div>
-<div class="usage-tools" id="usageTools">
-  <article><div class="usage-tool-head"><span><i style="background:var(--acc1)"></i>Codex</span><small>75.7%</small></div><strong class="usage-total" title="58,083,573 tokens">58.1M</strong><div class="usage-meter" aria-hidden="true"><span style="background:var(--acc1);width:75.7%"></span></div><div class="usage-io"><div class="usage-io-row"><span>输入</span><b title="57,916,714 tokens">57.9M</b></div><div class="usage-io-row"><span>输出</span><b title="166,859 tokens">0.2M</b></div></div></article>
-  <article><div class="usage-tool-head"><span><i style="background:var(--emerald)"></i>Antigravity</span><small>17.2%</small></div><strong class="usage-total" title="13,162,653 tokens">13.2M</strong><div class="usage-meter" aria-hidden="true"><span style="background:var(--emerald);width:17.2%"></span></div><div class="usage-io"><div class="usage-io-row"><span>输入</span><b title="12,976,137 tokens">13.0M</b></div><div class="usage-io-row"><span>输出</span><b title="186,516 tokens">0.2M</b></div></div></article>
-  <article><div class="usage-tool-head"><span><i style="background:var(--temu)"></i>WorkBuddy*</span><small>7.2%</small></div><strong class="usage-total" title="5,497,066 tokens">5.5M</strong><div class="usage-meter" aria-hidden="true"><span style="background:var(--temu);width:7.2%"></span></div><div class="usage-io"><div class="usage-io-row"><span>输入</span><b title="5,457,147 tokens">5.5M</b></div><div class="usage-io-row"><span>输出</span><b title="39,919 tokens">0.0M</b></div></div></article>
-</div>
-<p>单位为百万 Token（M），保留一位小数；输入含缓存读取。三个时间段共用同一截止时间，彼此重叠，请勿相加。数据为本机用量快照。Antigravity 含桌面端和 CLI，桌面端按插件分配的生成时间归入各时段。</p><p>* WorkBuddy 仅统计本机可查记录。过去 1 小时有 1 条缺少用量，过去 24 小时有 7 条。过去 7 天只查到最近 24 小时的记录，更早的用量未知。各项合计和占比仅按已知数值计算。</p></section>
+<h1>Token 用量</h1>
+<p>本机三款工具合计 · 截至北京时间 2027-01-01 13:20:15</p>
+<div class="usage-windows">
+<article><h2>过去 1 小时</h2><strong>9,056,021</strong><div class="usage-bar" aria-hidden="true"><span style="background:var(--acc1);flex:6641996"></span><span style="background:var(--emerald);flex:1163472"></span><span style="background:var(--temu);flex:1250553"></span></div>
+<div class="usage-row"><span><i style="background:var(--acc1)"></i>Codex</span><b>6,641,996</b><small>73.3%</small></div><div class="usage-row"><span><i style="background:var(--emerald)"></i>Antigravity</span><b>1,163,472</b><small>12.8%</small></div><div class="usage-row"><span><i style="background:var(--temu)"></i>WorkBuddy*</span><b>1,250,553</b><small>13.8%</small></div>
+<details><summary>输入与输出</summary><table><thead><tr><th>工具</th><th>输入</th><th>输出</th></tr></thead><tbody><tr><th>Codex</th><td>6,620,825</td><td>21,171</td></tr><tr><th>Antigravity</th><td>1,131,131</td><td>32,341</td></tr><tr><th>WorkBuddy</th><td>1,239,716</td><td>10,837</td></tr></tbody></table></details></article>
+<article><h2>过去 24 小时</h2><strong>79,313,615</strong><div class="usage-bar" aria-hidden="true"><span style="background:var(--acc1);flex:59558960"></span><span style="background:var(--emerald);flex:13983607"></span><span style="background:var(--temu);flex:5771048"></span></div>
+<div class="usage-row"><span><i style="background:var(--acc1)"></i>Codex</span><b>59,558,960</b><small>75.1%</small></div><div class="usage-row"><span><i style="background:var(--emerald)"></i>Antigravity</span><b>13,983,607</b><small>17.6%</small></div><div class="usage-row"><span><i style="background:var(--temu)"></i>WorkBuddy*</span><b>5,771,048</b><small>7.3%</small></div>
+<details><summary>输入与输出</summary><table><thead><tr><th>工具</th><th>输入</th><th>输出</th></tr></thead><tbody><tr><th>Codex</th><td>59,387,967</td><td>170,993</td></tr><tr><th>Antigravity</th><td>13,780,832</td><td>202,775</td></tr><tr><th>WorkBuddy</th><td>5,728,175</td><td>42,873</td></tr></tbody></table></details></article>
+<article><h2>过去 7 天</h2><strong>306,256,719</strong><div class="usage-bar" aria-hidden="true"><span style="background:var(--acc1);flex:286441811"></span><span style="background:var(--emerald);flex:14043860"></span><span style="background:var(--temu);flex:5771048"></span></div>
+<div class="usage-row"><span><i style="background:var(--acc1)"></i>Codex</span><b>286,441,811</b><small>93.5%</small></div><div class="usage-row"><span><i style="background:var(--emerald)"></i>Antigravity</span><b>14,043,860</b><small>4.6%</small></div><div class="usage-row"><span><i style="background:var(--temu)"></i>WorkBuddy*</span><b>5,771,048</b><small>1.9%</small></div>
+<details><summary>输入与输出</summary><table><thead><tr><th>工具</th><th>输入</th><th>输出</th></tr></thead><tbody><tr><th>Codex</th><td>285,520,226</td><td>921,585</td></tr><tr><th>Antigravity</th><td>13,840,138</td><td>203,722</td></tr><tr><th>WorkBuddy</th><td>5,728,175</td><td>42,873</td></tr></tbody></table></details></article>
+</div><p>输入含缓存读取。三个时间段共用同一截止时间，彼此重叠，请勿相加。数据为本机用量快照。Antigravity 含桌面端和 CLI：桌面端按每次生成的记录时间归入时段，CLI 按会话结束时间归入时段。</p><p>* WorkBuddy 仅统计本机可查记录：过去 7 天 1 条缺少用量；过去 7 天 7 条缺少用量；过去 7 天 7 条缺少用量。过去 7 天只查到与最近 24 小时相同的记录，更早的用量未知。各项合计和占比仅按已知数值计算。</p></section>
   <!-- usage-end -->
   <section class="steam-panel" id="steamPanel" hidden>
     <div class="steam-head">
