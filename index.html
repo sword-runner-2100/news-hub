@@ -725,9 +725,42 @@ html.is-mobile .steam-range button{padding:7px 0;font-size:14px}
 .wb-task-models{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .wb-chip{display:inline-flex;align-items:center;padding:2px 9px;border:1px solid var(--border);border-radius:99px;background:var(--panel2);color:var(--t2);font-size:12px;line-height:1.6;font-variant-numeric:tabular-nums}
 .wb-empty{color:var(--t2);font-size:14px;padding:10px 0}
+.tk-card{padding:24px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r);margin:0 0 24px}
+.tk-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;margin-bottom:6px}
+.tk-head h2{margin:0;font-size:15px;font-weight:650}
+.tk-sub{margin:4px 0 0;color:var(--t2);font-size:12.5px;line-height:1.6}
+.tk-stats{display:flex;flex-wrap:wrap;gap:6px}
+.tk-stats span{display:inline-flex;align-items:baseline;gap:4px;padding:4px 10px;border:1px solid var(--border);border-radius:99px;background:var(--panel2);color:var(--t2);font-size:12px;line-height:1.6;white-space:nowrap}
+.tk-stats b{color:var(--t1);font-weight:650;font-variant-numeric:tabular-nums}
+.tk-chart-wrap{position:relative;margin:2px 0 4px}
+.tk-chart-wrap svg{width:100%;height:auto;display:block;overflow:visible;touch-action:pan-y}
+.tk-grid{stroke:var(--border);stroke-width:1;stroke-dasharray:2 4}
+.tk-axis{fill:var(--t3);font-size:11.5px;font-variant-numeric:tabular-nums}
+.tk-bar1{fill:var(--acc1)}
+.tk-bar2{fill:var(--emerald)}
+.tk-bar3{fill:var(--temu)}
+.tk-trend{fill:none;stroke:var(--amber);stroke-width:2.4;stroke-dasharray:7 6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.tk-trend-dot{fill:var(--amber);pointer-events:none}
+.tk-hit{fill:transparent;cursor:crosshair}
+.tk-hit:hover,.tk-hit:active{fill:var(--t1);fill-opacity:.06}
+.tk-legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--t2);font-size:12.5px;padding-top:2px}
+.tk-legend span{display:inline-flex;align-items:center;gap:6px}
+.tk-d{display:inline-block;width:9px;height:9px;border-radius:50%}
+.tk-d1{background:var(--acc1)}
+.tk-d2{background:var(--emerald)}
+.tk-d3{background:var(--temu)}
+.tk-line{display:inline-block;width:18px;height:0;border-top:2px dashed var(--amber)}
+.tk-tip{position:absolute;z-index:5;left:0;top:0;pointer-events:none;min-width:158px;padding:9px 12px;background:var(--panel);border:1px solid var(--border2);border-radius:10px;box-shadow:var(--shadow);font-size:12.5px;line-height:1.7;color:var(--t2);font-variant-numeric:tabular-nums}
+.tk-tip[hidden]{display:none}
+.tk-tip-head{color:var(--t1);font-weight:650;margin-bottom:3px}
+.tk-tip-row{display:flex;align-items:center;gap:6px}
+.tk-tip-row i{display:inline-block;width:8px;height:8px;border-radius:50%}
+.tk-tip-row b{margin-left:auto;padding-left:16px;color:var(--t1);font-weight:600}
+.tk-tip-total{display:flex;justify-content:space-between;gap:16px;margin-top:5px;padding-top:5px;border-top:1px solid var(--border);color:var(--t1);font-weight:650}
 html.is-mobile .usage-head{gap:10px}
-@media(max-width:1180px){.wb-usage-card{padding:18px}}
+@media(max-width:1180px){.wb-usage-card{padding:18px}.tk-card{padding:18px}}
 @media(max-width:990px){.wb-usage{grid-template-columns:1fr}.wb-usage-card h2{flex-wrap:wrap;row-gap:2px}}
+@media(max-width:600px){.tk-axis{font-size:19px}.tk-sub{font-size:12px}}
 html.is-mobile .usage-range{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;padding:3px}
 html.is-mobile .usage-range button{padding:7px 0;font-size:13px}
 @media(max-width:1180px){.usage-tools article{padding:18px}#sections a .ico{display:none}#sections{margin-left:10px;gap:16px}}
@@ -2628,6 +2661,26 @@ $("usageRange")?.addEventListener("click",e=>{
   tokenRange=btn.dataset.urange;
   renderTokenUsage();
 });
+const usageChartEl=$("usageChart"), usageTipEl=$("usageTip");
+if(usageChartEl && usageTipEl){
+  const showUsageTip=e=>{
+    const hit=e.target.closest?e.target.closest(".tk-hit"):null;
+    if(!hit){usageTipEl.hidden=true;return;}
+    const d=hit.dataset, wrap=usageTipEl.parentElement, wr=wrap.getBoundingClientRect();
+    usageTipEl.innerHTML=`<div class="tk-tip-head">${escUsage(d.label)}</div>`+TOKEN_USAGE.tools.map((t,i)=>`<div class="tk-tip-row"><i class="tk-d tk-d${i+1}"></i>${escUsage(t.name)}<b>${fmtM(+(d[t.id]||0))}</b></div>`).join("")+`<div class="tk-tip-total"><span>合计</span><span>${fmtM(+(d.total||0))}</span></div>`;
+    usageTipEl.hidden=false;
+    const tw=usageTipEl.offsetWidth, th=usageTipEl.offsetHeight;
+    let x=e.clientX-wr.left+14, y=e.clientY-wr.top-14;
+    if(x+tw>wr.width-4) x=e.clientX-wr.left-tw-14;
+    x=Math.max(4,Math.min(x,wr.width-tw-4));
+    y=Math.max(4,Math.min(y,wr.height-th-4));
+    usageTipEl.style.left=x+"px";
+    usageTipEl.style.top=y+"px";
+  };
+  usageChartEl.addEventListener("pointermove",showUsageTip);
+  usageChartEl.addEventListener("pointerdown",showUsageTip);
+  usageChartEl.addEventListener("pointerleave",()=>{usageTipEl.hidden=true;});
+}
 
 /* ---------------- 页面导航与阅读操作 ---------------- */
 const sections=["newsPanel","ytPanel","steamPanel","tokenPanel"];
