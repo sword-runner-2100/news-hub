@@ -680,6 +680,25 @@ html.is-mobile .steam-range button{padding:7px 0;font-size:14px}
 .gp-chart svg{touch-action:pan-y pinch-zoom}
 .gp-note .gp-mini-btn{padding:2px 8px}
 .gp-note .gp-sample{color:var(--t2);font-weight:600}
+
+#tokenPanel{font-variant-numeric:tabular-nums}
+#tokenPanel p{color:var(--t2);font-size:14px;line-height:1.8;margin:8px 0}
+.usage-windows{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0}
+.usage-windows article{padding:24px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r)}
+.usage-windows h2{font-size:15px;color:var(--t2)}
+.usage-windows strong{display:block;font-size:clamp(23px,2.5vw,36px);letter-spacing:-.03em;margin:6px 0 16px}
+.usage-bar{display:flex;gap:2px;height:10px;border-radius:6px;overflow:hidden;margin-bottom:22px}
+.usage-row{display:grid;grid-template-columns:1fr auto 56px;align-items:center;gap:6px;font-size:14px;margin:14px 0}
+.usage-row i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.usage-row small{text-align:right;color:var(--t2);font-size:13px}
+.usage-windows details{border-top:1px solid var(--border);padding-top:14px;font-size:13px}
+.usage-windows summary{color:var(--acc1);cursor:pointer}
+.usage-windows table{width:100%;text-align:right;margin-top:10px;line-height:2}
+.usage-windows th:first-child{text-align:left}
+@media(max-width:1180px){.usage-windows article{padding:16px}#sections a .ico{display:none}#sections{margin-left:10px;gap:16px}}
+@media(max-width:990px){.usage-windows{grid-template-columns:1fr}#sections a span{display:none}}
+@media(max-width:850px){#sections{gap:9px;margin-left:4px}#newsSearch{width:130px}}
+@media(max-width:410px){html.is-mobile #sections{gap:4px}html.is-mobile #sections a{font-size:13px}}
 </style>
 </head>
 <body>
@@ -724,6 +743,7 @@ html.is-mobile .steam-range button{padding:7px 0;font-size:14px}
       <a href="#newsPanel" aria-current="page"><svg class="ico" aria-hidden="true"><use href="#ic-paper"/></svg>新闻动态<b class="navbadge" data-badge="news" hidden></b></a>
       <a href="#ytPanel"><svg class="ico" aria-hidden="true"><use href="#ic-video"/></svg>视频速览<b class="navbadge" data-badge="yt" hidden></b></a>
       <a href="#steamPanel"><svg class="ico" aria-hidden="true"><use href="#ic-game"/></svg>Steam<span> 在线</span></a>
+      <a href="#tokenPanel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V13M12 20V4M20 20V9"/></svg>Token<span> 用量</span></a>
     </nav>
     <div class="spacer"></div>
     <div class="searchbox" id="newsSearch"><svg class="ico" aria-hidden="true"><use href="#ic-search"/></svg>
@@ -888,6 +908,21 @@ html.is-mobile .steam-range button{padding:7px 0;font-size:14px}
     </div>
   </section>
 
+  <!-- usage-start -->
+<section id="tokenPanel" hidden aria-label="Token 用量">
+<h1>Token 用量</h1>
+<p>本机三款工具合计 · 截至北京时间 2027-01-01 13:11:35</p>
+<div class="usage-windows"><article><h2>过去 1 小时</h2><strong>10,297,992</strong><div class="usage-bar" aria-hidden="true"><span style="background:var(--acc1);flex:8978903"></span><span style="background:var(--emerald);flex:342518"></span><span style="background:var(--temu);flex:976571"></span></div>
+<div class="usage-row"><span><i style="background:var(--acc1)"></i>Codex</span><b>8,978,903</b><small>87.2%</small></div><div class="usage-row"><span><i style="background:var(--emerald)"></i>Antigravity</span><b>342,518</b><small>3.3%</small></div><div class="usage-row"><span><i style="background:var(--temu)"></i>WorkBuddy*</span><b>976,571</b><small>9.5%</small></div>
+<details><summary>输入与输出</summary><table><thead><tr><th>工具</th><th>输入</th><th>输出</th></tr></thead><tbody><tr><th>Codex</th><td>8,955,575</td><td>23,328</td></tr><tr><th>Antigravity</th><td>326,436</td><td>16,082</td></tr><tr><th>WorkBuddy</th><td>968,688</td><td>7,883</td></tr></tbody></table></details></article>
+<article><h2>过去 24 小时</h2><strong>76,743,292</strong><div class="usage-bar" aria-hidden="true"><span style="background:var(--acc1);flex:58083573"></span><span style="background:var(--emerald);flex:13162653"></span><span style="background:var(--temu);flex:5497066"></span></div>
+<div class="usage-row"><span><i style="background:var(--acc1)"></i>Codex</span><b>58,083,573</b><small>75.7%</small></div><div class="usage-row"><span><i style="background:var(--emerald)"></i>Antigravity</span><b>13,162,653</b><small>17.2%</small></div><div class="usage-row"><span><i style="background:var(--temu)"></i>WorkBuddy*</span><b>5,497,066</b><small>7.2%</small></div>
+<details><summary>输入与输出</summary><table><thead><tr><th>工具</th><th>输入</th><th>输出</th></tr></thead><tbody><tr><th>Codex</th><td>57,916,714</td><td>166,859</td></tr><tr><th>Antigravity</th><td>12,976,137</td><td>186,516</td></tr><tr><th>WorkBuddy</th><td>5,457,147</td><td>39,919</td></tr></tbody></table></details></article>
+<article><h2>过去 7 天</h2><strong>303,686,396</strong><div class="usage-bar" aria-hidden="true"><span style="background:var(--acc1);flex:284966424"></span><span style="background:var(--emerald);flex:13222906"></span><span style="background:var(--temu);flex:5497066"></span></div>
+<div class="usage-row"><span><i style="background:var(--acc1)"></i>Codex</span><b>284,966,424</b><small>93.8%</small></div><div class="usage-row"><span><i style="background:var(--emerald)"></i>Antigravity</span><b>13,222,906</b><small>4.4%</small></div><div class="usage-row"><span><i style="background:var(--temu)"></i>WorkBuddy*</span><b>5,497,066</b><small>1.8%</small></div>
+<details><summary>输入与输出</summary><table><thead><tr><th>工具</th><th>输入</th><th>输出</th></tr></thead><tbody><tr><th>Codex</th><td>284,048,973</td><td>917,451</td></tr><tr><th>Antigravity</th><td>13,035,443</td><td>187,463</td></tr><tr><th>WorkBuddy</th><td>5,457,147</td><td>39,919</td></tr></tbody></table></details></article>
+</div><p>输入含缓存读取。三个时间段共用同一截止时间，彼此重叠，请勿相加。数据为本机用量快照。Antigravity 含桌面端和 CLI，桌面端按插件分配的生成时间归入各时段。</p><p>* WorkBuddy 仅统计本机可查记录。过去 1 小时有 1 条缺少用量，过去 24 小时有 7 条。过去 7 天只查到最近 24 小时的记录，更早的用量未知。各项合计和占比仅按已知数值计算。</p></section>
+  <!-- usage-end -->
   <section class="steam-panel" id="steamPanel" hidden>
     <div class="steam-head">
       <h2>
@@ -2484,7 +2519,7 @@ fileIn.addEventListener("change", ()=>{
 });
 
 /* ---------------- 页面导航与阅读操作 ---------------- */
-const sections=["newsPanel","ytPanel","steamPanel"];
+const sections=["newsPanel","ytPanel","steamPanel","tokenPanel"];
 const positions=new Map(), initialized=new Set();
 let current="", sizeTimer, ytTimer, ytReady=false, ytFailed=false;
 function renderPanel(id){
@@ -2499,7 +2534,7 @@ function renderPanel(id){
       $("category").replaceChildren(new Option("全部分类",""),...cats.map(c=>new Option(c,c)));
       renderOverview(); renderTimeline();
     }else if(id==="ytPanel") renderYouTube();
-    else renderSteam();
+    else if(id==="steamPanel") renderSteam();
     initialized.add(id);
   }catch(error){
     console.error(error);
@@ -2700,7 +2735,7 @@ document.addEventListener("keydown",e=>{
     if(!$("filterMenu").hidden) $("filterBtn").focus();
     closeMenus();
   }
-  if(e.key==="/" && !e.altKey && !e.ctrlKey && !e.metaKey && !e.isComposing && !e.target.closest("input,select,textarea,[contenteditable]") && current!=="steamPanel"){
+  if(e.key==="/" && !e.altKey && !e.ctrlKey && !e.metaKey && !e.isComposing && !e.target.closest("input,select,textarea,[contenteditable]") && current!=="steamPanel" && current!=="tokenPanel"){
     e.preventDefault();
     const input=current==="ytPanel"?ytSearch:qEl;
     window.scrollTo(0,0);input.focus();input.select();
