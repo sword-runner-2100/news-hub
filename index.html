@@ -703,7 +703,7 @@ html.is-mobile .steam-range button{padding:7px 0;font-size:14px}
 .usage-io{border-top:1px solid var(--border);padding-top:12px;display:grid;gap:8px;font-size:13.5px}
 .usage-io-row{display:flex;align-items:center;justify-content:space-between;color:var(--t2)}
 .usage-io-row b{color:var(--t1);font-weight:600}
-.wb-usage{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;margin:0 0 24px}
+.wb-usage{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;margin:0 0 24px;align-items:start}
 .wb-usage-card{padding:24px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r);min-width:0}
 .wb-usage-card h2{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 12px;font-size:15px;font-weight:650}
 .wb-usage-card h2 small{color:var(--t2);font-size:12.5px;font-weight:400}
@@ -715,6 +715,7 @@ html.is-mobile .steam-range button{padding:7px 0;font-size:14px}
 .wb-model-head small{color:var(--t2);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
 .wb-model-bar{height:5px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-top:7px}
 .wb-model-bar span{display:block;height:100%;border-radius:99px;background:var(--temu)}
+.wb-model-sub{margin-top:5px;color:var(--t3);font-size:12px;font-variant-numeric:tabular-nums}
 .wb-tasks{list-style:none;margin:0;padding:0;max-height:430px;overflow:auto;scrollbar-width:thin}
 .wb-task{padding:12px 0}
 .wb-task+.wb-task{border-top:1px solid var(--border)}
@@ -2599,7 +2600,7 @@ function renderWbUsage(){
   const modelsHtml=models.length?models.map(m=>{
     const pct=modelTotal?((m.total/modelTotal)*100).toFixed(1):"0.0";
     const ex=m.total.toLocaleString("en-US");
-    return `<div class="wb-model"><div class="wb-model-head"><span class="wb-model-name" title="${ex} tokens · 输入 ${m.input.toLocaleString("en-US")} · 输出 ${m.output.toLocaleString("en-US")}">${escUsage(m.model)}</span><b title="${ex} tokens">${fmtM(m.total)}</b><small>${pct}%</small></div><div class="wb-model-bar" aria-hidden="true"><span style="width:${pct}%"></span></div></div>`;
+    return `<div class="wb-model"><div class="wb-model-head"><span class="wb-model-name" title="${ex} tokens · 输入 ${m.input.toLocaleString("en-US")} · 输出 ${m.output.toLocaleString("en-US")}">${escUsage(m.model)}</span><b title="${ex} tokens">${fmtM(m.total)}</b><small>${pct}%</small></div><div class="wb-model-bar" aria-hidden="true"><span style="width:${pct}%"></span></div><div class="wb-model-sub">输入 ${fmtM(m.input)} · 输出 ${fmtM(m.output)}</div></div>`;
   }).join(""):'<div class="wb-empty">该时段暂无 WorkBuddy 记录</div>';
   const tasksHtml=tasks.length?tasks.map(t=>{
     const chips=(t.models||[]).map(m=>`<span class="wb-chip" title="${m.total.toLocaleString("en-US")} tokens">${escUsage(m.model)} · ${fmtM(m.total)}</span>`).join("");
