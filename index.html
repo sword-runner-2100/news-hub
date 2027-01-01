@@ -683,20 +683,31 @@ html.is-mobile .steam-range button{padding:7px 0;font-size:14px}
 
 #tokenPanel{font-variant-numeric:tabular-nums}
 #tokenPanel p{color:var(--t2);font-size:14px;line-height:1.8;margin:8px 0}
-.usage-windows{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0}
-.usage-windows article{padding:24px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r)}
-.usage-windows h2{font-size:15px;color:var(--t2)}
-.usage-windows strong{display:block;font-size:clamp(23px,2.5vw,36px);letter-spacing:-.03em;margin:6px 0 16px}
-.usage-bar{display:flex;gap:2px;height:10px;border-radius:6px;overflow:hidden;margin-bottom:22px}
-.usage-row{display:grid;grid-template-columns:1fr auto 56px;align-items:center;gap:6px;font-size:14px;margin:14px 0}
-.usage-row i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
-.usage-row small{text-align:right;color:var(--t2);font-size:13px}
-.usage-windows details{border-top:1px solid var(--border);padding-top:14px;font-size:13px}
-.usage-windows summary{color:var(--acc1);cursor:pointer}
-.usage-windows table{width:100%;text-align:right;margin-top:10px;line-height:2}
-.usage-windows th:first-child{text-align:left}
-@media(max-width:1180px){.usage-windows article{padding:16px}#sections a .ico{display:none}#sections{margin-left:10px;gap:16px}}
-@media(max-width:990px){.usage-windows{grid-template-columns:1fr}#sections a span{display:none}}
+.usage-head{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;margin-bottom:8px}
+.usage-head h1{font-size:22px;margin:0}
+.usage-range{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--border);border-radius:9px;background:var(--panel2)}
+.usage-range button{padding:5px 12px;border-radius:7px;font-size:13px;line-height:1.4;color:var(--t2);transition:.15s;cursor:pointer}
+.usage-range button:hover{color:var(--t1)}
+.usage-range button[aria-pressed=true]{background:var(--panel);color:var(--acc1);font-weight:650;box-shadow:0 1px 3px rgba(15,25,50,.12)}
+.usage-meta{color:var(--t2);font-size:14px;line-height:1.6;margin:4px 0 14px}
+.usage-meta b{color:var(--t1);font-weight:650}
+.usage-bar{display:flex;gap:2px;height:8px;border-radius:6px;overflow:hidden;margin-bottom:20px;background:var(--panel2)}
+.usage-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 24px}
+.usage-tools article{padding:24px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r)}
+.usage-tool-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;font-weight:650}
+.usage-tool-head i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+.usage-tool-head small{color:var(--t2);font-size:13px;font-weight:500}
+.usage-total{display:block;font-size:clamp(26px,2.8vw,38px);letter-spacing:-.03em;margin:12px 0 14px;font-weight:700}
+.usage-meter{height:6px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-bottom:18px}
+.usage-meter span{display:block;height:100%;border-radius:99px}
+.usage-io{border-top:1px solid var(--border);padding-top:12px;display:grid;gap:8px;font-size:13.5px}
+.usage-io-row{display:flex;align-items:center;justify-content:space-between;color:var(--t2)}
+.usage-io-row b{color:var(--t1);font-weight:600}
+html.is-mobile .usage-head{gap:10px}
+html.is-mobile .usage-range{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;padding:3px}
+html.is-mobile .usage-range button{padding:7px 0;font-size:13px}
+@media(max-width:1180px){.usage-tools article{padding:18px}#sections a .ico{display:none}#sections{margin-left:10px;gap:16px}}
+@media(max-width:990px){.usage-tools{grid-template-columns:1fr}#sections a span{display:none}}
 @media(max-width:850px){#sections{gap:9px;margin-left:4px}#newsSearch{width:130px}}
 @media(max-width:410px){html.is-mobile #sections{gap:4px}html.is-mobile #sections a{font-size:13px}}
 </style>
@@ -910,18 +921,22 @@ html.is-mobile .steam-range button{padding:7px 0;font-size:14px}
 
   <!-- usage-start -->
 <section id="tokenPanel" hidden aria-label="Token 用量">
-<h1>Token 用量</h1>
-<p>本机三款工具合计 · 截至北京时间 2027-01-01 13:11:35</p>
-<div class="usage-windows"><article><h2>过去 1 小时</h2><strong>10,297,992</strong><div class="usage-bar" aria-hidden="true"><span style="background:var(--acc1);flex:8978903"></span><span style="background:var(--emerald);flex:342518"></span><span style="background:var(--temu);flex:976571"></span></div>
-<div class="usage-row"><span><i style="background:var(--acc1)"></i>Codex</span><b>8,978,903</b><small>87.2%</small></div><div class="usage-row"><span><i style="background:var(--emerald)"></i>Antigravity</span><b>342,518</b><small>3.3%</small></div><div class="usage-row"><span><i style="background:var(--temu)"></i>WorkBuddy*</span><b>976,571</b><small>9.5%</small></div>
-<details><summary>输入与输出</summary><table><thead><tr><th>工具</th><th>输入</th><th>输出</th></tr></thead><tbody><tr><th>Codex</th><td>8,955,575</td><td>23,328</td></tr><tr><th>Antigravity</th><td>326,436</td><td>16,082</td></tr><tr><th>WorkBuddy</th><td>968,688</td><td>7,883</td></tr></tbody></table></details></article>
-<article><h2>过去 24 小时</h2><strong>76,743,292</strong><div class="usage-bar" aria-hidden="true"><span style="background:var(--acc1);flex:58083573"></span><span style="background:var(--emerald);flex:13162653"></span><span style="background:var(--temu);flex:5497066"></span></div>
-<div class="usage-row"><span><i style="background:var(--acc1)"></i>Codex</span><b>58,083,573</b><small>75.7%</small></div><div class="usage-row"><span><i style="background:var(--emerald)"></i>Antigravity</span><b>13,162,653</b><small>17.2%</small></div><div class="usage-row"><span><i style="background:var(--temu)"></i>WorkBuddy*</span><b>5,497,066</b><small>7.2%</small></div>
-<details><summary>输入与输出</summary><table><thead><tr><th>工具</th><th>输入</th><th>输出</th></tr></thead><tbody><tr><th>Codex</th><td>57,916,714</td><td>166,859</td></tr><tr><th>Antigravity</th><td>12,976,137</td><td>186,516</td></tr><tr><th>WorkBuddy</th><td>5,457,147</td><td>39,919</td></tr></tbody></table></details></article>
-<article><h2>过去 7 天</h2><strong>303,686,396</strong><div class="usage-bar" aria-hidden="true"><span style="background:var(--acc1);flex:284966424"></span><span style="background:var(--emerald);flex:13222906"></span><span style="background:var(--temu);flex:5497066"></span></div>
-<div class="usage-row"><span><i style="background:var(--acc1)"></i>Codex</span><b>284,966,424</b><small>93.8%</small></div><div class="usage-row"><span><i style="background:var(--emerald)"></i>Antigravity</span><b>13,222,906</b><small>4.4%</small></div><div class="usage-row"><span><i style="background:var(--temu)"></i>WorkBuddy*</span><b>5,497,066</b><small>1.8%</small></div>
-<details><summary>输入与输出</summary><table><thead><tr><th>工具</th><th>输入</th><th>输出</th></tr></thead><tbody><tr><th>Codex</th><td>284,048,973</td><td>917,451</td></tr><tr><th>Antigravity</th><td>13,035,443</td><td>187,463</td></tr><tr><th>WorkBuddy</th><td>5,457,147</td><td>39,919</td></tr></tbody></table></details></article>
-</div><p>输入含缓存读取。三个时间段共用同一截止时间，彼此重叠，请勿相加。数据为本机用量快照。Antigravity 含桌面端和 CLI，桌面端按插件分配的生成时间归入各时段。</p><p>* WorkBuddy 仅统计本机可查记录。过去 1 小时有 1 条缺少用量，过去 24 小时有 7 条。过去 7 天只查到最近 24 小时的记录，更早的用量未知。各项合计和占比仅按已知数值计算。</p></section>
+<div class="usage-head">
+  <h1>Token 用量</h1>
+  <div class="usage-range" id="usageRange" role="group" aria-label="统计时间范围">
+    <button type="button" data-urange="1h" aria-pressed="false">过去 1 小时</button>
+    <button type="button" data-urange="24h" aria-pressed="true">过去 24 小时</button>
+    <button type="button" data-urange="7d" aria-pressed="false">过去 7 天</button>
+  </div>
+</div>
+<div class="usage-meta" id="usageMeta">过去 24 小时 · 本机三款工具合计 <b title="76,743,292 tokens">76.7M</b> · 截至北京时间 2027-01-01 13:11:35</div>
+<div class="usage-bar" id="usageBar" aria-hidden="true"><span style="background:var(--acc1);flex:58083573"></span><span style="background:var(--emerald);flex:13162653"></span><span style="background:var(--temu);flex:5497066"></span></div>
+<div class="usage-tools" id="usageTools">
+  <article><div class="usage-tool-head"><span><i style="background:var(--acc1)"></i>Codex</span><small>75.7%</small></div><strong class="usage-total" title="58,083,573 tokens">58.1M</strong><div class="usage-meter" aria-hidden="true"><span style="background:var(--acc1);width:75.7%"></span></div><div class="usage-io"><div class="usage-io-row"><span>输入</span><b title="57,916,714 tokens">57.9M</b></div><div class="usage-io-row"><span>输出</span><b title="166,859 tokens">0.2M</b></div></div></article>
+  <article><div class="usage-tool-head"><span><i style="background:var(--emerald)"></i>Antigravity</span><small>17.2%</small></div><strong class="usage-total" title="13,162,653 tokens">13.2M</strong><div class="usage-meter" aria-hidden="true"><span style="background:var(--emerald);width:17.2%"></span></div><div class="usage-io"><div class="usage-io-row"><span>输入</span><b title="12,976,137 tokens">13.0M</b></div><div class="usage-io-row"><span>输出</span><b title="186,516 tokens">0.2M</b></div></div></article>
+  <article><div class="usage-tool-head"><span><i style="background:var(--temu)"></i>WorkBuddy*</span><small>7.2%</small></div><strong class="usage-total" title="5,497,066 tokens">5.5M</strong><div class="usage-meter" aria-hidden="true"><span style="background:var(--temu);width:7.2%"></span></div><div class="usage-io"><div class="usage-io-row"><span>输入</span><b title="5,457,147 tokens">5.5M</b></div><div class="usage-io-row"><span>输出</span><b title="39,919 tokens">0.0M</b></div></div></article>
+</div>
+<p>单位为百万 Token（M），保留一位小数；输入含缓存读取。三个时间段共用同一截止时间，彼此重叠，请勿相加。数据为本机用量快照。Antigravity 含桌面端和 CLI，桌面端按插件分配的生成时间归入各时段。</p><p>* WorkBuddy 仅统计本机可查记录。过去 1 小时有 1 条缺少用量，过去 24 小时有 7 条。过去 7 天只查到最近 24 小时的记录，更早的用量未知。各项合计和占比仅按已知数值计算。</p></section>
   <!-- usage-end -->
   <section class="steam-panel" id="steamPanel" hidden>
     <div class="steam-head">
@@ -2518,6 +2533,54 @@ fileIn.addEventListener("change", ()=>{
   reader.readAsText(f);
 });
 
+/* ---------------- Token 用量筛选与渲染 ---------------- */
+const TOKEN_USAGE={
+  updated:"2027-01-01 13:11:35",
+  tools:[
+    {id:"codex",name:"Codex",color:"var(--acc1)"},
+    {id:"antigravity",name:"Antigravity",color:"var(--emerald)"},
+    {id:"workbuddy",name:"WorkBuddy*",color:"var(--temu)"}
+  ],
+  windows:{
+    "1h":{label:"过去 1 小时",total:10297992,items:{
+      codex:{total:8978903,input:8955575,output:23328},
+      antigravity:{total:342518,input:326436,output:16082},
+      workbuddy:{total:976571,input:968688,output:7883}
+    }},
+    "24h":{label:"过去 24 小时",total:76743292,items:{
+      codex:{total:58083573,input:57916714,output:166859},
+      antigravity:{total:13162653,input:12976137,output:186516},
+      workbuddy:{total:5497066,input:5457147,output:39919}
+    }},
+    "7d":{label:"过去 7 天",total:303686396,items:{
+      codex:{total:284966424,input:284048973,output:917451},
+      antigravity:{total:13222906,input:13035443,output:187463},
+      workbuddy:{total:5497066,input:5457147,output:39919}
+    }}
+  }
+};
+let tokenRange="24h";
+const fmtM=n=>(n/1e6).toFixed(1)+"M";
+function renderTokenUsage(){
+  const win=TOKEN_USAGE.windows[tokenRange]||TOKEN_USAGE.windows["24h"];
+  document.querySelectorAll("#usageRange button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.urange===tokenRange)));
+  const meta=$("usageMeta"), bar=$("usageBar"), grid=$("usageTools");
+  if(!meta||!bar||!grid) return;
+  meta.innerHTML=`${win.label} · 本机三款工具合计 <b title="${win.total.toLocaleString("en-US")} tokens">${fmtM(win.total)}</b> · 截至北京时间 ${TOKEN_USAGE.updated}`;
+  bar.innerHTML=TOKEN_USAGE.tools.map(t=>`<span style="background:${t.color};flex:${win.items[t.id].total}"></span>`).join("");
+  grid.innerHTML=TOKEN_USAGE.tools.map(t=>{
+    const d=win.items[t.id];
+    const pct=win.total?((d.total/win.total)*100).toFixed(1):"0.0";
+    return `<article><div class="usage-tool-head"><span><i style="background:${t.color}"></i>${t.name}</span><small>${pct}%</small></div><strong class="usage-total" title="${d.total.toLocaleString("en-US")} tokens">${fmtM(d.total)}</strong><div class="usage-meter" aria-hidden="true"><span style="background:${t.color};width:${pct}%"></span></div><div class="usage-io"><div class="usage-io-row"><span>输入</span><b title="${d.input.toLocaleString("en-US")} tokens">${fmtM(d.input)}</b></div><div class="usage-io-row"><span>输出</span><b title="${d.output.toLocaleString("en-US")} tokens">${fmtM(d.output)}</b></div></div></article>`;
+  }).join("");
+}
+$("usageRange")?.addEventListener("click",e=>{
+  const btn=e.target.closest("button[data-urange]");
+  if(!btn || btn.dataset.urange===tokenRange) return;
+  tokenRange=btn.dataset.urange;
+  renderTokenUsage();
+});
+
 /* ---------------- 页面导航与阅读操作 ---------------- */
 const sections=["newsPanel","ytPanel","steamPanel","tokenPanel"];
 const positions=new Map(), initialized=new Set();
@@ -2535,6 +2598,7 @@ function renderPanel(id){
       renderOverview(); renderTimeline();
     }else if(id==="ytPanel") renderYouTube();
     else if(id==="steamPanel") renderSteam();
+    else if(id==="tokenPanel") renderTokenUsage();
     initialized.add(id);
   }catch(error){
     console.error(error);
